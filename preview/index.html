@@ -1,0 +1,1513 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AXIS Fitness v2.0 — Simulador Interactivo Local (iPhone 13 · iOS 26.1 · Instagram OLED)</title>
+  <style>
+    :root {
+      --canvas: #000000;
+      --surface: #121212;
+      --surface-elevated: #1c1c1e;
+      --hairline: #262626;
+      --text: #ffffff;
+      --text-secondary: #a8a8a8;
+      --accent: #0a84ff;
+      --green: #30d158;
+      --yellow: #ffd60a;
+      --red: #ff453a;
+      --card-stroke: 1px;
+    }
+
+    body.outdoor {
+      --canvas: #ffffff;
+      --surface: #f2f2f7;
+      --surface-elevated: #ffffff;
+      --hairline: #000000;
+      --text: #000000;
+      --text-secondary: #1c1c1e;
+      --accent: #0040dd;
+      --green: #006b26;
+      --yellow: #ffd60a;
+      --red: #b00020;
+      --card-stroke: 2px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: #060608;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    body.outdoor {
+      background: #e5e5ea;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface);
+      border: var(--card-stroke) solid var(--hairline);
+      border-radius: 16px;
+      padding: 10px 14px;
+      max-width: 920px;
+      width: 100%;
+    }
+
+    .toolbar-title {
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.03em;
+      margin-right: 4px;
+      color: var(--text);
+    }
+
+    button, select, input {
+      font-family: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border-radius: 10px;
+      border: 1px solid var(--hairline);
+      background: var(--surface-elevated);
+      color: var(--text);
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      min-height: 36px;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .input-field {
+      width: 100%;
+      background: var(--surface-elevated);
+      color: var(--text);
+      border: 1px solid var(--hairline);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 12px;
+    }
+
+    .device-frame {
+      background: var(--canvas);
+      color: var(--text);
+      border: 2px solid var(--hairline);
+      border-radius: 40px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.78);
+      position: relative;
+    }
+
+    .device-frame.vp-375 {
+      width: 375px;
+      min-height: 812px;
+      max-height: 860px;
+    }
+
+    .device-frame.vp-390 {
+      width: 390px;
+      min-height: 844px;
+      max-height: 890px;
+    }
+
+    .ios-notch-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 18px 2px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .status-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px 10px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .brand {
+      font-weight: 900;
+      font-size: 22px;
+      letter-spacing: -0.03em;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--hairline);
+      background: var(--surface-elevated);
+    }
+
+    .badge-green {
+      background: var(--green);
+      color: #000000;
+      border-color: var(--green);
+    }
+
+    .badge-yellow {
+      background: var(--yellow);
+      color: #000000;
+      border-color: var(--yellow);
+    }
+
+    .badge-red {
+      background: var(--red);
+      color: #ffffff;
+      border-color: var(--red);
+    }
+
+    .screen-body {
+      flex: 1;
+      padding: 10px 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+    }
+
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tab-panel.active {
+      display: flex;
+    }
+
+    .stories-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      width: 100%;
+      overflow: visible;
+      padding: 2px 0;
+    }
+
+    .story-ring {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 2px;
+      background: transparent;
+      border: none;
+      min-height: 44px;
+    }
+
+    .ring-circle {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      border: 2.5px solid var(--green);
+      background: radial-gradient(circle at 30% 30%, #242428, var(--surface-elevated));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .ring-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .card {
+      background: var(--surface);
+      border: var(--card-stroke) solid var(--hairline);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 800;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+
+    .muted {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin: 0;
+      line-height: 1.38;
+    }
+
+    .primary-cta {
+      width: 100%;
+      min-height: 44px;
+      background: var(--accent);
+      color: #ffffff;
+      border: none;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    body.outdoor .primary-cta {
+      background: #000000;
+      color: #ffffff;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+
+    .btn-row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .btn-row-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .bodymap-stage {
+      background: radial-gradient(circle at 50% 35%, rgba(10, 132, 255, 0.08), transparent 70%), var(--canvas);
+      border: 1px solid var(--hairline);
+      border-radius: 12px;
+      padding: 6px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    #bodymap-svg {
+      width: 100%;
+      max-width: 280px;
+      height: 310px;
+      display: block;
+    }
+
+    .muscle-zone {
+      cursor: pointer;
+      transition: opacity 0.15s ease, stroke-width 0.15s ease;
+      stroke: rgba(255, 255, 255, 0.28);
+      stroke-width: 1;
+    }
+
+    .muscle-zone.selected-zone {
+      stroke: #ffffff;
+      stroke-width: 2.4;
+      fill-opacity: 0.92;
+    }
+
+    .muscle-zone.hidden-side {
+      display: none;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+    }
+
+    .metric-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .metric-box {
+      background: var(--surface-elevated);
+      border: 1px solid var(--hairline);
+      border-radius: 10px;
+      padding: 8px;
+    }
+
+    .metric-val {
+      font-size: 16px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--hairline);
+      border-radius: 10px;
+      font-size: 12px;
+    }
+
+    .active-session-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 12px;
+      background: var(--surface-elevated);
+      border-top: 1px solid var(--hairline);
+      font-size: 11px;
+    }
+
+    .bottom-tabs {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 2px;
+      padding: 6px 4px 10px;
+      background: var(--surface);
+      border-top: 1px solid var(--hairline);
+    }
+
+    .tab-btn {
+      font-size: 10px;
+      padding: 6px 2px;
+      border-radius: 8px;
+      min-height: 44px;
+    }
+
+    .chip-scroll {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .mini-chip {
+      font-size: 11px;
+      padding: 5px 8px;
+      min-height: 30px;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <span class="toolbar-title">AXIS v2.0 · iPhone 13 (iOS 26.1)</span>
+    <button id="btn-vp-375" class="active" type="button">375×812</button>
+    <button id="btn-vp-390" type="button">390×844</button>
+    <button id="btn-outdoor" type="button">Modo Exterior Alto Contraste</button>
+    <button id="btn-traffic-cycle" type="button">Semáforo Lumbar: Verde</button>
+    <span class="badge">70.0 kg · 171 cm · 17 años (Schofield/Henry)</span>
+  </div>
+
+  <div id="device-frame" class="device-frame vp-375">
+    <div class="ios-notch-bar">
+      <span>14:30 · UTC-3 (Corte 04:00)</span>
+      <span>iPhone 13 · SideStore Slot 1</span>
+    </div>
+
+    <div class="status-header">
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span class="brand">AXIS</span>
+        <span class="badge">Fase 1 Segura</span>
+      </div>
+      <span id="traffic-pill" class="badge badge-green">VERDE 0–1</span>
+    </div>
+
+    <div class="screen-body">
+      <!-- ==================== TAB 1: HOME ==================== -->
+      <section id="tab-home" class="tab-panel active">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="muted">Semana 1 · Desbloqueo progresivo (Día 4/7)</span>
+          <span class="muted" id="home-checkin-label">Check-in hoy ✓</span>
+        </div>
+
+        <div class="stories-bar">
+          <button id="ring-columna" class="story-ring" type="button">
+            <span id="ring-columna-val" class="ring-circle">0–1</span>
+            <span class="ring-label">Columna</span>
+          </button>
+          <button id="ring-sesion" class="story-ring" type="button">
+            <span id="ring-sesion-val" class="ring-circle">Hoy</span>
+            <span class="ring-label">Sesión</span>
+          </button>
+          <button id="ring-nutri" class="story-ring" type="button">
+            <span id="ring-nutri-val" class="ring-circle">2.5L</span>
+            <span class="ring-label">Nutri/Agua</span>
+          </button>
+          <button id="ring-sueno" class="story-ring" type="button">
+            <span id="ring-sueno-val" class="ring-circle">8.0h</span>
+            <span class="ring-label">Sueño/SNC</span>
+          </button>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h2 class="card-title">Sesión de Hoy</h2>
+            <span id="home-equip-badge" class="badge">Casa · Barra 7.5 kg</span>
+          </div>
+          <div class="metric-grid-3">
+            <div class="metric-box">
+              <div class="muted">Readiness</div>
+              <div id="home-readiness-val" class="metric-val">92%</div>
+            </div>
+            <div class="metric-box">
+              <div class="muted">Volumen hoy</div>
+              <div id="home-vol-val" class="metric-val">100%</div>
+            </div>
+            <div class="metric-box">
+              <div class="muted">Plio / Sprint</div>
+              <div class="metric-val" style="color:var(--yellow);font-size:13px;">LOCKED F1</div>
+            </div>
+          </div>
+          <p class="muted">Rampa 4 sem (contempla Ed. Física Lun 11:00 y Vie 08:00) · Consistencia 80% · <strong id="minimal-status">Modo Mínimo disponible</strong></p>
+          <div class="btn-row-2">
+            <button id="btn-start-today" class="primary-cta" type="button">Iniciar Sesión de Hoy</button>
+            <button id="btn-minimal-toggle" type="button">Modo Mínimo (15m)</button>
+          </div>
+        </div>
+
+        <div id="bodymap-card" class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <h2 class="card-title">Personita Parada (36 Zonas)</h2>
+              <span class="muted">19 Frente + 17 Espalda · Radio ≥ 44 pt</span>
+            </div>
+            <div style="display:flex;gap:5px;">
+              <button id="btn-side-front" class="active" type="button">Frente</button>
+              <button id="btn-side-back" type="button">Espalda</button>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" data-zoom="todo" class="active">Todo</button>
+            <button type="button" data-zoom="superior">Superior</button>
+            <button type="button" data-zoom="core">Core</button>
+            <button type="button" data-zoom="inferior">Inferior</button>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" data-mode="fatigue" class="active">Fatiga Hoy</button>
+            <button type="button" data-mode="volume">Volumen MEV/MAV/MRV</button>
+            <button type="button" data-mode="symmetry">Simetría L/R</button>
+            <button type="button" data-mode="spinal">Focos Espinales</button>
+          </div>
+
+          <div class="bodymap-stage">
+            <svg id="bodymap-svg" viewBox="0 0 320 520">
+              <!-- Anatomical standing human silhouette -->
+              <path d="M160 16 C176 16 186 28 184 46 C183 56 179 63 178 68 L216 82 C236 90 252 108 258 132 L274 210 L263 262 L244 258 L228 182 L211 144 L203 228 L214 298 L208 412 L197 494 L173 494 L171 368 L160 304 L149 368 L147 494 L123 494 L112 412 L106 298 L117 228 L109 144 L92 182 L76 258 L57 262 L46 210 L62 132 C68 108 84 90 104 82 L142 68 C141 63 137 56 136 46 C134 28 144 16 160 16 Z" fill="#18181c" stroke="#48484a" stroke-width="1.8" />
+              <circle cx="160" cy="40" r="20" fill="#202026" stroke="#52525b" stroke-width="1.4" />
+
+              <!-- 19 FRONT ZONES (aligned with InteractiveBodyMapView.swift) -->
+              <polygon class="muscle-zone" data-muscle="chest_left" data-side="front" data-region="superior" data-cx="138" data-cy="122" points="120,108 156,108 158,136 122,134" fill="#30d158" fill-opacity="0.68" />
+              <polygon class="muscle-zone" data-muscle="chest_right" data-side="front" data-region="superior" data-cx="182" data-cy="122" points="164,108 200,108 198,134 162,136" fill="#30d158" fill-opacity="0.68" />
+              <polygon class="muscle-zone" data-muscle="front_delts_left" data-side="front" data-region="superior" data-cx="108" data-cy="112" points="96,100 118,96 118,126 96,124" fill="#30d158" fill-opacity="0.68" />
+              <polygon class="muscle-zone" data-muscle="front_delts_right" data-side="front" data-region="superior" data-cx="212" data-cy="112" points="202,96 224,100 224,124 202,126" fill="#30d158" fill-opacity="0.68" />
+              <polygon class="muscle-zone" data-muscle="biceps_left" data-side="front" data-region="superior" data-cx="92" data-cy="162" points="82,140 102,142 98,184 80,180" fill="#30d158" fill-opacity="0.68" />
+              <polygon class="muscle-zone" data-muscle="biceps_right" data-side="front" data-region="superior" data-cx="228" data-cy="162" points="218,142 238,140 240,180 222,184" fill="#30d158" fill-opacity="0.68" />
+              <polygon class="muscle-zone" data-muscle="forearms_left" data-side="front" data-region="superior" data-cx="78" data-cy="218" points="68,192 88,196 80,246 64,242" fill="#30d158" fill-opacity="0.68" />
+              <polygon class="muscle-zone" data-muscle="forearms_right" data-side="front" data-region="superior" data-cx="242" data-cy="218" points="232,196 252,192 256,242 240,246" fill="#30d158" fill-opacity="0.68" />
+              <polygon class="muscle-zone" data-muscle="rectus_abdominis" data-side="front" data-region="core" data-cx="160" data-cy="196" points="145,146 175,146 173,234 147,234" fill="#30d158" fill-opacity="0.68" />
+              <polygon class="muscle-zone" data-muscle="obliques_left" data-side="front" data-region="core" data-cx="132" data-cy="202" points="122,162 142,166 143,232 124,226" fill="#30d158" fill-opacity="0.68" />
+              <polygon class="muscle-zone" data-muscle="obliques_right" data-side="front" data-region="core" data-cx="188" data-cy="202" points="178,166 198,162 196,226 177,232" fill="#30d158" fill-opacity="0.68" />
+              <polygon class="muscle-zone" data-muscle="iliopsoas_left" data-side="front" data-region="core" data-cx="140" data-cy="246" points="128,236 152,236 150,260 126,258" fill="#ffd60a" fill-opacity="0.78" />
+              <polygon class="muscle-zone" data-muscle="iliopsoas_right" data-side="front" data-region="core" data-cx="180" data-cy="246" points="168,236 192,236 194,258 170,260" fill="#ffd60a" fill-opacity="0.78" />
+              <polygon class="muscle-zone" data-muscle="quads_left" data-side="front" data-region="inferior" data-cx="130" data-cy="330" points="114,274 142,276 140,378 116,374" fill="#30d158" fill-opacity="0.68" />
+              <polygon class="muscle-zone" data-muscle="quads_right" data-side="front" data-region="inferior" data-cx="190" data-cy="330" points="178,276 206,274 204,374 180,378" fill="#30d158" fill-opacity="0.68" />
+              <polygon class="muscle-zone" data-muscle="adductors_left" data-side="front" data-region="inferior" data-cx="148" data-cy="312" points="143,280 156,284 153,352 142,350" fill="#30d158" fill-opacity="0.68" />
+              <polygon class="muscle-zone" data-muscle="adductors_right" data-side="front" data-region="inferior" data-cx="172" data-cy="312" points="164,284 177,280 178,350 167,352" fill="#30d158" fill-opacity="0.68" />
+              <polygon class="muscle-zone" data-muscle="tibialis_left" data-side="front" data-region="inferior" data-cx="132" data-cy="432" points="120,392 144,392 142,476 122,476" fill="#30d158" fill-opacity="0.68" />
+              <polygon class="muscle-zone" data-muscle="tibialis_right" data-side="front" data-region="inferior" data-cx="188" data-cy="432" points="176,392 200,392 198,476 178,476" fill="#30d158" fill-opacity="0.68" />
+
+              <!-- 17 BACK ZONES (aligned with InteractiveBodyMapView.swift) -->
+              <polygon class="muscle-zone hidden-side" data-muscle="traps_upper" data-side="back" data-region="superior" data-cx="160" data-cy="98" points="126,80 194,80 182,118 138,118" fill="#30d158" fill-opacity="0.68" />
+              <polygon class="muscle-zone hidden-side" data-muscle="rear_delts_left" data-side="back" data-region="superior" data-cx="108" data-cy="112" points="96,100 118,96 118,126 96,124" fill="#30d158" fill-opacity="0.68" />
+              <polygon class="muscle-zone hidden-side" data-muscle="rear_delts_right" data-side="back" data-region="superior" data-cx="212" data-cy="112" points="202,96 224,100 224,124 202,126" fill="#30d158" fill-opacity="0.68" />
+              <polygon class="muscle-zone hidden-side" data-muscle="triceps_left" data-side="back" data-region="superior" data-cx="92" data-cy="162" points="82,140 102,142 98,184 80,180" fill="#30d158" fill-opacity="0.68" />
+              <polygon class="muscle-zone hidden-side" data-muscle="triceps_right" data-side="back" data-region="superior" data-cx="228" data-cy="162" points="218,142 238,140 240,180 222,184" fill="#30d158" fill-opacity="0.68" />
+              <polygon class="muscle-zone hidden-side" data-muscle="lats_left" data-side="back" data-region="superior" data-cx="134" data-cy="152" points="116,122 148,124 146,184 120,178" fill="#30d158" fill-opacity="0.68" />
+              <polygon class="muscle-zone hidden-side" data-muscle="lats_right" data-side="back" data-region="superior" data-cx="186" data-cy="152" points="172,124 204,122 200,178 174,184" fill="#30d158" fill-opacity="0.68" />
+              <polygon class="muscle-zone hidden-side" data-muscle="spinal_erectors" data-side="back" data-region="core" data-cx="160" data-cy="170" points="149,144 171,144 170,192 150,192" fill="#30d158" fill-opacity="0.68" />
+              <polygon class="muscle-zone hidden-side" data-muscle="lumbar_l1_l2" data-side="back" data-region="core" data-cx="160" data-cy="206" points="144,195 176,195 176,217 144,217" fill="#ffd60a" fill-opacity="0.88" />
+              <polygon class="muscle-zone hidden-side" data-muscle="lumbar_l3_s1" data-side="back" data-region="core" data-cx="160" data-cy="230" points="142,219 178,219 178,242 142,242" fill="#ff453a" fill-opacity="0.88" />
+              <polygon class="muscle-zone hidden-side" data-muscle="pelvic_obliquity" data-side="back" data-region="core" data-cx="160" data-cy="252" points="126,244 194,247 194,260 126,257" fill="#ffd60a" fill-opacity="0.85" />
+              <polygon class="muscle-zone hidden-side" data-muscle="glutes_left" data-side="back" data-region="inferior" data-cx="136" data-cy="282" points="116,262 156,264 156,304 116,302" fill="#30d158" fill-opacity="0.68" />
+              <polygon class="muscle-zone hidden-side" data-muscle="glutes_right" data-side="back" data-region="inferior" data-cx="184" data-cy="282" points="164,264 204,262 204,302 164,304" fill="#30d158" fill-opacity="0.68" />
+              <polygon class="muscle-zone hidden-side" data-muscle="hamstrings_left" data-side="back" data-region="inferior" data-cx="134" data-cy="346" points="118,310 150,310 148,382 120,382" fill="#30d158" fill-opacity="0.68" />
+              <polygon class="muscle-zone hidden-side" data-muscle="hamstrings_right" data-side="back" data-region="inferior" data-cx="186" data-cy="346" points="170,310 202,310 200,382 172,382" fill="#30d158" fill-opacity="0.68" />
+              <polygon class="muscle-zone hidden-side" data-muscle="calves_left" data-side="back" data-region="inferior" data-cx="132" data-cy="430" points="120,394 144,394 142,474 122,474" fill="#30d158" fill-opacity="0.68" />
+              <polygon class="muscle-zone hidden-side" data-muscle="calves_right" data-side="back" data-region="inferior" data-cx="188" data-cy="430" points="176,394 200,394 198,474 178,474" fill="#30d158" fill-opacity="0.68" />
+            </svg>
+          </div>
+
+          <div id="bodymap-detail" class="muted" style="background:var(--surface-elevated);padding:9px;border-radius:10px;border:1px solid var(--hairline);">
+            Tocá cualquier músculo (radio 44 pt) · Focos clínicos: Nódulos de Schmorl L1–L2 · Retrolistesis grado 1 L5 / facetaria L3–S1 · Oblicuidad pélvica ~8 mm (valoración clínica).
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: TRAIN ==================== -->
+      <section id="tab-train" class="tab-panel">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h2 class="card-title">Calentamiento Espinal Guiado (4 min)</h2>
+            <span class="badge badge-green">0.0 Fatiga · 0.0 MRV</span>
+          </div>
+          <p class="muted">1. Aplastando la pared (60s) · 2. Levantando el cielo (60s) · 3. Gato-Vaca rango medio (60s) · 4. McGill Big 3 (60s)</p>
+          <div class="btn-row-2">
+            <button id="btn-warmup-step" type="button">Siguiente Drill (1/4)</button>
+            <button id="btn-checkin-quick" type="button">Check-in Lumbar (0–1 / 2–3 / ≥4)</button>
+          </div>
+          <p id="warmup-status" class="muted">Drill activo: Aplastando la pared (60 s) — Descompresión axial L1–S1.</p>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h2 class="card-title">Auditoría de tu Excel (SpineEngine 4 Vectores)</h2>
+            <span class="badge">Etapa 1 &amp; PPL</span>
+          </div>
+          <div id="excel-audit-list" style="display:flex;flex-direction:column;gap:6px;">
+            <div class="list-item">
+              <div>
+                <strong>Pistol Squat (Excel Etapa 1)</strong>
+                <div class="muted">Flex/Rot 3 · Axial 2 → Riesgo L4–S1</div>
+              </div>
+              <button id="btn-sub-pistol" type="button">Sustituir 1-tap → Split Squat</button>
+            </div>
+            <div class="list-item">
+              <div>
+                <strong>Elevaciones de Piernas</strong>
+                <div class="muted">Tracción Psoas L2: 3/3 → Edema L2</div>
+              </div>
+              <button id="btn-sub-legraise" type="button">Sustituir 1-tap → Dead Bug</button>
+            </div>
+            <div class="list-item">
+              <div>
+                <strong>Lumbar en Cama / Hiperextensión</strong>
+                <div class="muted">Extensión Facetaria 3/3 → L3–S1 / L5</div>
+              </div>
+              <button id="btn-sub-lumbar" type="button">Sustituir 1-tap → Bird-Dog</button>
+            </div>
+            <div class="list-item">
+              <div>
+                <strong>Arranque / Cargadas (Barra 7.5 kg)</strong>
+                <div class="muted">Barra sin rodamientos + cizalla L5</div>
+              </div>
+              <button id="btn-sub-clean" type="button">Sustituir 1-tap → Hip Thrust</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h2 class="card-title">Plate Loader Exacto · Casa (7.5–67.5 kg)</h2>
+            <button id="btn-cycle-equip" type="button">Entorno: Casa</button>
+          </div>
+          <p class="muted">Barra inox 7.5 kg · 2 mancuernas (~2 kg) · 4×10 kg + 4×5 kg (60 kg discos) · Salto +10 kg exige e1RM ≥ 1.15×</p>
+          <div class="chip-scroll" id="plate-chips">
+            <button type="button" class="mini-chip" data-load="7.5">7.5 kg</button>
+            <button type="button" class="mini-chip" data-load="17.5">17.5 kg</button>
+            <button type="button" class="mini-chip active" data-load="27.5">27.5 kg</button>
+            <button type="button" class="mini-chip" data-load="37.5">37.5 kg</button>
+            <button type="button" class="mini-chip" data-load="47.5">47.5 kg</button>
+            <button type="button" class="mini-chip" data-load="57.5">57.5 kg</button>
+            <button type="button" class="mini-chip" data-load="67.5">67.5 kg</button>
+          </div>
+          <p id="plate-breakdown" class="muted">Armado barra 27.5 kg: [10 kg] — Barra 7.5 kg — [10 kg] · Compuerta a 37.5 kg requiere e1RM ≥ 43.1 kg.</p>
+          <div class="btn-row-2">
+            <button id="btn-toggle-sym" type="button">Modo: Simétrico I=D</button>
+            <button id="btn-log-sym-set" class="primary-cta" type="button">✓ Loguear Serie (27.5 kg × 8 · RIR 2)</button>
+          </div>
+          <p id="train-log-status" class="muted">0 series registradas · e1RM Epley (1–10 reps, RIR ≤ 3): 36.7 kg.</p>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: RUN & LAB 240 FPS ==================== -->
+      <section id="tab-runlab" class="tab-panel">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h2 class="card-title">Rodaje Outdoor · GPS + Altímetro + Cadencia</h2>
+            <button id="btn-sim-cadence" type="button">Simular Cadencia &lt; 165</button>
+          </div>
+          <div class="metric-grid">
+            <div class="metric-box">
+              <div class="muted">Cadencia en vivo</div>
+              <div id="run-cadence-val" class="metric-val">168 spm</div>
+            </div>
+            <div class="metric-box">
+              <div class="muted">Minetti NET (0.86)</div>
+              <div id="run-kcal-val" class="metric-val">312 kcal</div>
+            </div>
+            <div class="metric-box">
+              <div class="muted">Deduplicación NEAT</div>
+              <div class="metric-val">-4.850 pasos</div>
+            </div>
+            <div class="metric-box">
+              <div class="muted">Privacidad GPX</div>
+              <div class="metric-val">200 m trim</div>
+            </div>
+          </div>
+          <p id="run-cadence-alert" class="muted">Cadencia óptima (≥ 165 spm) · Oblicuidad pélvica ~8 mm: registrando uso de calzado/plantilla sin forzar asimetría.</p>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Athletics Lab · Video 240 fps (4.17 ms) &amp; Sargent</h2>
+          <div class="metric-grid">
+            <div class="metric-box">
+              <div class="muted">MyJump 2 (240 fps)</div>
+              <div id="lab-jump-val" class="metric-val">35.3 cm</div>
+            </div>
+            <div class="metric-box">
+              <div class="muted">Test de Sargent</div>
+              <div id="lab-sargent-val" class="metric-val">41.0 cm</div>
+            </div>
+            <div class="metric-box">
+              <div class="muted">Potencia Sayers CMJ</div>
+              <div id="lab-sayers-val" class="metric-val">3251 ±300 W</div>
+            </div>
+            <div class="metric-box">
+              <div class="muted">EUR (CMJ / SJ)</div>
+              <div class="metric-val">1.14</div>
+            </div>
+          </div>
+          <div class="btn-row-2">
+            <button id="btn-scrub-240" type="button">Frame Aterrizaje +1 (+4.17 ms)</button>
+            <button id="btn-sargent-plus" type="button">Sargent +1 cm</button>
+          </div>
+          <p class="muted">Aterrizaje extendido confirmado · GPS 1 Hz prohibido para sprints &lt; 100 m · Drop Jump / Samozino F-V bloqueados en Fase 1.</p>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h2 class="card-title">Test SNC Finger-Tap (10 s) &amp; FFMI Natural</h2>
+            <span id="cns-badge" class="badge badge-green">SNC 96%</span>
+          </div>
+          <button id="btn-finger-tap" class="primary-cta" type="button">¡TAP SNC! (Probar Test Neural)</button>
+          <p id="cns-tap-status" class="muted">70.0 kg · 171 cm · FFMI Norm (Kouri 6.3): 20.9 ± 0.9 kg/m² · Techo Casey Butt: 78.4 kg LBM · WHtR: 0.44</p>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: NUTRITION ==================== -->
+      <section id="tab-nutrition" class="tab-panel">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h2 class="card-title">Energía Adolescente (17 años) &amp; TDEE 21/28d</h2>
+            <span class="badge">Schofield/Henry</span>
+          </div>
+          <div class="metric-grid-3">
+            <div class="metric-box">
+              <div class="muted">Calorías Hoy</div>
+              <div id="nutri-kcal-val" class="metric-val">0 / 2850</div>
+            </div>
+            <div class="metric-box">
+              <div class="muted">Proteína</div>
+              <div id="nutri-prot-val" class="metric-val">0 / 154g</div>
+            </div>
+            <div class="metric-box">
+              <div class="muted">Agua (Heat Index)</div>
+              <div id="nutri-water-val" class="metric-val">2450 ml</div>
+            </div>
+          </div>
+          <div class="btn-row-3">
+            <button id="btn-add-oil" type="button">+1 cda aceite (+90)</button>
+            <button id="btn-repeat-yesterday" type="button">Repetir ayer</button>
+            <button id="btn-social-meal" type="button">Comida Social</button>
+          </div>
+          <p id="nutri-kcal-status" class="muted">Registrado hoy: 0 kcal · Ventana Hold-Out creatina/retorno lista · Sin doble conteo NEAT/Minetti.</p>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h2 class="card-title">Buscador ARGENFOODS 2026 + USDA + EAN 779</h2>
+            <button id="btn-toggle-cooked" type="button">Modo: Crudo</button>
+          </div>
+          <input id="food-search-input" class="input-field" type="text" placeholder="Buscar en 2.925 alimentos (ej: bife, palta, arroz, atun, avena)..." value="" />
+          <div id="food-results-list" style="display:flex;flex-direction:column;gap:5px;">
+            <div class="list-item">
+              <div>
+                <strong>Bife de chorizo vacuno magro (ARGENFOODS)</strong>
+                <div class="muted">168 kcal · P 21.4g · C 0g · G 8.8g · Factor cocido ×0.72</div>
+              </div>
+              <button type="button" class="btn-log-food" data-name="Bife de chorizo (200g)" data-kcal="336" data-prot="43">+200g</button>
+            </div>
+            <div class="list-item">
+              <div>
+                <strong>Arroz blanco grano largo (ARGENFOODS)</strong>
+                <div class="muted">358 kcal (crudo) · P 6.7g · C 79.2g · Factor cocido ×2.8</div>
+              </div>
+              <button type="button" class="btn-log-food" data-name="Arroz blanco (100g)" data-kcal="358" data-prot="7">+100g</button>
+            </div>
+            <div class="list-item">
+              <div>
+                <strong>Palta / Aguacate Hass (Sinónimo AR)</strong>
+                <div class="muted">160 kcal · P 2.0g · C 8.5g · G 14.7g · Potasio 485 mg</div>
+              </div>
+              <button type="button" class="btn-log-food" data-name="Palta Hass (100g)" data-kcal="160" data-prot="2">+100g</button>
+            </div>
+            <div class="list-item">
+              <div>
+                <strong>Suprema de pollo sin piel (ARGENFOODS)</strong>
+                <div class="muted">119 kcal · P 22.8g · C 0g · G 2.6g · Factor cocido ×0.75</div>
+              </div>
+              <button type="button" class="btn-log-food" data-name="Suprema de pollo (200g)" data-kcal="238" data-prot="46">+200g</button>
+            </div>
+          </div>
+          <p class="muted">Micronutrientes en 3 estados: valores NULL de ARGENFOODS no disparan falsas alertas de déficit (se evalúa con cobertura ≥ 60% kcal).</p>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5: COACH ==================== -->
+      <section id="tab-coach" class="tab-panel">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h2 class="card-title">AXIS Coach · NLP Rioplatense &amp; BYOK Gemini</h2>
+            <span class="badge badge-green">PII Scrubbed</span>
+          </div>
+          <p class="muted">Probá escribir o tocar una frase rioplatense: el parser offline extrae comidas, agua, sueño, mate y dolor lumbar, y audita ejercicios con SpineEngine.</p>
+          <input id="coach-input" class="input-field" type="text" value="Comí 200g de bife con 1 cda aceite, dolor lumbar 2/10, ¿puedo hacer sentadilla libre?" />
+          <div class="chip-scroll">
+            <button type="button" class="mini-chip btn-coach-sample" data-sample="Comí 200g de bife con 1 cda aceite y tomé 500ml de agua">Bife + aceite + agua</button>
+            <button type="button" class="mini-chip btn-coach-sample" data-sample="Dolor lumbar 3/10 al mover, ¿puedo hacer salto largo?">Dolor 3/10 + salto largo</button>
+            <button type="button" class="mini-chip btn-coach-sample" data-sample="Dormí 8 horas y tomé mate a las 18 hs">Sueño 8h + mate 18hs</button>
+          </div>
+          <button id="btn-coach-parse" type="button">Analizar con CoachNLPEngine + SpineEngine</button>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Tarjeta Editable + Ventana Deshacer / Undo (8 s)</h2>
+          <p id="coach-card-preview" class="muted">Detectado: +1 cda aceite (+90 kcal) · 200g bife · Dolor lumbar 2/10 (Semáforo AMARILLO -30% vol) · Sentadilla libre → Sustituir por Split Squat.</p>
+          <div class="btn-row-2">
+            <button id="btn-coach-confirm" class="primary-cta" type="button">Confirmar Tarjeta</button>
+            <button id="btn-coach-undo" type="button">Deshacer / Undo (8 s)</button>
+          </div>
+          <p id="coach-status" class="muted">Esperando confirmación de tarjeta.</p>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 6: PROFILE ==================== -->
+      <section id="tab-profile" class="tab-panel">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h2 class="card-title">Radar 4 Pilares &amp; Fotos FaceID (Ghost)</h2>
+            <span class="badge">171 cm · 70.0 kg</span>
+          </div>
+          <div style="display:flex;justify-content:center;padding:4px;">
+            <svg width="210" height="150" viewBox="0 0 210 150">
+              <polygon points="105,15 175,75 105,135 35,75" fill="none" stroke="#262626" stroke-width="1" />
+              <polygon points="105,35 155,75 105,115 55,75" fill="none" stroke="#262626" stroke-width="1" />
+              <line x1="105" y1="15" x2="105" y2="135" stroke="#262626" stroke-width="1" />
+              <line x1="35" y1="75" x2="175" y2="75" stroke="#262626" stroke-width="1" />
+              <polygon points="105,28 152,75 105,122 68,75" fill="rgba(10,132,255,0.28)" stroke="#0a84ff" stroke-width="2.2" />
+              <text x="105" y="11" fill="#ffffff" font-size="9" text-anchor="middle" font-weight="bold">Fuerza 78%</text>
+              <text x="180" y="78" fill="#ffffff" font-size="9" text-anchor="start" font-weight="bold">Hipertrofia 80%</text>
+              <text x="105" y="147" fill="#30d158" font-size="9" text-anchor="middle" font-weight="bold">Columna F1 90%</text>
+              <text x="30" y="78" fill="#ffd60a" font-size="9" text-anchor="end" font-weight="bold">Vel/Salto 45%</text>
+            </svg>
+          </div>
+          <p class="muted">Bóveda FaceID (NSFileProtectionComplete) con silueta fantasma para comparar postura lordótica y simetría.</p>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h2 class="card-title">Estudios · Explorador No Diagnóstico (0/6)</h2>
+            <span id="bio-cov-badge" class="badge badge-yellow">Cobertura 0/6</span>
+          </div>
+          <p class="muted">Tus 5 PDFs actuales son imágenes ortopédicas (0/6 áreas bioquímicas). Protocolo obligatorio: 48–72 h sin entrenar, ayuno 8–12 h, 7:30–9:00 AM.</p>
+          <div class="list-item">
+            <div>
+              <strong>Conversor Unidades Lab Argentina + Vermeulen</strong>
+              <div id="lab-conv-text" class="muted">Glucemia: 0.90 g/L = 90 mg/dL · Testo: 5.50 ng/mL = 19.07 nmol/L → Libre Vermeulen: 0.382 nmol/L</div>
+            </div>
+            <button id="btn-toggle-lab-unit" type="button">Cambiar g/L ↔ mg/dL</button>
+          </div>
+          <div class="btn-row-2">
+            <button id="btn-mark-bio-area" type="button">Simular Carga Área (+1/6)</button>
+            <button id="btn-export-backup" type="button">Exportar .axisbackup (AES-256)</button>
+          </div>
+          <p id="profile-status" class="muted">SideStore: 7/7 días restantes (avisos Día 5 y Día 6) · Reporte PDF médico 1-tap listo.</p>
+        </div>
+      </section>
+    </div>
+
+    <div id="active-session-bar" class="active-session-bar">
+      <span><strong>ActiveSessionBar:</strong> <span id="session-bar-text">Fase 1 lista · Barra 7.5–67.5 kg</span></span>
+      <span id="session-timer-pill" class="badge">00:00</span>
+    </div>
+
+    <nav class="bottom-tabs">
+      <button class="tab-btn active" type="button" data-tab="home">Home</button>
+      <button class="tab-btn" type="button" data-tab="train">Entrenar</button>
+      <button class="tab-btn" type="button" data-tab="runlab">Run/Lab</button>
+      <button class="tab-btn" type="button" data-tab="nutrition">Nutrición</button>
+      <button class="tab-btn" type="button" data-tab="coach">Coach</button>
+      <button class="tab-btn" type="button" data-tab="profile">Perfil</button>
+    </nav>
+  </div>
+
+  <script>
+    var MUSCLE_ZONES = [
+      { id: "chest_left", name: "Pectoral Izquierdo", side: "front", region: "superior", cx: 138, cy: 122, t90: 24, mev: 8, mav: 14, mrv: 20 },
+      { id: "chest_right", name: "Pectoral Derecho", side: "front", region: "superior", cx: 182, cy: 122, t90: 24, mev: 8, mav: 14, mrv: 20 },
+      { id: "front_delts_left", name: "Deltoides Ant. Izq.", side: "front", region: "superior", cx: 108, cy: 112, t90: 21, mev: 6, mav: 12, mrv: 18 },
+      { id: "front_delts_right", name: "Deltoides Ant. Der.", side: "front", region: "superior", cx: 212, cy: 112, t90: 21, mev: 6, mav: 12, mrv: 18 },
+      { id: "biceps_left", name: "Bíceps Izquierdo", side: "front", region: "superior", cx: 92, cy: 162, t90: 21, mev: 6, mav: 14, mrv: 20 },
+      { id: "biceps_right", name: "Bíceps Derecho", side: "front", region: "superior", cx: 228, cy: 162, t90: 21, mev: 6, mav: 14, mrv: 20 },
+      { id: "forearms_left", name: "Antebrazo Izquierdo", side: "front", region: "superior", cx: 78, cy: 218, t90: 16, mev: 4, mav: 10, mrv: 16 },
+      { id: "forearms_right", name: "Antebrazo Derecho", side: "front", region: "superior", cx: 242, cy: 218, t90: 16, mev: 4, mav: 10, mrv: 16 },
+      { id: "rectus_abdominis", name: "Recto Abdominal / Core", side: "front", region: "core", cx: 160, cy: 196, t90: 14, mev: 6, mav: 12, mrv: 18 },
+      { id: "obliques_left", name: "Oblicuo Izquierdo", side: "front", region: "core", cx: 132, cy: 202, t90: 14, mev: 4, mav: 10, mrv: 16 },
+      { id: "obliques_right", name: "Oblicuo Derecho", side: "front", region: "core", cx: 188, cy: 202, t90: 14, mev: 4, mav: 10, mrv: 16 },
+      { id: "iliopsoas_left", name: "Psoas-Ilíaco Izq. (Tracción L2)", side: "front", region: "core", cx: 140, cy: 246, t90: 16, mev: 2, mav: 6, mrv: 10, note: "Insertado en apófisis transversas L2: evitar elevaciones de piernas." },
+      { id: "iliopsoas_right", name: "Psoas-Ilíaco Der. (Tracción L2)", side: "front", region: "core", cx: 180, cy: 246, t90: 16, mev: 2, mav: 6, mrv: 10, note: "Insertado en apófisis transversas L2: priorizar Dead Bug." },
+      { id: "quads_left", name: "Cuádriceps Izquierdo", side: "front", region: "inferior", cx: 130, cy: 330, t90: 28, mev: 8, mav: 14, mrv: 15 },
+      { id: "quads_right", name: "Cuádriceps Derecho", side: "front", region: "inferior", cx: 190, cy: 330, t90: 28, mev: 8, mav: 14, mrv: 15 },
+      { id: "adductors_left", name: "Aductor Izquierdo", side: "front", region: "inferior", cx: 148, cy: 312, t90: 24, mev: 4, mav: 10, mrv: 14 },
+      { id: "adductors_right", name: "Aductor Derecho", side: "front", region: "inferior", cx: 172, cy: 312, t90: 24, mev: 4, mav: 10, mrv: 14 },
+      { id: "tibialis_left", name: "Tibial / Pierna Izq.", side: "front", region: "inferior", cx: 132, cy: 432, t90: 14, mev: 6, mav: 12, mrv: 16 },
+      { id: "tibialis_right", name: "Tibial / Pierna Der.", side: "front", region: "inferior", cx: 188, cy: 432, t90: 14, mev: 6, mav: 12, mrv: 16 },
+      { id: "traps_upper", name: "Trapecio Superior / Medio", side: "back", region: "superior", cx: 160, cy: 98, t90: 21, mev: 6, mav: 12, mrv: 18 },
+      { id: "rear_delts_left", name: "Deltoides Post. Izq.", side: "back", region: "superior", cx: 108, cy: 112, t90: 21, mev: 6, mav: 14, mrv: 20 },
+      { id: "rear_delts_right", name: "Deltoides Post. Der.", side: "back", region: "superior", cx: 212, cy: 112, t90: 21, mev: 6, mav: 14, mrv: 20 },
+      { id: "triceps_left", name: "Tríceps Izquierdo", side: "back", region: "superior", cx: 92, cy: 162, t90: 21, mev: 6, mav: 12, mrv: 18 },
+      { id: "triceps_right", name: "Tríceps Derecho", side: "back", region: "superior", cx: 228, cy: 162, t90: 21, mev: 6, mav: 12, mrv: 18 },
+      { id: "lats_left", name: "Dorsal Ancho Izq.", side: "back", region: "superior", cx: 134, cy: 152, t90: 26, mev: 8, mav: 14, mrv: 20 },
+      { id: "lats_right", name: "Dorsal Ancho Der.", side: "back", region: "superior", cx: 186, cy: 152, t90: 26, mev: 8, mav: 14, mrv: 20 },
+      { id: "spinal_erectors", name: "Erectores Espinales Torácicos", side: "back", region: "core", cx: 160, cy: 170, t90: 28, mev: 4, mav: 8, mrv: 12 },
+      { id: "lumbar_l1_l2", name: "Foco L1–L2 (Schmorl / Edema L2)", side: "back", region: "core", cx: 160, cy: 206, t90: 31, mev: 2, mav: 6, mrv: 10, note: "Nódulos de Schmorl L1–L2 + antecedente edema trabecular L2 (05/06/2026)." },
+      { id: "lumbar_l3_s1", name: "Foco L3–S1 (Retrolistesis L5 / Facetaria)", side: "back", region: "core", cx: 160, cy: 230, t90: 31, mev: 2, mav: 6, mrv: 10, note: "Hiperlordosis 65.3° + hipertrofia facetaria L3–S1 + retrolistesis grado 1 L5." },
+      { id: "pelvic_obliquity", name: "Oblicuidad Pélvica (~8 mm Izq.)", side: "back", region: "core", cx: 160, cy: 252, t90: 24, mev: 4, mav: 8, mrv: 12, note: "Cresta ilíaca izq +8.06 mm con telemetría variable (35 mm): pendiente valoración clínica." },
+      { id: "glutes_left", name: "Glúteo Izquierdo", side: "back", region: "inferior", cx: 136, cy: 282, t90: 26, mev: 6, mav: 12, mrv: 15 },
+      { id: "glutes_right", name: "Glúteo Derecho", side: "back", region: "inferior", cx: 184, cy: 282, t90: 26, mev: 6, mav: 12, mrv: 15 },
+      { id: "hamstrings_left", name: "Isquiotibial Izquierdo", side: "back", region: "inferior", cx: 134, cy: 346, t90: 29, mev: 6, mav: 12, mrv: 14 },
+      { id: "hamstrings_right", name: "Isquiotibial Derecho", side: "back", region: "inferior", cx: 186, cy: 346, t90: 29, mev: 6, mav: 12, mrv: 14 },
+      { id: "calves_left", name: "Gemelo Izquierdo", side: "back", region: "inferior", cx: 132, cy: 430, t90: 14, mev: 6, mav: 12, mrv: 15 },
+      { id: "calves_right", name: "Gemelo Derecho", side: "back", region: "inferior", cx: 188, cy: 430, t90: 14, mev: 6, mav: 12, mrv: 15 }
+    ];
+
+    var OFFLINE_FOODS = [
+      { name: "Bife de chorizo vacuno magro (ARGENFOODS)", kcal: 168, prot: 21.4, carbs: 0.0, fat: 8.8, factor: 0.72, portion: 200 },
+      { name: "Suprema de pollo sin piel (ARGENFOODS)", kcal: 119, prot: 22.8, carbs: 0.0, fat: 2.6, factor: 0.75, portion: 200 },
+      { name: "Arroz blanco grano largo (ARGENFOODS)", kcal: 358, prot: 6.7, carbs: 79.2, fat: 0.7, factor: 2.8, portion: 100 },
+      { name: "Fideos tallarines secos (ARGENFOODS)", kcal: 352, prot: 12.0, carbs: 72.5, fat: 1.5, factor: 2.3, portion: 100 },
+      { name: "Palta / Aguacate Hass (USDA/AR)", kcal: 160, prot: 2.0, carbs: 8.5, fat: 14.7, factor: 1.0, portion: 100 },
+      { name: "Atún al natural en lata (EAN 779)", kcal: 116, prot: 26.0, carbs: 0.0, fat: 1.0, factor: 1.0, portion: 120 },
+      { name: "Huevo entero de gallina (ARGENFOODS)", kcal: 156, prot: 12.6, carbs: 0.8, fat: 11.2, factor: 1.0, portion: 120 },
+      { name: "Avena arrollada tradicional (EAN 779)", kcal: 379, prot: 13.5, carbs: 66.0, fat: 6.5, factor: 2.4, portion: 80 },
+      { name: "Leche descremada La Serenísima (EAN 779)", kcal: 35, prot: 3.3, carbs: 4.9, fat: 0.2, factor: 1.0, portion: 250 },
+      { name: "Banana fresca (ARGENFOODS)", kcal: 89, prot: 1.1, carbs: 22.8, fat: 0.3, factor: 1.0, portion: 130 }
+    ];
+
+    var state = {
+      side: "front",
+      zoom: "todo",
+      mode: "fatigue",
+      selectedZoneId: "lumbar_l3_s1",
+      trafficIndex: 0,
+      minimalMode: false,
+      setsLogged: 0,
+      currentLoadKg: 27.5,
+      isSymmetricLR: true,
+      equipIndex: 0,
+      warmupStep: 0,
+      lowCadenceSim: false,
+      kcalToday: 0,
+      protToday: 0,
+      isCookedMode: false,
+      jumpFrames: 120,
+      sargentCm: 41.0,
+      fingerTaps: 62,
+      bioAreas: 0,
+      glucoseMgDlMode: false
+    };
+
+    function findNearestMuscle(x, y, sideFilter, regionFilter) {
+      var HIT_RADIUS = 44;
+      var best = null;
+      var bestDist = Infinity;
+      for (var i = 0; i < MUSCLE_ZONES.length; i++) {
+        var z = MUSCLE_ZONES[i];
+        if (sideFilter && z.side !== sideFilter) continue;
+        if (regionFilter && regionFilter !== "todo" && z.region !== regionFilter) continue;
+        var d = Math.hypot(x - z.cx, y - z.cy);
+        if (d <= HIT_RADIUS && d < bestDist) {
+          bestDist = d;
+          best = z;
+        }
+      }
+      return best;
+    }
+    window.findNearestMuscle = findNearestMuscle;
+
+    function updateBodyMapSVG() {
+      var svg = document.getElementById("bodymap-svg");
+      if (svg) {
+        if (state.zoom === "superior") svg.setAttribute("viewBox", "35 55 250 195");
+        else if (state.zoom === "core") svg.setAttribute("viewBox", "65 135 190 145");
+        else if (state.zoom === "inferior") svg.setAttribute("viewBox", "45 255 230 245");
+        else svg.setAttribute("viewBox", "0 0 320 520");
+      }
+
+      var zones = document.querySelectorAll(".muscle-zone");
+      for (var i = 0; i < zones.length; i++) {
+        var el = zones[i];
+        var zSide = el.getAttribute("data-side");
+        var zRegion = el.getAttribute("data-region");
+        var zId = el.getAttribute("data-muscle");
+        var visible = (zSide === state.side) && (state.zoom === "todo" || zRegion === state.zoom);
+        if (visible) el.classList.remove("hidden-side");
+        else el.classList.add("hidden-side");
+
+        if (zId === state.selectedZoneId) el.classList.add("selected-zone");
+        else el.classList.remove("selected-zone");
+
+        var color = "#30d158";
+        if (state.mode === "fatigue") {
+          if (state.setsLogged > 0 && (zId === "quads_left" || zId === "quads_right" || zId === "glutes_left" || zId === "glutes_right")) {
+            color = "#ffd60a";
+          } else if (zId === "lumbar_l3_s1" && state.trafficIndex > 0) {
+            color = "#ff453a";
+          }
+        } else if (state.mode === "volume") {
+          color = "#0a84ff";
+        } else if (state.mode === "symmetry") {
+          color = (zId === "pelvic_obliquity") ? "#ffd60a" : "#30d158";
+        } else if (state.mode === "spinal") {
+          if (zId === "lumbar_l3_s1") color = "#ff453a";
+          else if (zId === "lumbar_l1_l2" || zId === "pelvic_obliquity" || zId === "iliopsoas_left" || zId === "iliopsoas_right") color = "#ffd60a";
+          else color = "#0a84ff";
+        }
+        el.setAttribute("fill", color);
+      }
+    }
+
+    function activateTab(tabId) {
+      var panels = document.querySelectorAll(".tab-panel");
+      for (var i = 0; i < panels.length; i++) {
+        var p = panels[i];
+        if (p.id === "tab-" + tabId) p.classList.add("active");
+        else p.classList.remove("active");
+      }
+      var tabs = document.querySelectorAll("[data-tab]");
+      for (var j = 0; j < tabs.length; j++) {
+        var t = tabs[j];
+        if (t.getAttribute("data-tab") === tabId) t.classList.add("active");
+        else t.classList.remove("active");
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+      var btn375 = document.getElementById("btn-vp-375");
+      var btn390 = document.getElementById("btn-vp-390");
+      var frame = document.getElementById("device-frame");
+      if (btn375 && btn390 && frame) {
+        btn375.addEventListener("click", function () {
+          frame.classList.remove("vp-390");
+          frame.classList.add("vp-375");
+          btn375.classList.add("active");
+          btn390.classList.remove("active");
+        });
+        btn390.addEventListener("click", function () {
+          frame.classList.remove("vp-375");
+          frame.classList.add("vp-390");
+          btn390.classList.add("active");
+          btn375.classList.remove("active");
+        });
+      }
+
+      var btnOutdoor = document.getElementById("btn-outdoor");
+      if (btnOutdoor) {
+        btnOutdoor.addEventListener("click", function () {
+          document.body.classList.toggle("outdoor");
+          btnOutdoor.classList.toggle("active");
+        });
+      }
+
+      var btnTraffic = document.getElementById("btn-traffic-cycle");
+      var trafficPill = document.getElementById("traffic-pill");
+      var ringColVal = document.getElementById("ring-columna-val");
+      var readinessVal = document.getElementById("home-readiness-val");
+      var volVal = document.getElementById("home-vol-val");
+      function cycleTraffic() {
+        var labels = ["Verde", "Amarillo", "Rojo STOP"];
+        var pills = ["VERDE 0–1", "AMARILLO 2–3 (-30%)", "ROJO STOP (≥4)"];
+        var rings = ["0–1", "2–3", "STOP"];
+        var ready = ["92%", "74%", "35%"];
+        var vols = ["100%", "70%", "0%"];
+        var classes = ["badge-green", "badge-yellow", "badge-red"];
+        state.trafficIndex = (state.trafficIndex + 1) % 3;
+        if (btnTraffic) btnTraffic.textContent = "Semáforo Lumbar: " + labels[state.trafficIndex];
+        if (trafficPill) {
+          trafficPill.textContent = pills[state.trafficIndex];
+          trafficPill.className = "badge " + classes[state.trafficIndex];
+        }
+        if (ringColVal) ringColVal.textContent = rings[state.trafficIndex];
+        if (readinessVal) readinessVal.textContent = ready[state.trafficIndex];
+        if (volVal) volVal.textContent = vols[state.trafficIndex];
+        updateBodyMapSVG();
+      }
+      if (btnTraffic) btnTraffic.addEventListener("click", cycleTraffic);
+      var ringCol = document.getElementById("ring-columna");
+      if (ringCol) ringCol.addEventListener("click", cycleTraffic);
+      var btnCheckinQuick = document.getElementById("btn-checkin-quick");
+      if (btnCheckinQuick) btnCheckinQuick.addEventListener("click", cycleTraffic);
+
+      var ringSesion = document.getElementById("ring-sesion");
+      if (ringSesion) ringSesion.addEventListener("click", function () { activateTab("train"); });
+      var ringNutri = document.getElementById("ring-nutri");
+      if (ringNutri) ringNutri.addEventListener("click", function () { activateTab("nutrition"); });
+      var ringSueno = document.getElementById("ring-sueno");
+      if (ringSueno) ringSueno.addEventListener("click", function () { activateTab("runlab"); });
+
+      var btnFront = document.getElementById("btn-side-front");
+      var btnBack = document.getElementById("btn-side-back");
+      if (btnFront && btnBack) {
+        btnFront.addEventListener("click", function () {
+          state.side = "front";
+          btnFront.classList.add("active");
+          btnBack.classList.remove("active");
+          updateBodyMapSVG();
+        });
+        btnBack.addEventListener("click", function () {
+          state.side = "back";
+          btnBack.classList.add("active");
+          btnFront.classList.remove("active");
+          updateBodyMapSVG();
+        });
+      }
+
+      var zoomBtns = document.querySelectorAll("[data-zoom]");
+      for (var z = 0; z < zoomBtns.length; z++) {
+        (function (btn) {
+          btn.addEventListener("click", function () {
+            state.zoom = btn.getAttribute("data-zoom") || "todo";
+            for (var k = 0; k < zoomBtns.length; k++) zoomBtns[k].classList.remove("active");
+            btn.classList.add("active");
+            updateBodyMapSVG();
+          });
+        })(zoomBtns[z]);
+      }
+
+      var modeBtns = document.querySelectorAll("[data-mode]");
+      for (var m = 0; m < modeBtns.length; m++) {
+        (function (btn) {
+          btn.addEventListener("click", function () {
+            state.mode = btn.getAttribute("data-mode") || "fatigue";
+            for (var k = 0; k < modeBtns.length; k++) modeBtns[k].classList.remove("active");
+            btn.classList.add("active");
+            updateBodyMapSVG();
+          });
+        })(modeBtns[m]);
+      }
+
+      var svg = document.getElementById("bodymap-svg");
+      var detail = document.getElementById("bodymap-detail");
+      function showZoneDetail(hit) {
+        if (!hit || !detail) return;
+        state.selectedZoneId = hit.id;
+        var tau = (hit.t90 / 2.303).toFixed(1);
+        var extra = hit.note ? (" · Clínica: " + hit.note) : (" · Simetría I/D: 100%");
+        detail.textContent = hit.name + " · T90=" + hit.t90 + "h (τ=" + tau + "h) · MEV " + hit.mev + " / MAV " + hit.mav + " / MRV " + hit.mrv + " sets" + extra;
+        updateBodyMapSVG();
+      }
+      if (svg && detail) {
+        svg.addEventListener("click", function (evt) {
+          var rect = svg.getBoundingClientRect();
+          var x = ((evt.clientX || 160) - rect.left) * (320 / Math.max(1, rect.width));
+          var y = ((evt.clientY || 230) - rect.top) * (520 / Math.max(1, rect.height));
+          var hit = findNearestMuscle(x, y, state.side, state.zoom);
+          if (hit) showZoneDetail(hit);
+        });
+      }
+
+      var zoneEls = document.querySelectorAll(".muscle-zone");
+      for (var ze = 0; ze < zoneEls.length; ze++) {
+        (function (el) {
+          el.addEventListener("click", function () {
+            var cx = Number(el.getAttribute("data-cx") || "160");
+            var cy = Number(el.getAttribute("data-cy") || "200");
+            var hit = findNearestMuscle(cx, cy, state.side, state.zoom);
+            if (hit) showZoneDetail(hit);
+          });
+        })(zoneEls[ze]);
+      }
+
+      var tabBtns = document.querySelectorAll("[data-tab]");
+      for (var tb = 0; tb < tabBtns.length; tb++) {
+        (function (btn) {
+          btn.addEventListener("click", function () {
+            activateTab(btn.getAttribute("data-tab") || "home");
+          });
+        })(tabBtns[tb]);
+      }
+
+      var btnStartToday = document.getElementById("btn-start-today");
+      if (btnStartToday) {
+        btnStartToday.addEventListener("click", function () {
+          activateTab("train");
+        });
+      }
+
+      var btnMinimal = document.getElementById("btn-minimal-toggle");
+      var minimalStatus = document.getElementById("minimal-status");
+      if (btnMinimal && minimalStatus) {
+        btnMinimal.addEventListener("click", function () {
+          state.minimalMode = !state.minimalMode;
+          minimalStatus.textContent = state.minimalMode ? "Modo Mínimo ACTIVO (15 min · sin penalización)" : "Modo Mínimo disponible";
+        });
+      }
+
+      // Warmup drills
+      var btnWarmup = document.getElementById("btn-warmup-step");
+      var warmupStatus = document.getElementById("warmup-status");
+      var drills = [
+        "1/4 Aplastando la pared (60 s) — Elongación axial sin carga.",
+        "2/4 Levantando el cielo (60 s) — Apertura torácica y postura.",
+        "3/4 Gato-Vaca en rango medio (60 s) — Sin hiperextensión L3–S1.",
+        "4/4 McGill Big 3 (60 s) — Curl-up + Side Bridge + Bird-Dog (0.0 fatiga)."
+      ];
+      if (btnWarmup && warmupStatus) {
+        btnWarmup.addEventListener("click", function () {
+          state.warmupStep = (state.warmupStep + 1) % drills.length;
+          btnWarmup.textContent = "Siguiente Drill (" + (state.warmupStep + 1) + "/4)";
+          warmupStatus.textContent = "Drill activo: " + drills[state.warmupStep];
+        });
+      }
+
+      // 1-tap safe Excel substitutions
+      function wireSubButton(btnId, replacementText) {
+        var b = document.getElementById(btnId);
+        if (b) {
+          b.addEventListener("click", function () {
+            b.textContent = "✓ Sustituido: " + replacementText;
+            b.classList.add("active");
+          });
+        }
+      }
+      wireSubButton("btn-sub-pistol", "Split Squat (Neutro L1–S1)");
+      wireSubButton("btn-sub-legraise", "Dead Bug (0 Tracción Psoas L2)");
+      wireSubButton("btn-sub-lumbar", "Bird-Dog / Glute Bridge");
+      wireSubButton("btn-sub-clean", "Hip Thrust (0 Cizalla L5)");
+
+      // Plate loader
+      var loadChips = document.querySelectorAll("[data-load]");
+      var plateBreakdown = document.getElementById("plate-breakdown");
+      var btnLogSet = document.getElementById("btn-log-sym-set");
+      var plateMap = {
+        "7.5": "Barra vacía 7.5 kg (sin discos)",
+        "17.5": "[5 kg] — Barra 7.5 kg — [5 kg]",
+        "27.5": "[10 kg] — Barra 7.5 kg — [10 kg]",
+        "37.5": "[10 + 5 kg] — Barra 7.5 kg — [10 + 5 kg]",
+        "47.5": "[10 + 10 kg] — Barra 7.5 kg — [10 + 10 kg]",
+        "57.5": "[10 + 10 + 5 kg] — Barra 7.5 kg — [10 + 10 + 5 kg]",
+        "67.5": "[10+10+5+5 kg] — Barra 7.5 kg — [10+10+5+5 kg] (Tope Casa)"
+      };
+      for (var lc = 0; lc < loadChips.length; lc++) {
+        (function (chip) {
+          chip.addEventListener("click", function () {
+            var kg = Number(chip.getAttribute("data-load") || "27.5");
+            state.currentLoadKg = kg;
+            for (var k = 0; k < loadChips.length; k++) loadChips[k].classList.remove("active");
+            chip.classList.add("active");
+            var nextKg = Math.min(67.5, kg + 10);
+            var req1RM = (nextKg * 1.15).toFixed(1);
+            if (plateBreakdown) {
+              plateBreakdown.textContent = "Armado barra " + kg.toFixed(1) + " kg: " + (plateMap[String(kg)] || "") + " · Salto a " + nextKg.toFixed(1) + " kg exige e1RM ≥ " + req1RM + " kg.";
+            }
+            if (btnLogSet) {
+              btnLogSet.textContent = "✓ Loguear Serie (" + kg.toFixed(1) + " kg × 8 · RIR 2)";
+            }
+          });
+        })(loadChips[lc]);
+      }
+
+      var btnCycleEquip = document.getElementById("btn-cycle-equip");
+      var homeEquipBadge = document.getElementById("home-equip-badge");
+      var equipNames = ["Casa · Barra 7.5 kg", "Gimnasio · Barra 20 kg", "Parque · Calistenia"];
+      if (btnCycleEquip) {
+        btnCycleEquip.addEventListener("click", function () {
+          state.equipIndex = (state.equipIndex + 1) % equipNames.length;
+          btnCycleEquip.textContent = "Entorno: " + equipNames[state.equipIndex].split(" · ")[0];
+          if (homeEquipBadge) homeEquipBadge.textContent = equipNames[state.equipIndex];
+        });
+      }
+
+      var btnToggleSym = document.getElementById("btn-toggle-sym");
+      if (btnToggleSym) {
+        btnToggleSym.addEventListener("click", function () {
+          state.isSymmetricLR = !state.isSymmetricLR;
+          btnToggleSym.textContent = state.isSymmetricLR ? "Modo: Simétrico I=D" : "Modo: Asimétrico (Empezá por IZQ)";
+        });
+      }
+
+      var trainStatus = document.getElementById("train-log-status");
+      var sessionBarText = document.getElementById("session-bar-text");
+      var sessionTimerPill = document.getElementById("session-timer-pill");
+      var ringSesionVal = document.getElementById("ring-sesion-val");
+      if (btnLogSet && trainStatus) {
+        btnLogSet.addEventListener("click", function () {
+          state.setsLogged += 1;
+          var e1rm = (state.currentLoadKg * (1 + 10 / 30)).toFixed(1);
+          trainStatus.textContent = state.setsLogged + " serie(s) guardada(s) en SQLite · e1RM Epley: " + e1rm + " kg · Descanso 01:30 activo.";
+          if (sessionBarText) sessionBarText.textContent = "Sesión activa (" + state.setsLogged + " series · " + state.currentLoadKg + " kg)";
+          if (sessionTimerPill) sessionTimerPill.textContent = "01:30";
+          if (ringSesionVal) ringSesionVal.textContent = state.setsLogged + " sets";
+          updateBodyMapSVG();
+        });
+      }
+
+      // Run & Lab 240 fps
+      var btnSimCadence = document.getElementById("btn-sim-cadence");
+      var runCadVal = document.getElementById("run-cadence-val");
+      var runCadAlert = document.getElementById("run-cadence-alert");
+      if (btnSimCadence && runCadVal && runCadAlert) {
+        btnSimCadence.addEventListener("click", function () {
+          state.lowCadenceSim = !state.lowCadenceSim;
+          if (state.lowCadenceSim) {
+            runCadVal.textContent = "156 spm";
+            runCadVal.style.color = "var(--red)";
+            runCadAlert.textContent = "⚠ ALERTA VOZ (AVAudioSession ducking): Cadencia 156 < 165 spm — Acortá el paso para reducir impacto axial L1–L2/L5.";
+          } else {
+            runCadVal.textContent = "168 spm";
+            runCadVal.style.color = "var(--text)";
+            runCadAlert.textContent = "Cadencia óptima (≥ 165 spm) · Impacto lumbar controlado.";
+          }
+        });
+      }
+
+      var btnScrub = document.getElementById("btn-scrub-240");
+      var labJumpVal = document.getElementById("lab-jump-val");
+      var labSayersVal = document.getElementById("lab-sayers-val");
+      if (btnScrub && labJumpVal) {
+        btnScrub.addEventListener("click", function () {
+          state.jumpFrames += 1;
+          var t = state.jumpFrames / 240.0;
+          var h = (0.125 * 9.80665 * t * t * 100.0);
+          var sayers = Math.round(51.9 * h + 48.9 * 70.0 - 2007);
+          labJumpVal.textContent = h.toFixed(1) + " cm";
+          if (labSayersVal) labSayersVal.textContent = sayers + " ±300 W";
+        });
+      }
+
+      var btnSargent = document.getElementById("btn-sargent-plus");
+      var labSargentVal = document.getElementById("lab-sargent-val");
+      if (btnSargent && labSargentVal) {
+        btnSargent.addEventListener("click", function () {
+          state.sargentCm += 1.0;
+          labSargentVal.textContent = state.sargentCm.toFixed(1) + " cm";
+        });
+      }
+
+      var btnFingerTap = document.getElementById("btn-finger-tap");
+      var cnsTapStatus = document.getElementById("cns-tap-status");
+      var cnsBadge = document.getElementById("cns-badge");
+      if (btnFingerTap && cnsTapStatus) {
+        btnFingerTap.addEventListener("click", function () {
+          state.fingerTaps += 1;
+          var ratio = Math.min(105, Math.round((state.fingerTaps / 64) * 100));
+          if (cnsBadge) cnsBadge.textContent = "SNC " + ratio + "%";
+          cnsTapStatus.textContent = "Taps acumulados: " + state.fingerTaps + " (Ratio SNC " + ratio + "% vs base 64 taps/10s) · FFMI Norm: 20.9 ± 0.9 kg/m².";
+        });
+      }
+
+      // Nutrition
+      var nutriStatus = document.getElementById("nutri-kcal-status");
+      var nutriKcalVal = document.getElementById("nutri-kcal-val");
+      var nutriProtVal = document.getElementById("nutri-prot-val");
+      function addMeal(name, kcal, prot) {
+        state.kcalToday += kcal;
+        state.protToday += prot;
+        if (nutriKcalVal) nutriKcalVal.textContent = state.kcalToday + " / 2850";
+        if (nutriProtVal) nutriProtVal.textContent = state.protToday + " / 154g";
+        if (nutriStatus) nutriStatus.textContent = "Último log inmutable: " + name + " (+" + kcal + " kcal) · Total hoy: " + state.kcalToday + " kcal.";
+      }
+
+      var btnOil = document.getElementById("btn-add-oil");
+      if (btnOil) {
+        btnOil.addEventListener("click", function () {
+          addMeal("+1 cda aceite (10g)", 90, 0);
+        });
+      }
+      var btnRepeat = document.getElementById("btn-repeat-yesterday");
+      if (btnRepeat) {
+        btnRepeat.addEventListener("click", function () {
+          addMeal("Combo Repetir Ayer (Bife + Arroz + Huevos)", 740, 52);
+        });
+      }
+      var btnSocial = document.getElementById("btn-social-meal");
+      if (btnSocial) {
+        btnSocial.addEventListener("click", function () {
+          addMeal("Comida Social Estimada (Sin culpa)", 750, 38);
+        });
+      }
+
+      var btnToggleCooked = document.getElementById("btn-toggle-cooked");
+      if (btnToggleCooked) {
+        btnToggleCooked.addEventListener("click", function () {
+          state.isCookedMode = !state.isCookedMode;
+          btnToggleCooked.textContent = state.isCookedMode ? "Modo: Cocido (Factor activo)" : "Modo: Crudo";
+        });
+      }
+
+      var foodBtns = document.querySelectorAll(".btn-log-food");
+      for (var fb = 0; fb < foodBtns.length; fb++) {
+        (function (btn) {
+          btn.addEventListener("click", function () {
+            var nm = btn.getAttribute("data-name") || "Alimento";
+            var kc = Number(btn.getAttribute("data-kcal") || "200");
+            var pr = Number(btn.getAttribute("data-prot") || "15");
+            addMeal(nm, kc, pr);
+          });
+        })(foodBtns[fb]);
+      }
+
+      var foodSearchInput = document.getElementById("food-search-input");
+      var foodResultsList = document.getElementById("food-results-list");
+      if (foodSearchInput && foodResultsList) {
+        foodSearchInput.addEventListener("input", function () {
+          var q = (foodSearchInput.value || "").toLowerCase().trim();
+          var matches = [];
+          for (var fi = 0; fi < OFFLINE_FOODS.length; fi++) {
+            var item = OFFLINE_FOODS[fi];
+            if (!q || item.name.toLowerCase().indexOf(q) !== -1) {
+              matches.push(item);
+            }
+          }
+          var htmlRows = [];
+          for (var mi = 0; mi < Math.min(5, matches.length); mi++) {
+            var f = matches[mi];
+            var mult = state.isCookedMode ? f.factor : 1.0;
+            var grams = Math.round(f.portion * mult);
+            var kc = Math.round(f.kcal * (f.portion / 100.0));
+            var pr = Math.round(f.prot * (f.portion / 100.0));
+            htmlRows.push(
+              '<div class="list-item">' +
+              '<div><strong>' + f.name + '</strong>' +
+              '<div class="muted">' + f.kcal + ' kcal/100g · P ' + f.prot + 'g · C ' + f.carbs + 'g · G ' + f.fat + 'g · Factor ×' + f.factor + '</div></div>' +
+              '<button type="button" onclick="window._quickAddFood(\'' + f.name.replace(/'/g, "") + '\',' + kc + ',' + pr + ')">+' + grams + 'g (' + kc + ' kcal)</button>' +
+              '</div>'
+            );
+          }
+          foodResultsList.innerHTML = htmlRows.join("");
+        });
+      }
+      window._quickAddFood = function (nm, kc, pr) {
+        addMeal(nm, kc, pr);
+      };
+
+      // Coach NLP
+      var coachInput = document.getElementById("coach-input");
+      var coachPreview = document.getElementById("coach-card-preview");
+      var coachStatus = document.getElementById("coach-status");
+      function parseCoachText(txt) {
+        var lower = (txt || "").toLowerCase();
+        var parts = [];
+        if (lower.indexOf("aceite") !== -1) parts.push("+1 cda aceite (+90 kcal)");
+        if (lower.indexOf("bife") !== -1) parts.push("Bife vacuno (200g · 336 kcal)");
+        if (lower.indexOf("agua") !== -1) parts.push("Hidratación +500 ml");
+        if (lower.indexOf("dorm") !== -1 || lower.indexOf("8 hora") !== -1) parts.push("Sueño 8.0 h (Deuda EWMA 0.0h)");
+        if (lower.indexOf("mate") !== -1) parts.push("Corte Mate/Cafeína 18:00 hs (25% residual a las 00:00)");
+        if (lower.indexOf("dolor") !== -1) parts.push("Check-in Lumbar 2–3/10 (Semáforo AMARILLO -30% vol)");
+        if (lower.indexOf("sentadilla") !== -1 || lower.indexOf("salto") !== -1) {
+          parts.push("SpineEngine Override: Bloqueado en Fase 1 → Sustituir por Split Squat / McGill Big 3");
+        }
+        if (parts.length === 0) parts.push(" Acción parseada localmente (0 PII enviada)");
+        if (coachPreview) coachPreview.textContent = "Detectado: " + parts.join(" · ");
+      }
+      var btnCoachParse = document.getElementById("btn-coach-parse");
+      if (btnCoachParse) {
+        btnCoachParse.addEventListener("click", function () {
+          parseCoachText(coachInput ? coachInput.value : "");
+        });
+      }
+      var sampleBtns = document.querySelectorAll(".btn-coach-sample");
+      for (var sb = 0; sb < sampleBtns.length; sb++) {
+        (function (btn) {
+          btn.addEventListener("click", function () {
+            var s = btn.getAttribute("data-sample") || "";
+            if (coachInput) coachInput.value = s;
+            parseCoachText(s);
+          });
+        })(sampleBtns[sb]);
+      }
+
+      var btnCoachConfirm = document.getElementById("btn-coach-confirm");
+      var btnCoachUndo = document.getElementById("btn-coach-undo");
+      if (btnCoachConfirm && coachStatus) {
+        btnCoachConfirm.addEventListener("click", function () {
+          coachStatus.textContent = "Tarjeta confirmada (ventana Deshacer / Undo 8 s activa).";
+        });
+      }
+      if (btnCoachUndo && coachStatus) {
+        btnCoachUndo.addEventListener("click", function () {
+          coachStatus.textContent = "Acción cancelada (Undo). No se escribió en SQLite.";
+        });
+      }
+
+      // Profile & Lab Units
+      var btnToggleLabUnit = document.getElementById("btn-toggle-lab-unit");
+      var labConvText = document.getElementById("lab-conv-text");
+      if (btnToggleLabUnit && labConvText) {
+        btnToggleLabUnit.addEventListener("click", function () {
+          state.glucoseMgDlMode = !state.glucoseMgDlMode;
+          if (state.glucoseMgDlMode) {
+            labConvText.textContent = "Glucemia: 90 mg/dL (convertido desde 0.90 g/L AR) · Testo: 550 ng/dL = 19.07 nmol/L → Libre Vermeulen: 0.382 nmol/L · T/C molar: 0.049";
+          } else {
+            labConvText.textContent = "Glucemia: 0.90 g/L = 90 mg/dL · Testo: 5.50 ng/mL = 19.07 nmol/L → Libre Vermeulen: 0.382 nmol/L · Ferritina exige PCR-us/VSG";
+          }
+        });
+      }
+
+      var btnMarkBio = document.getElementById("btn-mark-bio-area");
+      var bioBadge = document.getElementById("bio-cov-badge");
+      if (btnMarkBio && bioBadge) {
+        btnMarkBio.addEventListener("click", function () {
+          state.bioAreas = (state.bioAreas + 1) % 7;
+          bioBadge.textContent = "Cobertura " + state.bioAreas + "/6";
+          bioBadge.className = "badge " + (state.bioAreas === 6 ? "badge-green" : "badge-yellow");
+        });
+      }
+
+      var btnBackup = document.getElementById("btn-export-backup");
+      var profileStatus = document.getElementById("profile-status");
+      if (btnBackup && profileStatus) {
+        btnBackup.addEventListener("click", function () {
+          profileStatus.textContent = "Backup .axisbackup cifrado (VACUUM INTO + PBKDF2 + AES-256-GCM + SHA-256) listo para Archivos/iCloud Drive.";
+        });
+      }
+
+      updateBodyMapSVG();
+    });
+  </script>
+</body>
+</html>

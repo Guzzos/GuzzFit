@@ -1,0 +1,864 @@
+import Foundation
+import Observation
+import AxisCore
+
+/// Daily clinical, nutritional, sleep, and BodyMap store.
+/// `bodyMapDataVersion` increments ONLY when workouts, pain check-ins, or recovery states mutate,
+/// ensuring 1 Hz run telemetry never triggers BodyMap re-renders (`FM-PERF-02`).
+@MainActor
+@Observable
+public final class DailyStore {
+    public var snapshot: DailySnapshot
+    public private(set) var prescription: DailyPrescription
+    public private(set) var logicalDate: String
+    public private(set) var todayMeals: [MealLogSnapshot] = []
+    public private(set) var todayWorkouts: [WorkoutSetLog] = []
+    public private(set) var bodyMapDataVersion: Int = 0
+    public var waterIntakeMlToday: Double = 0.0
+    public var latestFastedWeightKg: Double?
+    public var minimalModeEnabled: Bool = false {
+        didSet { persistState() }
+    }
+    public var recentSleepNightsHours: [Double?] = []
+    public var lastCaffeineHour: Int?
+    public var recentStepsSummaries: [DailyStepDeduplicationSummary] = []
+
+    public var lastSpineCheckInLogicalDate: String?
+    public private(set) var waterByLogicalDate: [String: Double] = [:]
+    public private(set) var fastedWeightsByLogicalDate: [String: Double] = [:]
+    public private(set) var dailyIntakeKcalByLogicalDate: [String: Double] = [:]
+    public var previousAdaptiveTDEE: Double?
+    public var returnHoldOutStartDate: Date?
+    public var baselineFingerTaps: Int = 62
+    public var latestFingerTapRatio: Double?
+
+    public var logicalCutoffHour: Int
+
+    private let databaseManager: DatabaseManager
+    private let stateStore: LocalProfileStateStore
+
+    public init(databaseManager: DatabaseManager, logicalCutoffHour: Int = 4, now: Date = Date()) {
+        self.databaseManager = databaseManager
+        self.logicalCutoffHour = logicalCutoffHour
+        self.stateStore = LocalProfileStateStore(directoryURL: databaseManager.userDatabaseDirectoryURL)
+
+        let todayLogical = LogicalClock.logicalDay(for: now, cutoffHour: logicalCutoffHour)
+        self.logicalDate = todayLogical
+
+        if let saved = stateStore.load() {
+            var restored = saved.snapshot
+            restored.now = now
+            self.snapshot = restored
+            self.lastSpineCheckInLogicalDate = saved.lastSpineCheckInLogicalDate
+            self.waterByLogicalDate = saved.waterByLogicalDate
+            self.fastedWeightsByLogicalDate = saved.fastedWeightsByLogicalDate
+            self.dailyIntakeKcalByLogicalDate = saved.dailyIntakeKcalByLogicalDate
+            self.recentSleepNightsHours = saved.recentSleepNightsHours
+            self.lastCaffeineHour = saved.lastCaffeineHour
+            self.minimalModeEnabled = saved.minimalModeEnabled
+            self.previousAdaptiveTDEE = saved.previousAdaptiveTDEE
+            self.returnHoldOutStartDate = saved.returnHoldOutStartDate
+            self.baselineFingerTaps = saved.baselineFingerTaps
+            self.latestFingerTapRatio = saved.latestFingerTapRatio
+            self.waterIntakeMlToday = saved.waterByLogicalDate[todayLogical] ?? 0.0
+            self.latestFastedWeightKg = saved.fastedWeightsByLogicalDate[todayLogical] ?? restored.massKg
+            self.prescription = PrescriptionEngine.evaluate(snapshot: restored, now: now)
+        } else {
+            let initialSnapshot = DailySnapshot.anonymousBaselinePhase1(now: now)
+            self.snapshot = initialSnapshot
+            self.prescription = PrescriptionEngine.evaluate(snapshot: initialSnapshot, now: now)
+        }
+
+        reloadLogsFromDatabase(now: now)
+    }
+
+    public func persistState() {
+        let state = DailyPersistentState(
+            snapshot: snapshot,
+            lastSpineCheckInLogicalDate: lastSpineCheckInLogicalDate,
+            waterByLogicalDate: waterByLogicalDate,
+            fastedWeightsByLogicalDate: fastedWeightsByLogicalDate,
+            dailyIntakeKcalByLogicalDate: dailyIntakeKcalByLogicalDate,
+            recentSleepNightsHours: recentSleepNightsHours,
+            lastCaffeineHour: lastCaffeineHour,
+            minimalModeEnabled: minimalModeEnabled,
+            previousAdaptiveTDEE: previousAdaptiveTDEE,
+            returnHoldOutStartDate: returnHoldOutStartDate,
+            baselineFingerTaps: baselineFingerTaps,
+            latestFingerTapRatio: latestFingerTapRatio
+        )
+        stateStore.save(state)
+    }
+
+    public func refreshPrescription(now: Date = Date()) {
+        snapshot.now = now
+        let newDay = LogicalClock.logicalDay(for: now, cutoffHour: logicalCutoffHour)
+        if newDay != logicalDate {
+            logicalDate = newDay
+            waterIntakeMlToday = waterByLogicalDate[newDay] ?? 0.0
+            latestFastedWeightKg = fastedWeightsByLogicalDate[newDay] ?? latestFastedWeightKg
+        }
+        prescription = PrescriptionEngine.evaluate(snapshot: snapshot, now: now)
+        persistState()
+    }
+
+    public func reloadLogsFromDatabase(now: Date = Date()) {
+        let day = LogicalClock.logicalDay(for: now, cutoffHour: logicalCutoffHour)
+        logicalDate = day
+        waterIntakeMlToday = waterByLogicalDate[day] ?? waterIntakeMlToday
+        guard let userDB = databaseManager.userDatabase else { return }
+        if let meals = try? userDB.fetchMealLogs(logicalDate: day) {
+            todayMeals = meals
+            let total = meals.reduce(0.0) { $0 + $1.totalKcal }
+            if total > 0 {
+                dailyIntakeKcalByLogicalDate[day] = total
+            }
+        }
+        if let workouts = try? userDB.fetchWorkoutSets(logicalDate: day) {
+            todayWorkouts = workouts
+        }
+        bodyMapDataVersion &+= 1
+    }
+
+    public func recordPainCheckIn(
+        pain: Int,
+        context: PainContext,
+        zone: LumbarZone,
+        redFlags: RedFlagChecklist,
+        now: Date = Date()
+    ) {
+        let day = LogicalClock.logicalDay(for: now, cutoffHour: logicalCutoffHour)
+        snapshot.latestPainScore = min(10, max(0, pain))
+        snapshot.painContext = context
+        snapshot.lumbarZone = zone
+        snapshot.latestRedFlags = redFlags
+        lastSpineCheckInLogicalDate = day
+        bodyMapDataVersion &+= 1
+        refreshPrescription(now: now)
+    }
+
+    public func recordDelayed24hCheckIn(
+        pain24h: Int,
+        redFlags: RedFlagChecklist = RedFlagChecklist(),
+        now: Date = Date()
+    ) {
+        snapshot.delayed24hPainScore = min(10, max(0, pain24h))
+        if redFlags.hasAnyRedFlag {
+            snapshot.latestRedFlags = redFlags
+        }
+        bodyMapDataVersion &+= 1
+        refreshPrescription(now: now)
+    }
+
+    public func recordWakeConfirmation(
+        sleepHours: Double,
+        wokeWithLumbarPain: Bool,
+        lastCaffeineHour: Int?,
+        now: Date = Date()
+    ) {
+        recentSleepNightsHours.append(sleepHours)
+        if recentSleepNightsHours.count > 14 {
+            recentSleepNightsHours.removeFirst(recentSleepNightsHours.count - 14)
+        }
+        snapshot.wokeWithLumbarPain = wokeWithLumbarPain
+        snapshot.sleepDebtHours = SleepEngine.ewmaSleepDebtHours(
+            nightsHours: recentSleepNightsHours,
+            targetHours: 8.0
+        )
+        self.lastCaffeineHour = lastCaffeineHour
+        if wokeWithLumbarPain {
+            bodyMapDataVersion &+= 1
+        }
+        refreshPrescription(now: now)
+    }
+
+    public func addHydrationMl(_ deltaMl: Double, now: Date = Date()) {
+        let day = LogicalClock.logicalDay(for: now, cutoffHour: logicalCutoffHour)
+        logicalDate = day
+        let updated = max(0.0, (waterByLogicalDate[day] ?? waterIntakeMlToday) + deltaMl)
+        waterIntakeMlToday = updated
+        waterByLogicalDate[day] = updated
+        persistState()
+    }
+
+    public func logFastedWeightKg(_ kg: Double, now: Date = Date()) {
+        guard kg >= 30.0, kg <= 250.0 else { return }
+        let day = LogicalClock.logicalDay(for: now, cutoffHour: logicalCutoffHour)
+        logicalDate = day
+        latestFastedWeightKg = kg
+        fastedWeightsByLogicalDate[day] = kg
+        snapshot.massKg = kg
+        refreshPrescription(now: now)
+    }
+
+    public func notifyMealLogged(now: Date = Date()) {
+        let day = LogicalClock.logicalDay(for: now, cutoffHour: logicalCutoffHour)
+        logicalDate = day
+        if let userDB = databaseManager.userDatabase,
+           let meals = try? userDB.fetchMealLogs(logicalDate: day) {
+            todayMeals = meals
+            dailyIntakeKcalByLogicalDate[day] = meals.reduce(0.0) { $0 + $1.totalKcal }
+        }
+        persistState()
+    }
+
+    public func notifyWorkoutCommitted(now: Date = Date()) {
+        reloadLogsFromDatabase(now: now)
+        refreshPrescription(now: now)
+    }
+
+    public func updateBiomarkerAreas(_ areas: Set<BiomarkerArea>, fatigueWeeks: Int? = nil, now: Date = Date()) {
+        snapshot.completedBiomarkerAreas = areas
+        if let fatigueWeeks {
+            snapshot.fatigueWeeks = max(0, fatigueWeeks)
+        }
+        refreshPrescription(now: now)
+    }
+
+    public func recordFingerTapResult(_ result: FingerTapResult, now: Date = Date()) {
+        latestFingerTapRatio = result.cnsReadinessRatio
+        snapshot.cnsReadinessRatio = result.cnsReadinessRatio
+        if baselineFingerTaps <= 0 && result.totalTaps > 0 {
+            baselineFingerTaps = result.totalTaps
+        }
+        refreshPrescription(now: now)
+    }
+
+    public func updateHydrationWeather(reading: WeatherHydrationReading, now: Date = Date()) {
+        snapshot.tempC = reading.tempC
+        snapshot.humidityPct = reading.humidityPct
+        snapshot.weatherCacheAgeHours = reading.cacheAgeHours
+        refreshPrescription(now: now)
+    }
+
+    public func updateStepsBackfill(_ summaries: [DailyStepDeduplicationSummary]) {
+        recentStepsSummaries = summaries
+    }
+
+    public func fetchLastNDaysNutritionAndWeights(
+        days: Int = 28,
+        now: Date = Date()
+    ) -> (dates: [String], intakes: [Double?], weights: [Double?]) {
+        let count = max(1, days)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = LogicalClock.buenosAiresTimeZone
+
+        var dates: [String] = []
+        var intakes: [Double?] = []
+        var weights: [Double?] = []
+
+        for offset in (0..<count).reversed() {
+            let targetDate = calendar.date(byAdding: .day, value: -offset, to: now) ?? now
+            let dayStr = LogicalClock.logicalDay(for: targetDate, cutoffHour: logicalCutoffHour)
+            dates.append(dayStr)
+
+            if let dbMeals = try? databaseManager.userDatabase?.fetchMealLogs(logicalDate: dayStr),
+               !dbMeals.isEmpty {
+                let sum = dbMeals.reduce(0.0) { $0 + $1.totalKcal }
+                intakes.append(sum > 0 ? sum : nil)
+            } else if let cached = dailyIntakeKcalByLogicalDate[dayStr], cached > 0 {
+                intakes.append(cached)
+            } else {
+                intakes.append(nil)
+            }
+
+            weights.append(fastedWeightsByLogicalDate[dayStr])
+        }
+        return (dates, intakes, weights)
+    }
+
+    public var isHoldOutActive: Bool {
+        if let day = snapshot.creatineSaturationDay, (1...14).contains(day) {
+            return true
+        }
+        if let start = returnHoldOutStartDate {
+            let days = Calendar.current.dateComponents([.day], from: start, to: Date()).day ?? 99
+            if (0...14).contains(days) {
+                return true
+            }
+        }
+        return false
+    }
+
+    public var totalCaloriesToday: Double {
+        todayMeals.reduce(0.0) { $0 + $1.totalKcal }
+    }
+
+    public var totalProteinTodayG: Double {
+        todayMeals.reduce(0.0) { $0 + $1.totalProteinG }
+    }
+
+    public var hasCheckedInSpineToday: Bool {
+        lastSpineCheckInLogicalDate == logicalDate
+    }
+
+    public var storyCompletionTuple: (spine: Bool, session: Bool, nutrition: Bool, sleep: Bool) {
+        let spineDone = hasCheckedInSpineToday || snapshot.latestPainScore >= 0
+        let sessionDone = !todayWorkouts.isEmpty
+        let nutritionDone = !todayMeals.isEmpty || waterIntakeMlToday > 0
+        let sleepDone = !recentSleepNightsHours.isEmpty
+        return (spineDone, sessionDone, nutritionDone, sleepDone)
+    }
+}
+
+/// Active strength workout state with monotonic `restTimerEndsAtEpochMs` so opening `FormulaModal`
+/// or switching tabs never resets timers, plus 1-tap `Simétrico I=D` unilateral logging.
+@MainActor
+@Observable
+public final class ActiveWorkoutStore {
+    public private(set) var isActive: Bool = false
+    public private(set) var sessionId: String?
+    public var currentExerciseId: ExerciseID?
+    public var isSymmetricLR: Bool = true
+    public private(set) var nextRecommendedSide: BodySide = .left
+    public private(set) var loggedSetsCount: Int = 0
+    public private(set) var restTimerEndsAtEpochMs: Int64?
+    public private(set) var restTimerLabel: String?
+    public var isPresentingSessionSheet: Bool = false
+
+    public var logicalCutoffHour: Int
+
+    private let databaseManager: DatabaseManager
+
+    public init(databaseManager: DatabaseManager, logicalCutoffHour: Int = 4) {
+        self.databaseManager = databaseManager
+        self.logicalCutoffHour = logicalCutoffHour
+    }
+
+    public func startSession(exerciseId: ExerciseID? = nil) {
+        if !isActive {
+            sessionId = UUID().uuidString
+            loggedSetsCount = 0
+            isActive = true
+        }
+        if let exerciseId {
+            currentExerciseId = exerciseId
+        }
+        isPresentingSessionSheet = true
+    }
+
+    public func startRestTimer(seconds: Int, label: String = "Descanso") {
+        let nowMs = Int64(Date().timeIntervalSince1970 * 1000.0)
+        restTimerEndsAtEpochMs = nowMs + Int64(max(5, seconds) * 1000)
+        restTimerLabel = label
+    }
+
+    public func clearRestTimer() {
+        restTimerEndsAtEpochMs = nil
+        restTimerLabel = nil
+    }
+
+    public func logSet(
+        exerciseId: ExerciseID,
+        exerciseName: String,
+        weightKg: Double,
+        reps: Int,
+        rir: Int,
+        side: BodySide = .bilateral,
+        isWorkingSet: Bool = true,
+        rpe: Double? = nil,
+        lumbarPainScore: Int? = nil,
+        notes: String? = nil,
+        restSeconds: Int = 90,
+        dailyStore: DailyStore,
+        now: Date = Date()
+    ) {
+        let activeSessionId = sessionId ?? UUID().uuidString
+        sessionId = activeSessionId
+        isActive = true
+
+        let resolvedSide: BodySide = isSymmetricLR ? side : nextRecommendedSide
+        let log = WorkoutSetLog(
+            sessionId: activeSessionId,
+            logicalDate: LogicalClock.logicalDay(for: now, cutoffHour: logicalCutoffHour),
+            exerciseId: exerciseId,
+            exerciseName: exerciseName,
+            side: resolvedSide,
+            weightKg: weightKg,
+            reps: reps,
+            rir: rir,
+            isWorkingSet: isWorkingSet,
+            rpe: rpe,
+            lumbarPainScore: lumbarPainScore,
+            notes: notes
+        )
+        try? databaseManager.userDatabase?.logWorkoutSet(log)
+        loggedSetsCount += 1
+
+        if resolvedSide == .left {
+            nextRecommendedSide = .right
+        } else if resolvedSide == .right {
+            nextRecommendedSide = .left
+        }
+
+        startRestTimer(seconds: restSeconds, label: exerciseName)
+        dailyStore.notifyWorkoutCommitted(now: now)
+    }
+
+    public func logSymmetricUnilateralPair(
+        exerciseId: ExerciseID,
+        exerciseName: String,
+        weightKg: Double,
+        reps: Int,
+        rir: Int,
+        isWorkingSet: Bool = true,
+        rpe: Double? = nil,
+        lumbarPainScore: Int? = nil,
+        notes: String? = nil,
+        restSeconds: Int = 90,
+        dailyStore: DailyStore,
+        now: Date = Date()
+    ) {
+        let activeSessionId = sessionId ?? UUID().uuidString
+        sessionId = activeSessionId
+        isActive = true
+
+        let logicalDay = LogicalClock.logicalDay(for: now, cutoffHour: logicalCutoffHour)
+        let leftLog = WorkoutSetLog(
+            sessionId: activeSessionId,
+            logicalDate: logicalDay,
+            exerciseId: exerciseId,
+            exerciseName: exerciseName,
+            side: .left,
+            weightKg: weightKg,
+            reps: reps,
+            rir: rir,
+            isWorkingSet: isWorkingSet,
+            rpe: rpe,
+            lumbarPainScore: lumbarPainScore,
+            notes: notes
+        )
+        let rightLog = WorkoutSetLog(
+            sessionId: activeSessionId,
+            logicalDate: logicalDay,
+            exerciseId: exerciseId,
+            exerciseName: exerciseName,
+            side: .right,
+            weightKg: weightKg,
+            reps: reps,
+            rir: rir,
+            isWorkingSet: isWorkingSet,
+            rpe: rpe,
+            lumbarPainScore: lumbarPainScore,
+            notes: notes
+        )
+        try? databaseManager.userDatabase?.logWorkoutSet(leftLog)
+        try? databaseManager.userDatabase?.logWorkoutSet(rightLog)
+        loggedSetsCount += 1
+
+        startRestTimer(seconds: restSeconds, label: exerciseName)
+        dailyStore.notifyWorkoutCommitted(now: now)
+    }
+
+    public func finishSession() {
+        isActive = false
+        sessionId = nil
+        currentExerciseId = nil
+        restTimerEndsAtEpochMs = nil
+        restTimerLabel = nil
+        isPresentingSessionSheet = false
+    }
+}
+
+/// Strictly isolated 1 Hz outdoor running telemetry store (`FM-PERF-02`).
+/// Never writes to `DailyStore` on 1 Hz ticks; GPS batches persist directly through `LocationRunService` -> `DatabaseManager`.
+@MainActor
+@Observable
+public final class ActiveRunStore {
+    public var isRunning: Bool = false
+    public var isPausedByMotion: Bool = false
+    public var isTouchLocked: Bool = false
+    public var isPresentingRunSheet: Bool = false
+    public var sessionId: String?
+    public var startedAtDate: Date?
+    public var distanceKm: Double = 0.0
+    public var currentPaceSecPerKm: Double?
+    public var currentCadenceSpm: Double?
+    public var elevationGainM: Double = 0.0
+    public var isLowPowerMode: Bool = ProcessInfo.processInfo.isLowPowerModeEnabled
+    public var surface: String = "Asfalto"
+    public var heelLiftWorn: Bool = false
+    public var acceptedPointsCount: Int = 0
+
+    public init() {}
+
+    public func applyTelemetry(_ snapshot: RunTelemetrySnapshot) {
+        sessionId = snapshot.sessionId
+        isRunning = snapshot.isRunning
+        isPausedByMotion = snapshot.isPaused
+        isLowPowerMode = snapshot.isLowPowerModeEnabled
+        distanceKm = snapshot.distanceMeters / 1000.0
+        currentPaceSecPerKm = snapshot.currentPaceSecPerKm
+        elevationGainM = snapshot.elevationGainMeters
+        acceptedPointsCount = snapshot.acceptedPointsCount
+    }
+
+    public func recoverIfNeeded(from recovered: ActiveRunSession) {
+        sessionId = recovered.sessionId
+        startedAtDate = Date(timeIntervalSince1970: Double(recovered.startedAtMs) / 1000.0)
+        isRunning = recovered.isActive
+        acceptedPointsCount = recovered.points.count
+        let filtered = SpeedEngine.filterGPSPoints(recovered.points)
+        var dist = 0.0
+        if filtered.count >= 2 {
+            for idx in 1..<filtered.count {
+                dist += SpeedEngine.haversineMeters(filtered[idx - 1], filtered[idx])
+            }
+        }
+        distanceKm = dist / 1000.0
+    }
+
+    public func resetFinishedRun() {
+        isRunning = false
+        isPausedByMotion = false
+        isTouchLocked = false
+        isPresentingRunSheet = false
+        sessionId = nil
+        startedAtDate = nil
+        distanceKm = 0.0
+        currentPaceSecPerKm = nil
+        currentCadenceSpm = nil
+        elevationGainM = 0.0
+        acceptedPointsCount = 0
+    }
+}
+
+/// Non-secret user preferences and active equipment/theme flags.
+/// Gemini BYOK API keys never reside here — they live strictly in `KeychainService`.
+@MainActor
+@Observable
+public final class SettingsStore {
+    private enum Keys {
+        static let hasCompletedOnboarding = "axis.settings.onboarding_done"
+        static let isOutdoorHighContrast = "axis.settings.outdoor_contrast"
+        static let logicalCutoffHour = "axis.settings.logical_cutoff_hour"
+        static let equipmentProfileId = "axis.settings.equipment_id"
+        static let customEquipmentProfiles = "axis.settings.custom_equipment_profiles_json"
+        static let byokGeminiEnabled = "axis.settings.byok_gemini_enabled"
+        static let geminiModelId = "axis.settings.gemini_model_id"
+        static let lastSideStoreRefreshEpoch = "axis.settings.sidestore_refresh_epoch"
+        static let creatineStartEpoch = "axis.settings.creatine_start_epoch"
+    }
+
+    public var hasCompletedOnboarding: Bool {
+        didSet { UserDefaults.standard.set(hasCompletedOnboarding, forKey: Keys.hasCompletedOnboarding) }
+    }
+    public var isOutdoorHighContrast: Bool {
+        didSet { UserDefaults.standard.set(isOutdoorHighContrast, forKey: Keys.isOutdoorHighContrast) }
+    }
+    public var logicalCutoffHour: Int {
+        didSet { UserDefaults.standard.set(logicalCutoffHour, forKey: Keys.logicalCutoffHour) }
+    }
+    public var customEquipmentProfiles: [String: EquipmentProfile] {
+        didSet { persistEquipmentProfiles() }
+    }
+    public var selectedEquipmentProfile: EquipmentProfile {
+        didSet {
+            UserDefaults.standard.set(selectedEquipmentProfile.id, forKey: Keys.equipmentProfileId)
+            if customEquipmentProfiles[selectedEquipmentProfile.id] != selectedEquipmentProfile {
+                customEquipmentProfiles[selectedEquipmentProfile.id] = selectedEquipmentProfile
+            }
+        }
+    }
+    public var byokGeminiEnabled: Bool {
+        didSet { UserDefaults.standard.set(byokGeminiEnabled, forKey: Keys.byokGeminiEnabled) }
+    }
+    public var geminiModelId: String {
+        didSet {
+            UserDefaults.standard.set(geminiModelId, forKey: Keys.geminiModelId)
+            let model = geminiModelId
+            Task {
+                try? await KeychainService.shared.save(
+                    string: model,
+                    forAccount: KeychainService.Account.geminiModelID
+                )
+            }
+        }
+    }
+    public var lastSideStoreRefreshDate: Date {
+        didSet { UserDefaults.standard.set(lastSideStoreRefreshDate.timeIntervalSince1970, forKey: Keys.lastSideStoreRefreshEpoch) }
+    }
+    public var creatineStartDate: Date? {
+        didSet {
+            if let creatineStartDate {
+                UserDefaults.standard.set(creatineStartDate.timeIntervalSince1970, forKey: Keys.creatineStartEpoch)
+            } else {
+                UserDefaults.standard.removeObject(forKey: Keys.creatineStartEpoch)
+            }
+        }
+    }
+
+    public init() {
+        let defaults = UserDefaults.standard
+        self.hasCompletedOnboarding = defaults.bool(forKey: Keys.hasCompletedOnboarding)
+        self.isOutdoorHighContrast = defaults.bool(forKey: Keys.isOutdoorHighContrast)
+        let savedCutoff = defaults.object(forKey: Keys.logicalCutoffHour) as? Int
+        self.logicalCutoffHour = savedCutoff ?? 4
+
+        var profiles: [String: EquipmentProfile] = [
+            EquipmentProfile.casaDefault.id: .casaDefault,
+            EquipmentProfile.gymStandard.id: .gymStandard,
+            EquipmentProfile.parqueDefault.id: .parqueDefault,
+        ]
+        if let rawJson = defaults.data(forKey: Keys.customEquipmentProfiles),
+           let decoded = try? JSONDecoder().decode([String: EquipmentProfile].self, from: rawJson) {
+            for (k, v) in decoded {
+                profiles[k] = v
+            }
+        }
+        self.customEquipmentProfiles = profiles
+
+        let savedEquipId = defaults.string(forKey: Keys.equipmentProfileId) ?? "casa"
+        self.selectedEquipmentProfile = profiles[savedEquipId] ?? .casaDefault
+
+        self.byokGeminiEnabled = defaults.bool(forKey: Keys.byokGeminiEnabled)
+        self.geminiModelId = defaults.string(forKey: Keys.geminiModelId) ?? GeminiCoachService.defaultModelID
+
+        let refreshEpoch = defaults.double(forKey: Keys.lastSideStoreRefreshEpoch)
+        if refreshEpoch > 0 {
+            self.lastSideStoreRefreshDate = Date(timeIntervalSince1970: refreshEpoch)
+        } else {
+            let now = Date()
+            defaults.set(now.timeIntervalSince1970, forKey: Keys.lastSideStoreRefreshEpoch)
+            self.lastSideStoreRefreshDate = now
+        }
+
+        let creatineEpoch = defaults.double(forKey: Keys.creatineStartEpoch)
+        self.creatineStartDate = creatineEpoch > 0 ? Date(timeIntervalSince1970: creatineEpoch) : nil
+    }
+
+    public func profile(forId id: String) -> EquipmentProfile {
+        customEquipmentProfiles[id] ?? {
+            switch id {
+            case "gimnasio": return .gymStandard
+            case "parque": return .parqueDefault
+            default: return .casaDefault
+            }
+        }()
+    }
+
+    public func saveEquipmentProfile(_ profile: EquipmentProfile) {
+        customEquipmentProfiles[profile.id] = profile
+        if selectedEquipmentProfile.id == profile.id {
+            selectedEquipmentProfile = profile
+        }
+    }
+
+    private func persistEquipmentProfiles() {
+        if let data = try? JSONEncoder().encode(customEquipmentProfiles) {
+            UserDefaults.standard.set(data, forKey: Keys.customEquipmentProfiles)
+        }
+    }
+}
+
+/// Root dependency container uniting `DatabaseManager`, hardware/network services,
+/// `DeepLinkRouter`, and the 4 domain-split `@MainActor @Observable` stores.
+@MainActor
+@Observable
+public final class AppContainer {
+    public let databaseManager: DatabaseManager
+    public private(set) var databaseRecovery: DatabaseRecoveryContext?
+
+    public let dailyStore: DailyStore
+    public let activeWorkoutStore: ActiveWorkoutStore
+    public let activeRunStore: ActiveRunStore
+    public let settingsStore: SettingsStore
+    public let deepLinkRouter: DeepLinkRouter
+
+    public let keychainService: KeychainService
+    public let cryptoBackupService: CryptoBackupService
+    public let biometricAuthService: BiometricAuthService
+    public let audioCoachService: AudioCoachService
+    public let notificationService: NotificationService
+    public let locationRunService: LocationRunService
+    public let motionPedometerService: MotionPedometerService
+    public let videoAnalysisService: VideoAnalysisService
+    public let ocrService: OCRService
+    public let openFoodFactsService: OpenFoodFactsService
+    public let weatherHydrationService: WeatherHydrationService
+    public let pdfReportService: PDFReportService
+    public let geminiCoachService: GeminiCoachService
+
+    private var lastLowCadenceCueAt: Date?
+    private let notificationDelegate: AxisNotificationDelegate
+
+    public init() {
+        let dbManager = DatabaseManager()
+        self.databaseManager = dbManager
+        if case let .recoveryRequired(ctx) = dbManager.bootState {
+            self.databaseRecovery = ctx
+        } else {
+            self.databaseRecovery = nil
+        }
+
+        let settings = SettingsStore()
+        let router = DeepLinkRouter()
+        self.settingsStore = settings
+        self.deepLinkRouter = router
+        self.dailyStore = DailyStore(
+            databaseManager: dbManager,
+            logicalCutoffHour: settings.logicalCutoffHour
+        )
+        self.activeWorkoutStore = ActiveWorkoutStore(
+            databaseManager: dbManager,
+            logicalCutoffHour: settings.logicalCutoffHour
+        )
+        self.activeRunStore = ActiveRunStore()
+
+        self.keychainService = .shared
+        self.cryptoBackupService = CryptoBackupService(databaseManager: dbManager)
+        self.biometricAuthService = BiometricAuthService()
+        self.audioCoachService = AudioCoachService()
+        self.notificationService = .shared
+        self.locationRunService = LocationRunService(databaseManager: dbManager)
+        self.motionPedometerService = MotionPedometerService()
+        self.videoAnalysisService = VideoAnalysisService()
+        self.ocrService = OCRService()
+        self.openFoodFactsService = OpenFoodFactsService()
+        self.weatherHydrationService = WeatherHydrationService()
+        self.pdfReportService = PDFReportService()
+        self.geminiCoachService = GeminiCoachService()
+
+        let delegate = AxisNotificationDelegate { url in
+            router.handle(url)
+        }
+        self.notificationDelegate = delegate
+        NotificationService.registerDelegate(delegate)
+
+        wireRunTelemetryCallbacks()
+        dailyStore.snapshot.equipmentProfile = settings.selectedEquipmentProfile
+        syncCreatineSaturationDay()
+        dailyStore.refreshPrescription()
+    }
+
+    public func syncCreatineSaturationDay(now: Date = Date()) {
+        if let start = settingsStore.creatineStartDate {
+            let days = (Calendar.current.dateComponents([.day], from: start, to: now).day ?? 0) + 1
+            dailyStore.snapshot.creatineSaturationDay = (1...28).contains(days) ? days : nil
+        } else {
+            dailyStore.snapshot.creatineSaturationDay = nil
+        }
+    }
+
+    public func syncLogicalCutoffHour(_ cutoff: Int, now: Date = Date()) {
+        let clamped = min(8, max(0, cutoff))
+        settingsStore.logicalCutoffHour = clamped
+        dailyStore.logicalCutoffHour = clamped
+        activeWorkoutStore.logicalCutoffHour = clamped
+        dailyStore.reloadLogsFromDatabase(now: now)
+        dailyStore.refreshPrescription(now: now)
+    }
+
+    private func wireRunTelemetryCallbacks() {
+        locationRunService.onTelemetryUpdate = { [weak self] telemetry in
+            guard let self else { return }
+            self.activeRunStore.applyTelemetry(telemetry)
+            self.motionPedometerService.recordHorizontalDistanceProgress(
+                totalDistanceMeters: telemetry.distanceMeters
+            )
+        }
+
+        motionPedometerService.onCadenceSample = { [weak self] spm in
+            Task { @MainActor [weak self] in
+                guard let self, self.activeRunStore.isRunning else { return }
+                self.activeRunStore.currentCadenceSpm = spm
+                if spm > 0, spm < MotionPedometerService.lowCadenceThresholdSpm, !self.activeRunStore.isPausedByMotion {
+                    let now = Date()
+                    if let last = self.lastLowCadenceCueAt, now.timeIntervalSince(last) < 60.0 {
+                        return
+                    }
+                    self.lastLowCadenceCueAt = now
+                    self.audioCoachService.speakLowCadenceWarningIfNeeded(cadenceSpm: spm)
+                }
+            }
+        }
+
+        motionPedometerService.onElevationChanged = { [weak self] relAltM in
+            Task { @MainActor [weak self] in
+                self?.locationRunService.updateExternalBarometricAltitude(relAltM)
+            }
+        }
+
+        motionPedometerService.onStationaryStateChanged = { [weak self] paused in
+            Task { @MainActor [weak self] in
+                self?.locationRunService.setMotionAutoPaused(paused)
+            }
+        }
+    }
+
+    @discardableResult
+    public func handleOpenURL(_ url: URL) -> Bool {
+        deepLinkRouter.handle(url)
+    }
+
+    public func handleDidBecomeActive() async {
+        let now = Date()
+        let cutoff = settingsStore.logicalCutoffHour
+        dailyStore.logicalCutoffHour = cutoff
+        activeWorkoutStore.logicalCutoffHour = cutoff
+        dailyStore.snapshot.equipmentProfile = settingsStore.selectedEquipmentProfile
+        syncCreatineSaturationDay(now: now)
+        dailyStore.refreshPrescription(now: now)
+
+        await notificationService.scheduleSideStoreReminders(
+            anchoredTo: settingsStore.lastSideStoreRefreshDate,
+            now: now
+        )
+
+        if let recovered = try? databaseManager.userDatabase?.recoverActiveRunSession(),
+           recovered.isActive {
+            activeRunStore.recoverIfNeeded(from: recovered)
+            locationRunService.restoreRecoveredSession(recovered)
+        }
+
+        let steps = await motionPedometerService.backfillLast7Days(now: now, cutoffHour: cutoff)
+        dailyStore.updateStepsBackfill(steps)
+    }
+
+    public func handleDidEnterBackground() {
+        locationRunService.flushPendingBatch()
+        biometricAuthService.lock()
+    }
+
+    public func markSideStoreRefreshedToday() async {
+        let now = Date()
+        settingsStore.lastSideStoreRefreshDate = now
+        await notificationService.scheduleSideStoreReminders(anchoredTo: now, now: now)
+    }
+
+    public func retryDatabaseBoot() {
+        let state = databaseManager.reboot()
+        switch state {
+        case .ready:
+            databaseRecovery = nil
+            dailyStore.reloadLogsFromDatabase()
+            dailyStore.refreshPrescription()
+        case let .recoveryRequired(ctx):
+            databaseRecovery = ctx
+        }
+    }
+
+    public func rollbackDatabaseFromBackup() {
+        let state = databaseManager.attemptRollbackFromPreMigrationBackup()
+        switch state {
+        case .ready:
+            databaseRecovery = nil
+            dailyStore.reloadLogsFromDatabase()
+            dailyStore.refreshPrescription()
+        case let .recoveryRequired(ctx):
+            databaseRecovery = ctx
+        }
+    }
+
+    public func resetUserDatabaseFromScratch() {
+        let state = databaseManager.resetUserDatabaseAfterUserConfirmation()
+        switch state {
+        case .ready:
+            databaseRecovery = nil
+            dailyStore.reloadLogsFromDatabase()
+            dailyStore.refreshPrescription()
+        case let .recoveryRequired(ctx):
+            databaseRecovery = ctx
+        }
+    }
+}

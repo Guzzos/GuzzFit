@@ -1,0 +1,2638 @@
+{
+  "version": "1.0.0",
+  "total_cases": 328,
+  "thresholds": {
+    "tier1_min": 140,
+    "tier2_min": 140,
+    "tier3_min": 28,
+    "tier4_min": 14,
+    "total_min": 322,
+    "per_feature_min": 5
+  },
+  "cases": [
+    {
+      "id": "E2E_T1_F01_01",
+      "tier": 1,
+      "feature": "F01",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F01_01_git_repo_initialized_and_has_commit"
+    },
+    {
+      "id": "E2E_T1_F01_02",
+      "tier": 1,
+      "feature": "F01",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F01_02_gitignore_covers_sensitive_and_build_artifacts"
+    },
+    {
+      "id": "E2E_T1_F01_03",
+      "tier": 1,
+      "feature": "F01",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F01_03_git_ignore_actually_excludes_local_only_and_docs"
+    },
+    {
+      "id": "E2E_T1_F01_04",
+      "tier": 1,
+      "feature": "F01",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F01_04_zero_remote_repositories_configured"
+    },
+    {
+      "id": "E2E_T1_F01_05",
+      "tier": 1,
+      "feature": "F01",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F01_05_project_layout_top_level_directories_exist"
+    },
+    {
+      "id": "E2E_T1_F02_01",
+      "tier": 1,
+      "feature": "F02",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F02_01_swift_binary_installed_and_executable"
+    },
+    {
+      "id": "E2E_T1_F02_02",
+      "tier": 1,
+      "feature": "F02",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F02_02_swiftc_compiler_available_and_parses_snippet"
+    },
+    {
+      "id": "E2E_T1_F02_03",
+      "tier": 1,
+      "feature": "F02",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F02_03_sqlite3_headers_and_library_available_for_grdb"
+    },
+    {
+      "id": "E2E_T1_F02_04",
+      "tier": 1,
+      "feature": "F02",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F02_04_axis_core_package_swift_declares_swift_6_and_grdb_fts5"
+    },
+    {
+      "id": "E2E_T1_F02_05",
+      "tier": 1,
+      "feature": "F02",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F02_05_axis_core_builds_and_passes_swift_test"
+    },
+    {
+      "id": "E2E_T1_F03_01",
+      "tier": 1,
+      "feature": "F03",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F03_01_check_anti_pii_passes_on_clean_repo"
+    },
+    {
+      "id": "E2E_T1_F03_02",
+      "tier": 1,
+      "feature": "F03",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F03_02_check_anti_pii_script_itself_contains_zero_raw_pii"
+    },
+    {
+      "id": "E2E_T1_F03_03",
+      "tier": 1,
+      "feature": "F03",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F03_03_check_anti_pii_allows_anonymous_clinical_parameters"
+    },
+    {
+      "id": "E2E_T1_F03_04",
+      "tier": 1,
+      "feature": "F03",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F03_04_check_anti_pii_supports_scanning_explicit_directory"
+    },
+    {
+      "id": "E2E_T1_F03_05",
+      "tier": 1,
+      "feature": "F03",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F03_05_git_ls_files_contains_zero_forbidden_binary_artifacts"
+    },
+    {
+      "id": "E2E_T1_F04_01",
+      "tier": 1,
+      "feature": "F04",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F04_01_validate_sidestore_passes_on_repo"
+    },
+    {
+      "id": "E2E_T1_F04_02",
+      "tier": 1,
+      "feature": "F04",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F04_02_entitlements_is_empty_dict_zero_paid_keys"
+    },
+    {
+      "id": "E2E_T1_F04_03",
+      "tier": 1,
+      "feature": "F04",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F04_03_info_plist_declares_all_eight_privacy_usage_descriptions"
+    },
+    {
+      "id": "E2E_T1_F04_04",
+      "tier": 1,
+      "feature": "F04",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F04_04_info_plist_declares_background_modes_and_axis_url_scheme"
+    },
+    {
+      "id": "E2E_T1_F04_05",
+      "tier": 1,
+      "feature": "F04",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F04_05_project_yml_has_zero_app_extensions_or_widgets"
+    },
+    {
+      "id": "E2E_T1_F05_01",
+      "tier": 1,
+      "feature": "F05",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F05_01_xcodegen_project_yml_targets_ios17_and_links_axiscore"
+    },
+    {
+      "id": "E2E_T1_F05_02",
+      "tier": 1,
+      "feature": "F05",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F05_02_ci_linux_workflow_runs_anti_pii_sidestore_etl_and_swift_test"
+    },
+    {
+      "id": "E2E_T1_F05_03",
+      "tier": 1,
+      "feature": "F05",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F05_03_build_ios_ipa_workflow_pins_macos15_and_manual_triggers"
+    },
+    {
+      "id": "E2E_T1_F05_04",
+      "tier": 1,
+      "feature": "F05",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F05_04_docs_source_json_matches_altstore_2_schema_and_info_plist"
+    },
+    {
+      "id": "E2E_T1_F05_05",
+      "tier": 1,
+      "feature": "F05",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F05_05_generate_source_json_updates_size_and_sha256_on_temp_ipa"
+    },
+    {
+      "id": "E2E_T1_F06_01",
+      "tier": 1,
+      "feature": "F06",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F06_01_etl_build_from_cache_generates_axis_foods_db"
+    },
+    {
+      "id": "E2E_T1_F06_02",
+      "tier": 1,
+      "feature": "F06",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F06_02_axis_foods_db_has_contract_schema_and_delete_journal_mode"
+    },
+    {
+      "id": "E2E_T1_F06_03",
+      "tier": 1,
+      "feature": "F06",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F06_03_axis_foods_db_contains_all_three_sources"
+    },
+    {
+      "id": "E2E_T1_F06_04",
+      "tier": 1,
+      "feature": "F06",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F06_04_synonyms_and_raw_cooked_yield_factors_populated"
+    },
+    {
+      "id": "E2E_T1_F06_05",
+      "tier": 1,
+      "feature": "F06",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F06_05_etl_existing_unit_suite_passes"
+    },
+    {
+      "id": "E2E_T1_F07_01",
+      "tier": 1,
+      "feature": "F07",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F07_01_foodsDatabaseOpensReadOnlyUnder5ms"
+    },
+    {
+      "id": "E2E_T1_F07_02",
+      "tier": 1,
+      "feature": "F07",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F07_02_fts5MatchesDiacriticsInsensitiveAtun"
+    },
+    {
+      "id": "E2E_T1_F07_03",
+      "tier": 1,
+      "feature": "F07",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F07_03_fts5MatchesRioplatenseSynonymPalta"
+    },
+    {
+      "id": "E2E_T1_F07_04",
+      "tier": 1,
+      "feature": "F07",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F07_04_lookupBarcodeFindsValid779Product"
+    },
+    {
+      "id": "E2E_T1_F07_05",
+      "tier": 1,
+      "feature": "F07",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F07_05_sanitizesPunctuationAndOperatorsSafely"
+    },
+    {
+      "id": "E2E_T1_F08_01",
+      "tier": 1,
+      "feature": "F08",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F08_01_userDatabaseInitializesWALAndBusyTimeout"
+    },
+    {
+      "id": "E2E_T1_F08_02",
+      "tier": 1,
+      "feature": "F08",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F08_02_logMealSnapshotPreservesImmutableHistory"
+    },
+    {
+      "id": "E2E_T1_F08_03",
+      "tier": 1,
+      "feature": "F08",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F08_03_logWorkoutSetSavesImmediately"
+    },
+    {
+      "id": "E2E_T1_F08_04",
+      "tier": 1,
+      "feature": "F08",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F08_04_appendRunGPSBatchAndRecoverActiveSession"
+    },
+    {
+      "id": "E2E_T1_F08_05",
+      "tier": 1,
+      "feature": "F08",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F08_05_userDatabaseReportsPositiveUserVersion"
+    },
+    {
+      "id": "E2E_T1_F09_01",
+      "tier": 1,
+      "feature": "F09",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F09_01_exportAndRestoreEncryptedBackupRoundTrip"
+    },
+    {
+      "id": "E2E_T1_F09_02",
+      "tier": 1,
+      "feature": "F09",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F09_02_backupEnvelopeSealAndOpenPreservesPayload"
+    },
+    {
+      "id": "E2E_T1_F09_03",
+      "tier": 1,
+      "feature": "F09",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F09_03_backupIncludesIntegrityChecksum"
+    },
+    {
+      "id": "E2E_T1_F09_04",
+      "tier": 1,
+      "feature": "F09",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F09_04_vacuumIntoAtomicExportExcludesUncommittedWalCorruption"
+    },
+    {
+      "id": "E2E_T1_F09_05",
+      "tier": 1,
+      "feature": "F09",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F09_05_distinctNoncesProduceDistinctCiphertexts"
+    },
+    {
+      "id": "E2E_T1_F10_01",
+      "tier": 1,
+      "feature": "F10",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F10_01_afternoonBuenosAiresMapsToSameDay"
+    },
+    {
+      "id": "E2E_T1_F10_02",
+      "tier": 1,
+      "feature": "F10",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F10_02_lateDinnerAt2330BUEMapsToSameDay"
+    },
+    {
+      "id": "E2E_T1_F10_03",
+      "tier": 1,
+      "feature": "F10",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F10_03_postMidnight0230MapsToPreviousLogicalDay"
+    },
+    {
+      "id": "E2E_T1_F10_04",
+      "tier": 1,
+      "feature": "F10",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F10_04_morning0800MapsToCurrentCalendarDay"
+    },
+    {
+      "id": "E2E_T1_F10_05",
+      "tier": 1,
+      "feature": "F10",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F10_05_customCutoffHourIsRespected"
+    },
+    {
+      "id": "E2E_T1_F11_01",
+      "tier": 1,
+      "feature": "F11",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F11_01_pain0to1ReturnsGreenTrafficLight"
+    },
+    {
+      "id": "E2E_T1_F11_02",
+      "tier": 1,
+      "feature": "F11",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F11_02_pain2to3ReturnsYellowTrafficLight"
+    },
+    {
+      "id": "E2E_T1_F11_03",
+      "tier": 1,
+      "feature": "F11",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F11_03_phase1BlocksPlyometricsAndSprintsByDefault"
+    },
+    {
+      "id": "E2E_T1_F11_04",
+      "tier": 1,
+      "feature": "F11",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F11_04_fourVectorMatrixScoresAllAxes0to3AndBlocksHighExtension"
+    },
+    {
+      "id": "E2E_T1_F11_05",
+      "tier": 1,
+      "feature": "F11",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F11_05_pelvicObliquityNeverAutoPrescribesAsymmetricOverload"
+    },
+    {
+      "id": "E2E_T1_F12_01",
+      "tier": 1,
+      "feature": "F12",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F12_01_guidedWarmupIncludesAllFourDrillsWithZeroFatigue"
+    },
+    {
+      "id": "E2E_T1_F12_02",
+      "tier": 1,
+      "feature": "F12",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F12_02_pistolSquatSubstitutesToNeutralSplitOrBulgarian"
+    },
+    {
+      "id": "E2E_T1_F12_03",
+      "tier": 1,
+      "feature": "F12",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F12_03_legRaisesSubstituteToDeadBugForL2PsoasProtection"
+    },
+    {
+      "id": "E2E_T1_F12_04",
+      "tier": 1,
+      "feature": "F12",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F12_04_lumbarCamaSubstitutesToBirdDogOrGluteBridge"
+    },
+    {
+      "id": "E2E_T1_F12_05",
+      "tier": 1,
+      "feature": "F12",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F12_05_unsupportedOneArmRowSubstitutesToBenchSupportedRow"
+    },
+    {
+      "id": "E2E_T1_F13_01",
+      "tier": 1,
+      "feature": "F13",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F13_01_homeBarbellReachableLoadsExactSet"
+    },
+    {
+      "id": "E2E_T1_F13_02",
+      "tier": 1,
+      "feature": "F13",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F13_02_homeTwoDumbbellsAndLoosePlatesExactSets"
+    },
+    {
+      "id": "E2E_T1_F13_03",
+      "tier": 1,
+      "feature": "F13",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F13_03_safe10kgJumpGateAllowsWhenE1RMExceeds115PercentAndNoPain"
+    },
+    {
+      "id": "E2E_T1_F13_04",
+      "tier": 1,
+      "feature": "F13",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F13_04_e1RMComputesEpleyWithin1to10Reps"
+    },
+    {
+      "id": "E2E_T1_F13_05",
+      "tier": 1,
+      "feature": "F13",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F13_05_bodyweightEffectiveLoadIncludesBWFractionAndAddedLoad"
+    },
+    {
+      "id": "E2E_T1_F14_01",
+      "tier": 1,
+      "feature": "F14",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F14_01_normalizedFFMIKouriFormulaWithNavyBand"
+    },
+    {
+      "id": "E2E_T1_F14_02",
+      "tier": 1,
+      "feature": "F14",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F14_02_caseyButtCeilingCalculatesReasonableNaturalLBM"
+    },
+    {
+      "id": "E2E_T1_F14_03",
+      "tier": 1,
+      "feature": "F14",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F14_03_whtrRatioComputesWaistOverHeight"
+    },
+    {
+      "id": "E2E_T1_F14_04",
+      "tier": 1,
+      "feature": "F14",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F14_04_decoupledHypertrophyCountsPrimary10Synergist05Stabilizer00"
+    },
+    {
+      "id": "E2E_T1_F14_05",
+      "tier": 1,
+      "feature": "F14",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F14_05_lowerBodyMRVDiscountsByWeeklyRunningKm"
+    },
+    {
+      "id": "E2E_T1_F15_01",
+      "tier": 1,
+      "feature": "F15",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F15_01_240fpsMySprintComputesFlyingVelocityAccurately"
+    },
+    {
+      "id": "E2E_T1_F15_02",
+      "tier": 1,
+      "feature": "F15",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F15_02_240fpsMyJumpComputesHeightFromFlightTime"
+    },
+    {
+      "id": "E2E_T1_F15_03",
+      "tier": 1,
+      "feature": "F15",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F15_03_sargentWallTestComputesHeightWithoutLandingBias"
+    },
+    {
+      "id": "E2E_T1_F15_04",
+      "tier": 1,
+      "feature": "F15",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F15_04_sayersCMJAndSJEquationsInclude300WBand"
+    },
+    {
+      "id": "E2E_T1_F15_05",
+      "tier": 1,
+      "feature": "F15",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F15_05_samozinoMeanPowerAndEURCalculateCorrectly"
+    },
+    {
+      "id": "E2E_T1_F16_01",
+      "tier": 1,
+      "feature": "F16",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F16_01_adolescentBMRUsesSchofieldHenryUnder19"
+    },
+    {
+      "id": "E2E_T1_F16_02",
+      "tier": 1,
+      "feature": "F16",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F16_02_minettiNetRunningCostFlat10kmMatches086KcalKgKm"
+    },
+    {
+      "id": "E2E_T1_F16_03",
+      "tier": 1,
+      "feature": "F16",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F16_03_pedometerDeduplicationSubtractsRunSteps"
+    },
+    {
+      "id": "E2E_T1_F16_04",
+      "tier": 1,
+      "feature": "F16",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F16_04_adaptiveTDEEComputes21to28DayEstimateOnCompleteLogs"
+    },
+    {
+      "id": "E2E_T1_F16_05",
+      "tier": 1,
+      "feature": "F16",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F16_05_rawCookedYieldAndOpenFoodFactsValidatorAcceptCleanItem"
+    },
+    {
+      "id": "E2E_T1_F17_01",
+      "tier": 1,
+      "feature": "F17",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F17_01_localRecoveryAtT90DecaysTo10Percent"
+    },
+    {
+      "id": "E2E_T1_F17_02",
+      "tier": 1,
+      "feature": "F17",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F17_02_eccentricDomsComponentPeaksBetween24And48Hours"
+    },
+    {
+      "id": "E2E_T1_F17_03",
+      "tier": 1,
+      "feature": "F17",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F17_03_decoupledEWMAACWROperatesThreeIndependentStreams"
+    },
+    {
+      "id": "E2E_T1_F17_04",
+      "tier": 1,
+      "feature": "F17",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F17_04_fosterSessionRPEComputesLoadMonotonyAndStrain"
+    },
+    {
+      "id": "E2E_T1_F17_05",
+      "tier": 1,
+      "feature": "F17",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F17_05_fingerTap10sAnchorsCNSReadiness"
+    },
+    {
+      "id": "E2E_T1_F18_01",
+      "tier": 1,
+      "feature": "F18",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F18_01_emptyStudiesReportsZeroOfSixNonDiagnosticCoverage"
+    },
+    {
+      "id": "E2E_T1_F18_02",
+      "tier": 1,
+      "feature": "F18",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F18_02_level1AndLevel2ChecklistsIncludeKeySafetyAnalytes"
+    },
+    {
+      "id": "E2E_T1_F18_03",
+      "tier": 1,
+      "feature": "F18",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F18_03_argentineLabUnitConversionsMatchReference"
+    },
+    {
+      "id": "E2E_T1_F18_04",
+      "tier": 1,
+      "feature": "F18",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F18_04_vermeulenFreeTestosteroneMatchesReferenceEquilibrium"
+    },
+    {
+      "id": "E2E_T1_F18_05",
+      "tier": 1,
+      "feature": "F18",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F18_05_molarTCRatioTracksLongitudinalWithoutSingleSampleAutoDeload"
+    },
+    {
+      "id": "E2E_T1_F19_01",
+      "tier": 1,
+      "feature": "F19",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F19_01_hydrationBaselineIs35mlPerKg"
+    },
+    {
+      "id": "E2E_T1_F19_02",
+      "tier": 1,
+      "feature": "F19",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F19_02_coordinatesTruncatedToTwoDecimalsForPrivacy"
+    },
+    {
+      "id": "E2E_T1_F19_03",
+      "tier": 1,
+      "feature": "F19",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F19_03_sweatRateAndSodiumGuidanceCalculateCorrectly"
+    },
+    {
+      "id": "E2E_T1_F19_04",
+      "tier": 1,
+      "feature": "F19",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F19_04_ewmaSleepDebtExcludesNullDaysCleanly"
+    },
+    {
+      "id": "E2E_T1_F19_05",
+      "tier": 1,
+      "feature": "F19",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F19_05_sleepDeepLinkParsesAxisSleepWakeAndTracksCaffeineHalfLife"
+    },
+    {
+      "id": "E2E_T1_F20_01",
+      "tier": 1,
+      "feature": "F20",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F20_01_coachNLPConvertsRioplatenseFractionsAndOilUnits"
+    },
+    {
+      "id": "E2E_T1_F20_02",
+      "tier": 1,
+      "feature": "F20",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F20_02_coachNLPRecognizesArgentineFoodsAndLumbarPain"
+    },
+    {
+      "id": "E2E_T1_F20_03",
+      "tier": 1,
+      "feature": "F20",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F20_03_piiScrubberRedactsSyntheticNamesIdsAndUrls"
+    },
+    {
+      "id": "E2E_T1_F20_04",
+      "tier": 1,
+      "feature": "F20",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F20_04_prescriptionEngineEvaluatesGreenPhase1Snapshot"
+    },
+    {
+      "id": "E2E_T1_F20_05",
+      "tier": 1,
+      "feature": "F20",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier1CoreTests.swift",
+      "symbol": "test_E2E_T1_F20_05_prescriptionEngineOutputsConsistentTargets"
+    },
+    {
+      "id": "E2E_T1_F21_01",
+      "tier": 1,
+      "feature": "F21",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F21_01_crypto_backup_service_uses_cryptokit_and_document_picker"
+    },
+    {
+      "id": "E2E_T1_F21_02",
+      "tier": 1,
+      "feature": "F21",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F21_02_keychain_service_stores_api_key_in_security_framework"
+    },
+    {
+      "id": "E2E_T1_F21_03",
+      "tier": 1,
+      "feature": "F21",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F21_03_biometric_auth_service_uses_lacontext_faceid"
+    },
+    {
+      "id": "E2E_T1_F21_04",
+      "tier": 1,
+      "feature": "F21",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F21_04_audio_coach_service_configures_duck_and_mix_with_others"
+    },
+    {
+      "id": "E2E_T1_F21_05",
+      "tier": 1,
+      "feature": "F21",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F21_05_notification_service_schedules_sidestore_day5_and_day6"
+    },
+    {
+      "id": "E2E_T1_F22_01",
+      "tier": 1,
+      "feature": "F22",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F22_01_location_run_service_disables_auto_pause_for_background"
+    },
+    {
+      "id": "E2E_T1_F22_02",
+      "tier": 1,
+      "feature": "F22",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F22_02_motion_pedometer_service_supports_7d_backfill_and_altimeter"
+    },
+    {
+      "id": "E2E_T1_F22_03",
+      "tier": 1,
+      "feature": "F22",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F22_03_video_analysis_service_configures_240fps_and_ean_barcode"
+    },
+    {
+      "id": "E2E_T1_F22_04",
+      "tier": 1,
+      "feature": "F22",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F22_04_ocr_service_uses_vision_offline_recognition"
+    },
+    {
+      "id": "E2E_T1_F22_05",
+      "tier": 1,
+      "feature": "F22",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F22_05_weather_hydration_and_pdf_report_services_exist"
+    },
+    {
+      "id": "E2E_T1_F23_01",
+      "tier": 1,
+      "feature": "F23",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F23_01_app_shell_defines_entry_point_container_and_deeplink"
+    },
+    {
+      "id": "E2E_T1_F23_02",
+      "tier": 1,
+      "feature": "F23",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F23_02_database_recovery_view_allows_export_on_boot_error"
+    },
+    {
+      "id": "E2E_T1_F23_03",
+      "tier": 1,
+      "feature": "F23",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F23_03_design_system_defines_oled_and_outdoor_high_contrast_tokens"
+    },
+    {
+      "id": "E2E_T1_F23_04",
+      "tier": 1,
+      "feature": "F23",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F23_04_main_tab_view_provides_5_slots_quick_action_and_active_bar"
+    },
+    {
+      "id": "E2E_T1_F23_05",
+      "tier": 1,
+      "feature": "F23",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F23_05_onboarding_flow_supports_60s_setup_and_calibration_banner"
+    },
+    {
+      "id": "E2E_T1_F24_01",
+      "tier": 1,
+      "feature": "F24",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F24_01_home_feed_view_places_sesion_de_hoy_above_fold"
+    },
+    {
+      "id": "E2E_T1_F24_02",
+      "tier": 1,
+      "feature": "F24",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F24_02_stories_bar_implements_4_actionable_rings"
+    },
+    {
+      "id": "E2E_T1_F24_03",
+      "tier": 1,
+      "feature": "F24",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F24_03_home_tracks_80_percent_consistency_and_modo_minimo"
+    },
+    {
+      "id": "E2E_T1_F24_04",
+      "tier": 1,
+      "feature": "F24",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F24_04_interactive_body_map_supports_front_back_and_region_zoom"
+    },
+    {
+      "id": "E2E_T1_F24_05",
+      "tier": 1,
+      "feature": "F24",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F24_05_interactive_body_map_uses_nearest_centroid_44pt_and_4_modes"
+    },
+    {
+      "id": "E2E_T1_F25_01",
+      "tier": 1,
+      "feature": "F25",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F25_01_train_hub_and_spinal_warmup_view_present"
+    },
+    {
+      "id": "E2E_T1_F25_02",
+      "tier": 1,
+      "feature": "F25",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F25_02_strength_session_supports_1tap_lr_and_immediate_save"
+    },
+    {
+      "id": "E2E_T1_F25_03",
+      "tier": 1,
+      "feature": "F25",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F25_03_strength_session_locks_swipe_dismiss_during_active_set"
+    },
+    {
+      "id": "E2E_T1_F25_04",
+      "tier": 1,
+      "feature": "F25",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F25_04_run_active_view_has_outdoor_mode_cadence_and_200m_trim"
+    },
+    {
+      "id": "E2E_T1_F25_05",
+      "tier": 1,
+      "feature": "F25",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F25_05_athletics_lab_view_has_240fps_sargent_mysprint_and_fingertap"
+    },
+    {
+      "id": "E2E_T1_F26_01",
+      "tier": 1,
+      "feature": "F26",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F26_01_nutrition_view_supports_quick4_oil_repeat_and_social_meal"
+    },
+    {
+      "id": "E2E_T1_F26_02",
+      "tier": 1,
+      "feature": "F26",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F26_02_coach_view_supports_editable_card_and_8s_undo"
+    },
+    {
+      "id": "E2E_T1_F26_03",
+      "tier": 1,
+      "feature": "F26",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F26_03_profile_view_renders_4_pillar_radar_and_faceid_photos"
+    },
+    {
+      "id": "E2E_T1_F26_04",
+      "tier": 1,
+      "feature": "F26",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F26_04_studies_view_shows_0_of_6_non_diagnostic_explorer"
+    },
+    {
+      "id": "E2E_T1_F26_05",
+      "tier": 1,
+      "feature": "F26",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F26_05_equipment_backups_and_settings_views_exist"
+    },
+    {
+      "id": "E2E_T1_F27_01",
+      "tier": 1,
+      "feature": "F27",
+      "backend": "node",
+      "file": "preview_dom_e2e.mjs",
+      "symbol": "E2E_T1_F27_01"
+    },
+    {
+      "id": "E2E_T1_F27_02",
+      "tier": 1,
+      "feature": "F27",
+      "backend": "node",
+      "file": "preview_dom_e2e.mjs",
+      "symbol": "E2E_T1_F27_02"
+    },
+    {
+      "id": "E2E_T1_F27_03",
+      "tier": 1,
+      "feature": "F27",
+      "backend": "node",
+      "file": "preview_dom_e2e.mjs",
+      "symbol": "E2E_T1_F27_03"
+    },
+    {
+      "id": "E2E_T1_F27_04",
+      "tier": 1,
+      "feature": "F27",
+      "backend": "node",
+      "file": "preview_dom_e2e.mjs",
+      "symbol": "E2E_T1_F27_04"
+    },
+    {
+      "id": "E2E_T1_F27_05",
+      "tier": 1,
+      "feature": "F27",
+      "backend": "node",
+      "file": "preview_dom_e2e.mjs",
+      "symbol": "E2E_T1_F27_05"
+    },
+    {
+      "id": "E2E_T1_F28_01",
+      "tier": 1,
+      "feature": "F28",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F28_01_test_infra_and_e2e_thresholds_present"
+    },
+    {
+      "id": "E2E_T1_F28_02",
+      "tier": 1,
+      "feature": "F28",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F28_02_local_calibrated_profile_exists_and_is_untracked"
+    },
+    {
+      "id": "E2E_T1_F28_03",
+      "tier": 1,
+      "feature": "F28",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F28_03_git_working_tree_has_clean_tracked_state"
+    },
+    {
+      "id": "E2E_T1_F28_04",
+      "tier": 1,
+      "feature": "F28",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F28_04_all_automated_gates_exit_zero"
+    },
+    {
+      "id": "E2E_T1_F28_05",
+      "tier": 1,
+      "feature": "F28",
+      "backend": "python",
+      "file": "test_t1_infra_etl.py",
+      "symbol": "test_E2E_T1_F28_05_test_ready_md_published_with_tier_summary"
+    },
+    {
+      "id": "E2E_T2_F01_01",
+      "tier": 2,
+      "feature": "F01",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F01_01_gitignore_ignores_nested_pdf_and_xlsx_files"
+    },
+    {
+      "id": "E2E_T2_F01_02",
+      "tier": 2,
+      "feature": "F01",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F01_02_gitignore_ignores_swift_build_and_xcode_derived_data"
+    },
+    {
+      "id": "E2E_T2_F01_03",
+      "tier": 2,
+      "feature": "F01",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F01_03_git_config_contains_no_embedded_tokens_or_submodules"
+    },
+    {
+      "id": "E2E_T2_F01_04",
+      "tier": 2,
+      "feature": "F01",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F01_04_tracked_files_do_not_include_env_or_key_files"
+    },
+    {
+      "id": "E2E_T2_F01_05",
+      "tier": 2,
+      "feature": "F01",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F01_05_gitignore_does_not_suppress_required_project_sources"
+    },
+    {
+      "id": "E2E_T2_F02_01",
+      "tier": 2,
+      "feature": "F02",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F02_01_swiftc_parse_fails_nonzero_on_malformed_swift"
+    },
+    {
+      "id": "E2E_T2_F02_02",
+      "tier": 2,
+      "feature": "F02",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F02_02_axiscore_forbids_apple_only_ui_frameworks"
+    },
+    {
+      "id": "E2E_T2_F02_03",
+      "tier": 2,
+      "feature": "F02",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F02_03_axiscore_uses_swift_6_strict_language_mode"
+    },
+    {
+      "id": "E2E_T2_F02_04",
+      "tier": 2,
+      "feature": "F02",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F02_04_axiscore_grdb_supports_fts5_at_runtime"
+    },
+    {
+      "id": "E2E_T2_F02_05",
+      "tier": 2,
+      "feature": "F02",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F02_05_swiftc_parse_succeeds_across_all_axisapp_swift_files"
+    },
+    {
+      "id": "E2E_T2_F03_01",
+      "tier": 2,
+      "feature": "F03",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F03_01_check_anti_pii_fails_on_synthetic_pdf_file"
+    },
+    {
+      "id": "E2E_T2_F03_02",
+      "tier": 2,
+      "feature": "F03",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F03_02_check_anti_pii_fails_on_synthetic_xlsx_file"
+    },
+    {
+      "id": "E2E_T2_F03_03",
+      "tier": 2,
+      "feature": "F03",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F03_03_check_anti_pii_fails_on_synthetic_dicom_uid_leak"
+    },
+    {
+      "id": "E2E_T2_F03_04",
+      "tier": 2,
+      "feature": "F03",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F03_04_check_anti_pii_fails_on_local_home_documents_path"
+    },
+    {
+      "id": "E2E_T2_F03_05",
+      "tier": 2,
+      "feature": "F03",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F03_05_check_anti_pii_fails_on_synthetic_dni_pattern"
+    },
+    {
+      "id": "E2E_T2_F04_01",
+      "tier": 2,
+      "feature": "F04",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F04_01_validate_sidestore_rejects_forbidden_entitlements"
+    },
+    {
+      "id": "E2E_T2_F04_02",
+      "tier": 2,
+      "feature": "F04",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F04_02_validate_sidestore_rejects_missing_microphone_description"
+    },
+    {
+      "id": "E2E_T2_F04_03",
+      "tier": 2,
+      "feature": "F04",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F04_03_validate_sidestore_rejects_missing_audio_background_mode"
+    },
+    {
+      "id": "E2E_T2_F04_04",
+      "tier": 2,
+      "feature": "F04",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F04_04_validate_sidestore_rejects_privacy_string_drift_in_source_json"
+    },
+    {
+      "id": "E2E_T2_F04_05",
+      "tier": 2,
+      "feature": "F04",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F04_05_entitlements_contains_zero_app_groups_or_icloud_keys"
+    },
+    {
+      "id": "E2E_T2_F05_01",
+      "tier": 2,
+      "feature": "F05",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F05_01_build_ios_ipa_does_not_trigger_on_regular_push_commits"
+    },
+    {
+      "id": "E2E_T2_F05_02",
+      "tier": 2,
+      "feature": "F05",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F05_02_ci_linux_runs_anti_pii_before_swift_test"
+    },
+    {
+      "id": "E2E_T2_F05_03",
+      "tier": 2,
+      "feature": "F05",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F05_03_project_yml_restricts_iphone_only_and_disables_mac_catalyst"
+    },
+    {
+      "id": "E2E_T2_F05_04",
+      "tier": 2,
+      "feature": "F05",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F05_04_generate_source_json_fails_cleanly_on_missing_ipa"
+    },
+    {
+      "id": "E2E_T2_F05_05",
+      "tier": 2,
+      "feature": "F05",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F05_05_docs_source_json_has_no_raw_local_paths_or_tokens"
+    },
+    {
+      "id": "E2E_T2_F06_01",
+      "tier": 2,
+      "feature": "F06",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F06_01_missing_argenfoods_nutrients_stay_sql_null_never_zero"
+    },
+    {
+      "id": "E2E_T2_F06_02",
+      "tier": 2,
+      "feature": "F06",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F06_02_grasas_oils_preserve_kcal_without_kj_confusion"
+    },
+    {
+      "id": "E2E_T2_F06_03",
+      "tier": 2,
+      "feature": "F06",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F06_03_all_foods_pass_macro_anti_garbage_bounds"
+    },
+    {
+      "id": "E2E_T2_F06_04",
+      "tier": 2,
+      "feature": "F06",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F06_04_fts5_remove_diacritics_and_sanitized_punctuation_queries"
+    },
+    {
+      "id": "E2E_T2_F06_05",
+      "tier": 2,
+      "feature": "F06",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F06_05_off_ar_barcodes_match_779_prefix_and_valid_atwater_ratio"
+    },
+    {
+      "id": "E2E_T2_F07_01",
+      "tier": 2,
+      "feature": "F07",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F07_01_emptyAndWhitespaceQueriesReturnEmptyWithoutCrash"
+    },
+    {
+      "id": "E2E_T2_F07_02",
+      "tier": 2,
+      "feature": "F07",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F07_02_fts5OperatorInjectionDoesNotThrowSyntaxError"
+    },
+    {
+      "id": "E2E_T2_F07_03",
+      "tier": 2,
+      "feature": "F07",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F07_03_missingBarcodeReturnsNilCleanly"
+    },
+    {
+      "id": "E2E_T2_F07_04",
+      "tier": 2,
+      "feature": "F07",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F07_04_limitZeroOrOneBoundsResults"
+    },
+    {
+      "id": "E2E_T2_F07_05",
+      "tier": 2,
+      "feature": "F07",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F07_05_untestedMicronutrientsStayNilNotZero"
+    },
+    {
+      "id": "E2E_T2_F08_01",
+      "tier": 2,
+      "feature": "F08",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F08_01_concurrentGPSAndWorkoutWritesProduceZeroSqliteBusyErrors"
+    },
+    {
+      "id": "E2E_T2_F08_02",
+      "tier": 2,
+      "feature": "F08",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F08_02_editingComboDoesNotMutateHistoricalMealSnapshots"
+    },
+    {
+      "id": "E2E_T2_F08_03",
+      "tier": 2,
+      "feature": "F08",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F08_03_noActiveRunReturnsNilCleanly"
+    },
+    {
+      "id": "E2E_T2_F08_04",
+      "tier": 2,
+      "feature": "F08",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F08_04_corruptedDatabaseFileThrowsRecoverableError"
+    },
+    {
+      "id": "E2E_T2_F08_05",
+      "tier": 2,
+      "feature": "F08",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F08_05_preMigrationBackupPreservedOnUpgrade"
+    },
+    {
+      "id": "E2E_T2_F09_01",
+      "tier": 2,
+      "feature": "F09",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F09_01_wrongPassphraseThrowsAuthenticationFailure"
+    },
+    {
+      "id": "E2E_T2_F09_02",
+      "tier": 2,
+      "feature": "F09",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F09_02_tamperedCiphertextByteFailsChecksumOrAEADTag"
+    },
+    {
+      "id": "E2E_T2_F09_03",
+      "tier": 2,
+      "feature": "F09",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F09_03_truncatedBackupPayloadThrowsCleanly"
+    },
+    {
+      "id": "E2E_T2_F09_04",
+      "tier": 2,
+      "feature": "F09",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F09_04_emptyDatabaseRoundTripsCleanly"
+    },
+    {
+      "id": "E2E_T2_F09_05",
+      "tier": 2,
+      "feature": "F09",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F09_05_nonEnvelopeGarbageBytesRejected"
+    },
+    {
+      "id": "E2E_T2_F10_01",
+      "tier": 2,
+      "feature": "F10",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F10_01_035959BelongsToPreviousLogicalDay"
+    },
+    {
+      "id": "E2E_T2_F10_02",
+      "tier": 2,
+      "feature": "F10",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F10_02_040000ExactCutoffBelongsToNewLogicalDay"
+    },
+    {
+      "id": "E2E_T2_F10_03",
+      "tier": 2,
+      "feature": "F10",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F10_03_midnight000000MapsToPreviousLogicalDay"
+    },
+    {
+      "id": "E2E_T2_F10_04",
+      "tier": 2,
+      "feature": "F10",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F10_04_utcVsBuenosAires2100EveningIsNotNextDay"
+    },
+    {
+      "id": "E2E_T2_F10_05",
+      "tier": 2,
+      "feature": "F10",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F10_05_yearAndMonthRolloverHandledAt0200Jan1"
+    },
+    {
+      "id": "E2E_T2_F11_01",
+      "tier": 2,
+      "feature": "F11",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F11_01_painThresholdBoundaries1vs2vs3vs4"
+    },
+    {
+      "id": "E2E_T2_F11_02",
+      "tier": 2,
+      "feature": "F11",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F11_02_eachOfFiveRedFlagsForcesImmediateRedStopEvenAtZeroPain"
+    },
+    {
+      "id": "E2E_T2_F11_03",
+      "tier": 2,
+      "feature": "F11",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F11_03_24HourDelayedPainCheckInScore2TriggersFlareThrottle"
+    },
+    {
+      "id": "E2E_T2_F11_04",
+      "tier": 2,
+      "feature": "F11",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F11_04_phaseTransition1To2Requires4WeeksPainFreeAnd90PctSymmetry"
+    },
+    {
+      "id": "E2E_T2_F11_05",
+      "tier": 2,
+      "feature": "F11",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F11_05_phase2To3RequiresExplicitMedicalClearanceForPlyoAndSprints"
+    },
+    {
+      "id": "E2E_T2_F12_01",
+      "tier": 2,
+      "feature": "F12",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F12_01_arranqueAndCargadasAreHardBlockedOnNonBearingHomeBar"
+    },
+    {
+      "id": "E2E_T2_F12_02",
+      "tier": 2,
+      "feature": "F12",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F12_02_calambresAndOblicuosLateralesSubstituteToPallofOrSidePlank"
+    },
+    {
+      "id": "E2E_T2_F12_03",
+      "tier": 2,
+      "feature": "F12",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F12_03_yellowTrafficLightBlocksExtensionAndAxialEvenForAllowedExercises"
+    },
+    {
+      "id": "E2E_T2_F12_04",
+      "tier": 2,
+      "feature": "F12",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F12_04_redStopBlocksEveryLoadedExercise"
+    },
+    {
+      "id": "E2E_T2_F12_05",
+      "tier": 2,
+      "feature": "F12",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F12_05_rdlHingeIsCappedBelowOneRMTestingInPhase1"
+    },
+    {
+      "id": "E2E_T2_F13_01",
+      "tier": 2,
+      "feature": "F13",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F13_01_e1RMRejects11RepsAndNeverDividesByZeroAt37Reps"
+    },
+    {
+      "id": "E2E_T2_F13_02",
+      "tier": 2,
+      "feature": "F13",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F13_02_e1RMExcludesRIR4SetsFromStrengthPeaks"
+    },
+    {
+      "id": "E2E_T2_F13_03",
+      "tier": 2,
+      "feature": "F13",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F13_03_plus10kgJumpBlockedBelow115PercentThreshold"
+    },
+    {
+      "id": "E2E_T2_F13_04",
+      "tier": 2,
+      "feature": "F13",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F13_04_plus10kgJumpBlockedOnLumbarCompensationEvenIfStrongEnough"
+    },
+    {
+      "id": "E2E_T2_F13_05",
+      "tier": 2,
+      "feature": "F13",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F13_05_unreachable20kgHomeBarLoadFlagsClosestValidLoadsAndMicroplates"
+    },
+    {
+      "id": "E2E_T2_F14_01",
+      "tier": 2,
+      "feature": "F14",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F14_01_usNavyTapeFlaggedWithPlusMinus09UncertaintyBand"
+    },
+    {
+      "id": "E2E_T2_F14_02",
+      "tier": 2,
+      "feature": "F14",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F14_02_rirGreaterThan4AndStabilizersContributeZeroHypertrophySets"
+    },
+    {
+      "id": "E2E_T2_F14_03",
+      "tier": 2,
+      "feature": "F14",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F14_03_lowerBodyMRVFloorClampsAt055EvenAtHighRunningMileage"
+    },
+    {
+      "id": "E2E_T2_F14_04",
+      "tier": 2,
+      "feature": "F14",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F14_04_waist14DayEMASmoothsSingleDay15mmSpike"
+    },
+    {
+      "id": "E2E_T2_F14_05",
+      "tier": 2,
+      "feature": "F14",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F14_05_zeroWeeklyRunningKmLeavesLowerBodyMRVUnchanged"
+    },
+    {
+      "id": "E2E_T2_F15_01",
+      "tier": 2,
+      "feature": "F15",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F15_01_gpsRejectedForSprintsUnder100mAndInstantVmax"
+    },
+    {
+      "id": "E2E_T2_F15_02",
+      "tier": 2,
+      "feature": "F15",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F15_02_gpsFilterDropsAccuracyOver8mAndAccelerationSpikesOver6Mps2"
+    },
+    {
+      "id": "E2E_T2_F15_03",
+      "tier": 2,
+      "feature": "F15",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F15_03_exportRouteTrims200mFromStartAndEndForHomePrivacy"
+    },
+    {
+      "id": "E2E_T2_F15_04",
+      "tier": 2,
+      "feature": "F15",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F15_04_240fpsJumpRejectsFlexedLandingWithoutChecklistConfirmation"
+    },
+    {
+      "id": "E2E_T2_F15_05",
+      "tier": 2,
+      "feature": "F15",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F15_05_dropJumpRSIAndSamozinoFVLockedInPhase1And2"
+    },
+    {
+      "id": "E2E_T2_F16_01",
+      "tier": 2,
+      "feature": "F16",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F16_01_age18vs19SwitchesFromSchofieldHenryToMifflin"
+    },
+    {
+      "id": "E2E_T2_F16_02",
+      "tier": 2,
+      "feature": "F16",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F16_02_minettiClampsAltimeter20mJumpToPlusMinus045"
+    },
+    {
+      "id": "E2E_T2_F16_03",
+      "tier": 2,
+      "feature": "F16",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F16_03_adaptiveTDEEHoldsOutDuringCreatineSaturationAndNullDays"
+    },
+    {
+      "id": "E2E_T2_F16_04",
+      "tier": 2,
+      "feature": "F16",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F16_04_nutritionValidatorRejectsKJEnteredAsKcalAndSumOver105"
+    },
+    {
+      "id": "E2E_T2_F16_05",
+      "tier": 2,
+      "feature": "F16",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F16_05_lowMicronutrientCoverageSuppressesFalseDeficiencyAlert"
+    },
+    {
+      "id": "E2E_T2_F17_01",
+      "tier": 2,
+      "feature": "F17",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F17_01_coldStartDays1To28Suppress400ACWRSpike"
+    },
+    {
+      "id": "E2E_T2_F17_02",
+      "tier": 2,
+      "feature": "F17",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F17_02_doublingLoadInWeek5GivesUncoupled200NotCoupled160"
+    },
+    {
+      "id": "E2E_T2_F17_03",
+      "tier": 2,
+      "feature": "F17",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F17_03_spinalLoadSpikeDetectedIndependentlyWhenRunningDrops"
+    },
+    {
+      "id": "E2E_T2_F17_04",
+      "tier": 2,
+      "feature": "F17",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F17_04_repeatedBoutEffectApplies15xMultiplierInWeeks1To3"
+    },
+    {
+      "id": "E2E_T2_F17_05",
+      "tier": 2,
+      "feature": "F17",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F17_05_readinessModulationClampsWithinPlusMinus20Percent"
+    },
+    {
+      "id": "E2E_T2_F18_01",
+      "tier": 2,
+      "feature": "F18",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F18_01_implausibleTestosteroneNgDlTriggersSanityWarning"
+    },
+    {
+      "id": "E2E_T2_F18_02",
+      "tier": 2,
+      "feature": "F18",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F18_02_ferritinWithoutPCRFlagsAcutePhaseConfounder"
+    },
+    {
+      "id": "E2E_T2_F18_03",
+      "tier": 2,
+      "feature": "F18",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F18_03_cpkOrGotWithout48to72hRestFlagsExerciseConfounder"
+    },
+    {
+      "id": "E2E_T2_F18_04",
+      "tier": 2,
+      "feature": "F18",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F18_04_vermeulenDefaultsAlbumin43WhenMissingWithExplicitNotice"
+    },
+    {
+      "id": "E2E_T2_F18_05",
+      "tier": 2,
+      "feature": "F18",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F18_05_persistentFatigueWith0Of6CoveragePromptsMedicalReferral"
+    },
+    {
+      "id": "E2E_T2_F19_01",
+      "tier": 2,
+      "feature": "F19",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F19_01_weekend11hSleepCreditsAtMost15hAboveTarget"
+    },
+    {
+      "id": "E2E_T2_F19_02",
+      "tier": 2,
+      "feature": "F19",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F19_02_allNilSleepNightsDoNotCreatePhantomDebt"
+    },
+    {
+      "id": "E2E_T2_F19_03",
+      "tier": 2,
+      "feature": "F19",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F19_03_creatineHydrationBonusExpiresAfterDay28"
+    },
+    {
+      "id": "E2E_T2_F19_04",
+      "tier": 2,
+      "feature": "F19",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F19_04_expiredWeatherCacheFallsBackTo20C50PercentRH"
+    },
+    {
+      "id": "E2E_T2_F19_05",
+      "tier": 2,
+      "feature": "F19",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F19_05_unknownSleepDeepLinkReturnsNilSafely"
+    },
+    {
+      "id": "E2E_T2_F20_01",
+      "tier": 2,
+      "feature": "F20",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F20_01_coachNLPRequiresConfirmationCardNeverSilentCommit"
+    },
+    {
+      "id": "E2E_T2_F20_02",
+      "tier": 2,
+      "feature": "F20",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F20_02_piiScrubberRedactsUrlsDatesAndPathsDeterministically"
+    },
+    {
+      "id": "E2E_T2_F20_03",
+      "tier": 2,
+      "feature": "F20",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F20_03_prescriptionEngineBlocksLLMUnlockAttemptOnPlyometrics"
+    },
+    {
+      "id": "E2E_T2_F20_04",
+      "tier": 2,
+      "feature": "F20",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F20_04_prescriptionEngineRedFlagOverridesPerfectReadinessToZeroVolume"
+    },
+    {
+      "id": "E2E_T2_F20_05",
+      "tier": 2,
+      "feature": "F20",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier2BoundaryTests.swift",
+      "symbol": "test_E2E_T2_F20_05_prescriptionEngineIsDeterministicAcrossIdenticalSnapshots"
+    },
+    {
+      "id": "E2E_T2_F21_01",
+      "tier": 2,
+      "feature": "F21",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F21_01_audio_service_deactivates_session_after_cue"
+    },
+    {
+      "id": "E2E_T2_F21_02",
+      "tier": 2,
+      "feature": "F21",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F21_02_notification_service_caps_pending_well_below_64"
+    },
+    {
+      "id": "E2E_T2_F21_03",
+      "tier": 2,
+      "feature": "F21",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F21_03_sensitive_storage_uses_complete_protection_class"
+    },
+    {
+      "id": "E2E_T2_F21_04",
+      "tier": 2,
+      "feature": "F21",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F21_04_keychain_service_never_writes_key_to_userdefaults"
+    },
+    {
+      "id": "E2E_T2_F21_05",
+      "tier": 2,
+      "feature": "F21",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F21_05_biometric_service_handles_unavailable_or_failed_auth"
+    },
+    {
+      "id": "E2E_T2_F22_01",
+      "tier": 2,
+      "feature": "F22",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F22_01_weather_service_truncates_gps_coords_to_2_decimals_and_caches"
+    },
+    {
+      "id": "E2E_T2_F22_02",
+      "tier": 2,
+      "feature": "F22",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F22_02_location_service_checks_low_power_mode_and_accuracy_8m"
+    },
+    {
+      "id": "E2E_T2_F22_03",
+      "tier": 2,
+      "feature": "F22",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F22_03_motion_service_caps_pedometer_backfill_at_7_days"
+    },
+    {
+      "id": "E2E_T2_F22_04",
+      "tier": 2,
+      "feature": "F22",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F22_04_video_service_handles_camera_unavailable_and_240fps_fallback"
+    },
+    {
+      "id": "E2E_T2_F22_05",
+      "tier": 2,
+      "feature": "F22",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F22_05_ocr_service_supports_offline_recognition_and_fallback"
+    },
+    {
+      "id": "E2E_T2_F23_01",
+      "tier": 2,
+      "feature": "F23",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F23_01_deeplink_router_ignores_invalid_urls_safely"
+    },
+    {
+      "id": "E2E_T2_F23_02",
+      "tier": 2,
+      "feature": "F23",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F23_02_database_recovery_view_triggers_on_migration_or_integrity_error"
+    },
+    {
+      "id": "E2E_T2_F23_03",
+      "tier": 2,
+      "feature": "F23",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F23_03_design_system_outdoor_mode_avoids_low_contrast_oled_black"
+    },
+    {
+      "id": "E2E_T2_F23_04",
+      "tier": 2,
+      "feature": "F23",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F23_04_active_session_bar_persists_across_tab_switches"
+    },
+    {
+      "id": "E2E_T2_F23_05",
+      "tier": 2,
+      "feature": "F23",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F23_05_onboarding_uses_phase1_safe_defaults_without_mandatory_pdfs"
+    },
+    {
+      "id": "E2E_T2_F24_01",
+      "tier": 2,
+      "feature": "F24",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F24_01_stories_bar_avoids_horizontal_scroll_for_4_rings"
+    },
+    {
+      "id": "E2E_T2_F24_02",
+      "tier": 2,
+      "feature": "F24",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F24_02_bodymap_supports_nearest_centroid_fallback_for_small_zones"
+    },
+    {
+      "id": "E2E_T2_F24_03",
+      "tier": 2,
+      "feature": "F24",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F24_03_bodymap_preserves_overlay_selection_across_front_back_flip"
+    },
+    {
+      "id": "E2E_T2_F24_04",
+      "tier": 2,
+      "feature": "F24",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F24_04_home_feed_does_not_show_punitive_zero_day_streak_reset"
+    },
+    {
+      "id": "E2E_T2_F24_05",
+      "tier": 2,
+      "feature": "F24",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F24_05_home_bodymap_card_is_compact_expandable_not_pushing_cta_down"
+    },
+    {
+      "id": "E2E_T2_F25_01",
+      "tier": 2,
+      "feature": "F25",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F25_01_strength_session_handles_circuits_isometrics_and_unilateral_lr"
+    },
+    {
+      "id": "E2E_T2_F25_02",
+      "tier": 2,
+      "feature": "F25",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F25_02_strength_session_displays_formula_info_modal_without_resetting_timer"
+    },
+    {
+      "id": "E2E_T2_F25_03",
+      "tier": 2,
+      "feature": "F25",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F25_03_run_active_view_has_touch_lock_and_cadence_165_warning"
+    },
+    {
+      "id": "E2E_T2_F25_04",
+      "tier": 2,
+      "feature": "F25",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F25_04_athletics_lab_enforces_extended_landing_checklist_on_240fps_jump"
+    },
+    {
+      "id": "E2E_T2_F25_05",
+      "tier": 2,
+      "feature": "F25",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F25_05_athletics_lab_displays_phase_3_4_lock_for_drop_jump_and_fv"
+    },
+    {
+      "id": "E2E_T2_F26_01",
+      "tier": 2,
+      "feature": "F26",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F26_01_nutrition_view_shows_three_state_null_coverage_without_false_deficiency"
+    },
+    {
+      "id": "E2E_T2_F26_02",
+      "tier": 2,
+      "feature": "F26",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F26_02_coach_view_shows_pii_scrubber_badge_when_byok_gemini_enabled"
+    },
+    {
+      "id": "E2E_T2_F26_03",
+      "tier": 2,
+      "feature": "F26",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F26_03_studies_view_enforces_48_72h_rest_and_730_900am_predraw_checklist"
+    },
+    {
+      "id": "E2E_T2_F26_04",
+      "tier": 2,
+      "feature": "F26",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F26_04_progress_photos_view_gates_behind_faceid_and_ghost_silhouette"
+    },
+    {
+      "id": "E2E_T2_F26_05",
+      "tier": 2,
+      "feature": "F26",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F26_05_settings_allows_configuring_0400_cutoff_and_gemini_model"
+    },
+    {
+      "id": "E2E_T2_F27_01",
+      "tier": 2,
+      "feature": "F27",
+      "backend": "node",
+      "file": "preview_dom_e2e.mjs",
+      "symbol": "E2E_T2_F27_01"
+    },
+    {
+      "id": "E2E_T2_F27_02",
+      "tier": 2,
+      "feature": "F27",
+      "backend": "node",
+      "file": "preview_dom_e2e.mjs",
+      "symbol": "E2E_T2_F27_02"
+    },
+    {
+      "id": "E2E_T2_F27_03",
+      "tier": 2,
+      "feature": "F27",
+      "backend": "node",
+      "file": "preview_dom_e2e.mjs",
+      "symbol": "E2E_T2_F27_03"
+    },
+    {
+      "id": "E2E_T2_F27_04",
+      "tier": 2,
+      "feature": "F27",
+      "backend": "node",
+      "file": "preview_dom_e2e.mjs",
+      "symbol": "E2E_T2_F27_04"
+    },
+    {
+      "id": "E2E_T2_F27_05",
+      "tier": 2,
+      "feature": "F27",
+      "backend": "node",
+      "file": "preview_dom_e2e.mjs",
+      "symbol": "E2E_T2_F27_05"
+    },
+    {
+      "id": "E2E_T2_F28_01",
+      "tier": 2,
+      "feature": "F28",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F28_01_e2e_suite_meets_all_minimum_tier_thresholds"
+    },
+    {
+      "id": "E2E_T2_F28_02",
+      "tier": 2,
+      "feature": "F28",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F28_02_local_calibrated_profile_keeps_phase1_safety_locks"
+    },
+    {
+      "id": "E2E_T2_F28_03",
+      "tier": 2,
+      "feature": "F28",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F28_03_e2e_artifacts_contain_zero_pii_phi"
+    },
+    {
+      "id": "E2E_T2_F28_04",
+      "tier": 2,
+      "feature": "F28",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F28_04_anti_pii_gate_completes_under_10_seconds"
+    },
+    {
+      "id": "E2E_T2_F28_05",
+      "tier": 2,
+      "feature": "F28",
+      "backend": "python",
+      "file": "test_t2_infra_etl.py",
+      "symbol": "test_E2E_T2_F28_05_git_repo_has_zero_remote_branches_or_push_history"
+    },
+    {
+      "id": "E2E_T3_01",
+      "tier": 3,
+      "feature": "CROSS",
+      "backend": "python",
+      "file": "test_t3_integration.py",
+      "symbol": "test_E2E_T3_01_git_ignores_swift_build_while_axiscore_tests_pass"
+    },
+    {
+      "id": "E2E_T3_02",
+      "tier": 3,
+      "feature": "CROSS",
+      "backend": "python",
+      "file": "test_t3_integration.py",
+      "symbol": "test_E2E_T3_02_ci_linux_anti_pii_gate_matches_git_ls_files"
+    },
+    {
+      "id": "E2E_T3_03",
+      "tier": 3,
+      "feature": "CROSS",
+      "backend": "python",
+      "file": "test_t3_integration.py",
+      "symbol": "test_E2E_T3_03_generate_source_json_and_validate_sidestore_round_trip"
+    },
+    {
+      "id": "E2E_T3_04",
+      "tier": 3,
+      "feature": "CROSS",
+      "backend": "python",
+      "file": "test_t3_integration.py",
+      "symbol": "test_E2E_T3_04_etl_build_output_satisfies_foods_db_fts5_contract"
+    },
+    {
+      "id": "E2E_T3_05",
+      "tier": 3,
+      "feature": "CROSS",
+      "backend": "python",
+      "file": "test_t3_integration.py",
+      "symbol": "test_E2E_T3_05_services_align_with_info_plist_permissions_and_file_protection"
+    },
+    {
+      "id": "E2E_T3_06",
+      "tier": 3,
+      "feature": "CROSS",
+      "backend": "python",
+      "file": "test_t3_integration.py",
+      "symbol": "test_E2E_T3_06_app_shell_deeplink_and_recovery_integrate_with_services"
+    },
+    {
+      "id": "E2E_T3_07",
+      "tier": 3,
+      "feature": "CROSS",
+      "backend": "python",
+      "file": "test_t3_integration.py",
+      "symbol": "test_E2E_T3_07_sensors_and_features_integrate_240fps_and_200m_privacy_trim"
+    },
+    {
+      "id": "E2E_T3_08",
+      "tier": 3,
+      "feature": "CROSS",
+      "backend": "python",
+      "file": "test_t3_integration.py",
+      "symbol": "test_E2E_T3_08_design_system_oled_and_profile_faceid_0_of_6_integrate"
+    },
+    {
+      "id": "E2E_T3_09",
+      "tier": 3,
+      "feature": "CROSS",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier3CrossEngineTests.swift",
+      "symbol": "test_E2E_T3_09_spineWarmupDrillsContributeZeroToHypertrophyAndFatigue"
+    },
+    {
+      "id": "E2E_T3_10",
+      "tier": 3,
+      "feature": "CROSS",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier3CrossEngineTests.swift",
+      "symbol": "test_E2E_T3_10_spineTrafficLightYellowBlocksBarbellPlus10kgAdvancement"
+    },
+    {
+      "id": "E2E_T3_11",
+      "tier": 3,
+      "feature": "CROSS",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier3CrossEngineTests.swift",
+      "symbol": "test_E2E_T3_11_logicalClock0230LateDinnerIntegratesWithSameDayEnergyBalance"
+    },
+    {
+      "id": "E2E_T3_12",
+      "tier": 3,
+      "feature": "CROSS",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier3CrossEngineTests.swift",
+      "symbol": "test_E2E_T3_12_runningMinettiPlusPedometerDedupIntegratesWithHydrationSodium"
+    },
+    {
+      "id": "E2E_T3_13",
+      "tier": 3,
+      "feature": "CROSS",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier3CrossEngineTests.swift",
+      "symbol": "test_E2E_T3_13_sleepLumbarWakeToggleTriggersSpineYellowReviewInPrescription"
+    },
+    {
+      "id": "E2E_T3_14",
+      "tier": 3,
+      "feature": "CROSS",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier3CrossEngineTests.swift",
+      "symbol": "test_E2E_T3_14_runningMileageDiscountsLowerBodyMRVAndFeedsSeparateEWMAStreams"
+    },
+    {
+      "id": "E2E_T3_15",
+      "tier": 3,
+      "feature": "CROSS",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier3CrossEngineTests.swift",
+      "symbol": "test_E2E_T3_15_phase1GateBlocksBothSpeedGPSUnder100mAndDropJumpRSI"
+    },
+    {
+      "id": "E2E_T3_16",
+      "tier": 3,
+      "feature": "CROSS",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier3CrossEngineTests.swift",
+      "symbol": "test_E2E_T3_16_fatigueRecoveryAndFingerTapAnchorCombinedReadiness"
+    },
+    {
+      "id": "E2E_T3_17",
+      "tier": 3,
+      "feature": "CROSS",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier3CrossEngineTests.swift",
+      "symbol": "test_E2E_T3_17_biomarkerArgentineUnitsFeedVermeulenAndMolarTC"
+    },
+    {
+      "id": "E2E_T3_18",
+      "tier": 3,
+      "feature": "CROSS",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier3CrossEngineTests.swift",
+      "symbol": "test_E2E_T3_18_coachNLPPlusPIIScrubberAndPrescriptionOverrideChain"
+    },
+    {
+      "id": "E2E_T3_19",
+      "tier": 3,
+      "feature": "CROSS",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier3CrossEngineTests.swift",
+      "symbol": "test_E2E_T3_19_userDatabaseAndBackupEnvelopePreserveAllTablesAcrossRestore"
+    },
+    {
+      "id": "E2E_T3_20",
+      "tier": 3,
+      "feature": "CROSS",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier3CrossEngineTests.swift",
+      "symbol": "test_E2E_T3_20_foodsDatabaseSearchFeedsNutritionValidatorAndImmutableMealLog"
+    },
+    {
+      "id": "E2E_T3_21",
+      "tier": 3,
+      "feature": "CROSS",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier3CrossEngineTests.swift",
+      "symbol": "test_E2E_T3_21_prescriptionEngineIntegratesPain2YellowVolumeCutWithTargets"
+    },
+    {
+      "id": "E2E_T3_22",
+      "tier": 3,
+      "feature": "CROSS",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier3CrossEngineTests.swift",
+      "symbol": "test_E2E_T3_22_equipmentProfileSwitchUpdatesPlateLoaderAndPrescriptionOptions"
+    },
+    {
+      "id": "E2E_T3_23",
+      "tier": 3,
+      "feature": "CROSS",
+      "backend": "node",
+      "file": "preview_dom_e2e.mjs",
+      "symbol": "E2E_T3_23"
+    },
+    {
+      "id": "E2E_T3_24",
+      "tier": 3,
+      "feature": "CROSS",
+      "backend": "node",
+      "file": "preview_dom_e2e.mjs",
+      "symbol": "E2E_T3_24"
+    },
+    {
+      "id": "E2E_T3_25",
+      "tier": 3,
+      "feature": "CROSS",
+      "backend": "node",
+      "file": "preview_dom_e2e.mjs",
+      "symbol": "E2E_T3_25"
+    },
+    {
+      "id": "E2E_T3_26",
+      "tier": 3,
+      "feature": "CROSS",
+      "backend": "node",
+      "file": "preview_dom_e2e.mjs",
+      "symbol": "E2E_T3_26"
+    },
+    {
+      "id": "E2E_T3_27",
+      "tier": 3,
+      "feature": "CROSS",
+      "backend": "python",
+      "file": "test_t3_integration.py",
+      "symbol": "test_E2E_T3_27_sidestore_zero_extension_contract_across_project_plist_source_and_ci"
+    },
+    {
+      "id": "E2E_T3_28",
+      "tier": 3,
+      "feature": "CROSS",
+      "backend": "python",
+      "file": "test_t3_integration.py",
+      "symbol": "test_E2E_T3_28_zero_pii_chain_across_ci_keychain_and_coach"
+    },
+    {
+      "id": "E2E_T3_29",
+      "tier": 3,
+      "feature": "CROSS",
+      "backend": "python",
+      "file": "test_t3_integration.py",
+      "symbol": "test_E2E_T3_29_foods_db_null_micros_and_yield_align_with_nutrition_view"
+    },
+    {
+      "id": "E2E_T3_30",
+      "tier": 3,
+      "feature": "CROSS",
+      "backend": "python",
+      "file": "test_t3_integration.py",
+      "symbol": "test_E2E_T3_30_bundled_axis_foods_db_matches_etl_and_has_no_wal_sidecars"
+    },
+    {
+      "id": "E2E_T3_31",
+      "tier": 3,
+      "feature": "CROSS",
+      "backend": "python",
+      "file": "test_t3_integration.py",
+      "symbol": "test_E2E_T3_31_all_axiscore_and_axisapp_swift_sources_validate_cleanly"
+    },
+    {
+      "id": "E2E_T3_32",
+      "tier": 3,
+      "feature": "CROSS",
+      "backend": "python",
+      "file": "test_t3_integration.py",
+      "symbol": "test_E2E_T3_32_project_yml_bundles_axis_foods_db_and_passes_sidestore_validation"
+    },
+    {
+      "id": "E2E_T4_01",
+      "tier": 4,
+      "feature": "WORKLOAD",
+      "backend": "python",
+      "file": "test_t4_workloads.py",
+      "symbol": "test_E2E_T4_01_full_sidestore_release_prep_dry_run_workload"
+    },
+    {
+      "id": "E2E_T4_02",
+      "tier": 4,
+      "feature": "WORKLOAD",
+      "backend": "python",
+      "file": "test_t4_workloads.py",
+      "symbol": "test_E2E_T4_02_complete_nutritional_etl_to_fts5_query_workload"
+    },
+    {
+      "id": "E2E_T4_03",
+      "tier": 4,
+      "feature": "WORKLOAD",
+      "backend": "python",
+      "file": "test_t4_workloads.py",
+      "symbol": "test_E2E_T4_03_anti_pii_leak_injection_and_containment_workload"
+    },
+    {
+      "id": "E2E_T4_04",
+      "tier": 4,
+      "feature": "WORKLOAD",
+      "backend": "python",
+      "file": "test_t4_workloads.py",
+      "symbol": "test_E2E_T4_04_full_ios_app_and_core_static_integration_workload"
+    },
+    {
+      "id": "E2E_T4_05",
+      "tier": 4,
+      "feature": "WORKLOAD",
+      "backend": "python",
+      "file": "test_t4_workloads.py",
+      "symbol": "test_E2E_T4_05_full_ux_screen_inventory_and_anti_friction_audit_workload"
+    },
+    {
+      "id": "E2E_T4_06",
+      "tier": 4,
+      "feature": "WORKLOAD",
+      "backend": "python",
+      "file": "test_t4_workloads.py",
+      "symbol": "test_E2E_T4_06_local_profile_and_clean_local_git_state_workload"
+    },
+    {
+      "id": "E2E_T4_07",
+      "tier": 4,
+      "feature": "WORKLOAD",
+      "backend": "node",
+      "file": "preview_dom_e2e.mjs",
+      "symbol": "E2E_T4_07"
+    },
+    {
+      "id": "E2E_T4_08",
+      "tier": 4,
+      "feature": "WORKLOAD",
+      "backend": "node",
+      "file": "preview_dom_e2e.mjs",
+      "symbol": "E2E_T4_08"
+    },
+    {
+      "id": "E2E_T4_09",
+      "tier": 4,
+      "feature": "WORKLOAD",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier4WorkloadTests.swift",
+      "symbol": "test_E2E_T4_09_28DayColdStartReturnRampWithWeeklyPESlotsWorkload"
+    },
+    {
+      "id": "E2E_T4_10",
+      "tier": 4,
+      "feature": "WORKLOAD",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier4WorkloadTests.swift",
+      "symbol": "test_E2E_T4_10_acuteLumbarFlareAnd24hDelayedRedFlagStopWorkload"
+    },
+    {
+      "id": "E2E_T4_11",
+      "tier": 4,
+      "feature": "WORKLOAD",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier4WorkloadTests.swift",
+      "symbol": "test_E2E_T4_11_strengthSessionPlateLoaderAndSideStoreBackupDisasterDrill"
+    },
+    {
+      "id": "E2E_T4_12",
+      "tier": 4,
+      "feature": "WORKLOAD",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier4WorkloadTests.swift",
+      "symbol": "test_E2E_T4_12_outdoor10kmRunPedometerDedupHydrationSodiumAndSleepCycle"
+    },
+    {
+      "id": "E2E_T4_13",
+      "tier": 4,
+      "feature": "WORKLOAD",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier4WorkloadTests.swift",
+      "symbol": "test_E2E_T4_13_biomarkerWorkup0Of6To2Of6ArgentineUnitsAndVermeulen"
+    },
+    {
+      "id": "E2E_T4_14",
+      "tier": 4,
+      "feature": "WORKLOAD",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier4WorkloadTests.swift",
+      "symbol": "test_E2E_T4_14_coachRioplatenseVoiceParseScrubAndClinicalOverride"
+    },
+    {
+      "id": "E2E_T4_15",
+      "tier": 4,
+      "feature": "WORKLOAD",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier4WorkloadTests.swift",
+      "symbol": "test_E2E_T4_15_28DayAdaptiveTDEECycleWithCreatineHoldOutAndDBImmutability"
+    },
+    {
+      "id": "E2E_T4_16",
+      "tier": 4,
+      "feature": "WORKLOAD",
+      "backend": "swift",
+      "file": "swift_e2e/Tests/AxisE2ETests/Tier4WorkloadTests.swift",
+      "symbol": "test_E2E_T4_16_athletics240fpsProgressionPhase1LockedVsPhase4Cleared"
+    }
+  ]
+}

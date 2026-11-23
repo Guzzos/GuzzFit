@@ -1,0 +1,45 @@
+# Agent & teamwork metadata (never commit)
+.agents/
+
+# Strictly local personal calibration & exports (ZERO PII/PHI in Git)
+local-only/
+
+# Swift / Xcode / Build artifacts
+.build/
+AXISApp/.build/
+build/
+DerivedData/
+*.xcodeproj/
+*.xcarchive
+*.ipa
+*.dSYM.zip
+*.dSYM
+xcuserdata/
+*.xcuserstate
+
+# SQLite transient files (keep precompiled axis_foods.db)
+*.db-wal
+*.db-shm
+
+# Raw spreadsheets & medical PDFs (never commit)
+*.xlsx
+*.xls
+*.xlsm
+*.pdf
+*.doc
+*.docx
+
+# Python virtual environment & caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# ETL raw download cache (keep etl/cache/ for deterministic sanitized snapshots)
+etl/raw_cache/
+
+# OS & editor files
+.DS_Store
+*.swp
+*~
+.env

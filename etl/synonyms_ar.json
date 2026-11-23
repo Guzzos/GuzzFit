@@ -1,0 +1,229 @@
+{
+  "palta": {
+    "synonyms": ["aguacate", "avocado", "palta hass"],
+    "raw_to_cooked_factor": null
+  },
+  "banana": {
+    "synonyms": ["plátano", "platano", "cambur", "guineo"],
+    "raw_to_cooked_factor": null
+  },
+  "papa": {
+    "synonyms": ["patata", "papas"],
+    "exclude_terms": ["papa dulce"],
+    "raw_to_cooked_factor": 0.85
+  },
+  "batata": {
+    "priority": 5,
+    "synonyms": ["boniato", "camote", "papa dulce", "sweet potato"],
+    "raw_to_cooked_factor": 0.85
+  },
+  "polenta": {
+    "priority": 10,
+    "triggers": ["polenta", "harina de maíz", "harina de maiz", "sémola de maíz", "harina amarilla"],
+    "synonyms": ["harina de maíz", "harina de maiz", "sémola de maíz", "harina amarilla"],
+    "raw_to_cooked_factor": 3.5
+  },
+  "choclo": {
+    "synonyms": ["maíz", "maiz", "elote", "mazorca"],
+    "exclude_terms": ["polenta", "harina", "pan", "almidon"],
+    "raw_to_cooked_factor": 0.90
+  },
+  "zapallo": {
+    "synonyms": ["calabaza", "ancón", "anquito", "coreanito", "ahuyama"],
+    "excluded_categories": ["Frutos Secos y Semillas"],
+    "exclude_terms": ["semilla", "pepita"],
+    "raw_to_cooked_factor": 0.85
+  },
+  "zapallito": {
+    "synonyms": ["calabacín", "zucchini", "zapallito verde"],
+    "raw_to_cooked_factor": 0.85
+  },
+  "chaucha": {
+    "synonyms": ["judía verde", "ejote", "vainita", "habichuela verde"],
+    "raw_to_cooked_factor": 0.90
+  },
+  "poroto": {
+    "synonyms": ["porotos", "alubia", "alubias", "frijol", "frijoles", "habichuela", "caraota"],
+    "raw_to_cooked_factor": 2.3
+  },
+  "arveja": {
+    "synonyms": ["arvejas", "guisante", "guisantes", "chícharo"],
+    "yield_exclude_terms": ["fresca", "fresco", "enlatada", "enlatado"],
+    "raw_to_cooked_factor": 2.2
+  },
+  "lenteja": {
+    "synonyms": ["lentejas", "lentils"],
+    "raw_to_cooked_factor": 2.4
+  },
+  "garbanzo": {
+    "synonyms": ["garbanzos", "chickpeas"],
+    "raw_to_cooked_factor": 2.2
+  },
+  "frutilla": {
+    "synonyms": ["frutillas", "fresa", "fresas"],
+    "raw_to_cooked_factor": null
+  },
+  "durazno": {
+    "synonyms": ["duraznos", "melocotón", "melocoton"],
+    "raw_to_cooked_factor": null
+  },
+  "anana": {
+    "synonyms": ["ananá", "piña", "pina"],
+    "raw_to_cooked_factor": null
+  },
+  "pomelo": {
+    "synonyms": ["toronja", "grapefruit"],
+    "raw_to_cooked_factor": null
+  },
+  "damasco": {
+    "synonyms": ["albaricoque", "apricot"],
+    "raw_to_cooked_factor": null
+  },
+  "sandia": {
+    "synonyms": ["sandía", "patilla", "melón de agua"],
+    "raw_to_cooked_factor": null
+  },
+  "manteca": {
+    "synonyms": ["mantequilla", "butter"],
+    "excluded_categories": ["Frutos Secos y Semillas"],
+    "exclude_terms": ["mani", "cacahuate", "cacahuete", "almendra", "avellana", "sesamo", "cacao"],
+    "raw_to_cooked_factor": null
+  },
+  "crema de leche": {
+    "synonyms": ["nata", "crema para batir"],
+    "raw_to_cooked_factor": null
+  },
+  "dulce de leche": {
+    "synonyms": ["cajeta", "manjar", "arequipe"],
+    "raw_to_cooked_factor": null
+  },
+  "carne vacuna": {
+    "triggers": ["carne vacuna", "vacuno", "vacuna", "bife", "nalga", "cuadril", "peceto", "lomo", "vacío", "vacio", "asado", "entraña", "matambre", "bola de lomo", "cuadrada", "paleta", "roast beef", "res", "ternera", "vaca", "carne picada"],
+    "synonyms": ["bife", "nalga", "cuadril", "peceto", "lomo", "vacío", "vacio", "asado", "entraña", "matambre", "bola de lomo", "cuadrada", "roast beef", "res", "ternera", "vaca"],
+    "allowed_categories": ["Carnes y Aves"],
+    "exclude_terms": ["pollo", "pavo", "cerdo", "cordero", "rana", "pescado", "pasta de higado", "jugo de carne", "higado", "rinon", "caracu", "conserva", "enlatado"],
+    "raw_to_cooked_factor": 0.72
+  },
+  "pollo": {
+    "synonyms": ["suprema", "pechuga", "pata muslo", "muslo", "ave", "chicken"],
+    "allowed_categories": ["Carnes y Aves"],
+    "exclude_terms": ["pavo"],
+    "raw_to_cooked_factor": 0.75
+  },
+  "pavo": {
+    "synonyms": ["pavo molido", "turkey"],
+    "allowed_categories": ["Carnes y Aves"],
+    "raw_to_cooked_factor": 0.75
+  },
+  "cerdo": {
+    "synonyms": ["bondiola", "carré", "carre", "solomillo", "costilla", "panceta", "puerco", "chancho"],
+    "allowed_categories": ["Carnes y Aves"],
+    "exclude_terms": ["vacuno", "ternera", "cordero"],
+    "raw_to_cooked_factor": 0.74
+  },
+  "pescado": {
+    "triggers": [
+      "pescado", "fish", "merluza", "salmón", "salmon", "atún", "atun",
+      "abadejo", "pejerrey", "caballa", "sardina", "bacalao", "trucha",
+      "tilapia", "anchoa", "anchoita", "besugo", "bonito", "brótola", "brotola",
+      "castañeta", "castaneta", "congrio", "corvina", "dorado", "gatuso",
+      "jurel", "lenguado", "lisa", "mero", "palometa", "pargo", "patí", "pati",
+      "pescadilla", "pez gallo", "pez palo", "rubio", "surubí", "surubi",
+      "tararira", "testolin", "amarillo", "armado", "boga", "moncholo",
+      "sábalo", "sabalo", "camarón", "camaron", "camarones", "langostino",
+      "langostinos", "mejillón", "mejillon", "mejillones", "calamar",
+      "calamares", "centolla", "cornalito"
+    ],
+    "synonyms": ["fish"],
+    "allowed_categories": ["Pescados y Mariscos", "Seafood", "Productos del mar"],
+    "exclude_terms": ["pasta"],
+    "yield_states": ["raw"],
+    "raw_to_cooked_factor": 0.80
+  },
+  "atún": {
+    "synonyms": ["atun", "tuna"],
+    "raw_to_cooked_factor": null
+  },
+  "salmón": {
+    "synonyms": ["salmon"],
+    "yield_states": ["raw"],
+    "raw_to_cooked_factor": 0.80
+  },
+  "merluza": {
+    "synonyms": ["hake"],
+    "yield_states": ["raw"],
+    "raw_to_cooked_factor": 0.80
+  },
+  "caballa": {
+    "synonyms": ["mackerel"],
+    "yield_states": ["raw"],
+    "raw_to_cooked_factor": 0.80
+  },
+  "bacalao": {
+    "synonyms": ["cod"],
+    "yield_states": ["raw"],
+    "raw_to_cooked_factor": 0.80
+  },
+  "arroz": {
+    "synonyms": ["arroz blanco", "arroz integral", "arroz parboil", "rice"],
+    "raw_to_cooked_factor": 2.8
+  },
+  "fideos": {
+    "triggers": ["fideos", "tallarines", "espagueti", "spaghetti", "macarrones", "moñitos", "tirabuzón", "ravioles", "ñoquis", "pasta seca", "pastas"],
+    "synonyms": ["tallarines", "espagueti", "spaghetti", "macarrones", "moñitos", "tirabuzón", "ravioles", "ñoquis"],
+    "allowed_categories": ["Cereales y Pastas", "Pastas", "Dry pastas", "Durum Wheat Pasta", "Envasados Argentina"],
+    "exclude_terms": ["ancho", "higado", "mani", "almendra", "sesamo", "garbanzo", "hummus", "tahini"],
+    "raw_to_cooked_factor": 2.3
+  },
+  "avena": {
+    "synonyms": ["avena arrollada", "copos de avena", "harina de avena", "oats"],
+    "raw_to_cooked_factor": 2.5
+  },
+  "quinoa": {
+    "synonyms": ["quinua"],
+    "raw_to_cooked_factor": 2.6
+  },
+  "pan lactal": {
+    "synonyms": ["pan de molde", "pan de mesa", "pan blanco", "pan integral", "pan lacteado"],
+    "raw_to_cooked_factor": null
+  },
+  "galletitas": {
+    "synonyms": ["galletas", "bizcochos", "crackers", "masitas"],
+    "raw_to_cooked_factor": null
+  },
+  "ricota": {
+    "synonyms": ["requesón", "requeson", "ricotta"],
+    "raw_to_cooked_factor": null
+  },
+  "queso cremoso": {
+    "synonyms": ["port salut", "cuartirolo", "queso fresco", "muzzarella", "mozzarella"],
+    "raw_to_cooked_factor": null
+  },
+  "queso untable": {
+    "synonyms": ["queso crema", "cottage", "queso blanco"],
+    "raw_to_cooked_factor": null
+  },
+  "mani": {
+    "synonyms": ["maní", "cacahuate", "cacahuete", "mantequilla de maní", "pasta de maní", "peanut"],
+    "raw_to_cooked_factor": null
+  },
+  "huevo": {
+    "synonyms": ["huevos", "clara de huevo", "yema de huevo", "egg"],
+    "raw_to_cooked_factor": 0.90
+  },
+  "yogur": {
+    "synonyms": ["yogurt", "yoghurt", "yogur griego"],
+    "raw_to_cooked_factor": null
+  },
+  "gaseosa": {
+    "triggers": ["gaseosa", "refresco", "soda", "coca cola", "coca-cola", "pepsi cola", "bebida carbonatada"],
+    "synonyms": ["refresco", "soda", "cola", "bebida carbonatada"],
+    "excluded_categories": ["Pescados y Mariscos", "Carnes y Aves"],
+    "exclude_terms": ["carne de cola", "camaron", "langostino", "pescado"],
+    "raw_to_cooked_factor": null
+  },
+  "jamon": {
+    "synonyms": ["jamón", "jamón cocido", "jamón crudo", "fiambre", "jamón york"],
+    "raw_to_cooked_factor": null
+  }
+}

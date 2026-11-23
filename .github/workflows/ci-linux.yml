@@ -1,0 +1,73 @@
+name: CI Linux (Anti-PII, SideStore, ETL & AxisCore)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  anti-pii-and-sidestore:
+    name: Anti-PII & SideStore Compliance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run Anti-PII / Anti-PHI Gate
+        run: python3 scripts/check_anti_pii.py --self-test
+
+      - name: Validate SideStore Manifest & Entitlements
+        run: python3 scripts/validate_sidestore.py
+
+  etl-tests:
+    name: Nutritional ETL & FTS5 Verification
+    runs-on: ubuntu-latest
+    needs: anti-pii-and-sidestore
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python ETL dependencies
+        run: python3 -m pip install --upgrade pip && pip install pytest openpyxl requests beautifulsoup4 lxml xlrd
+
+      - name: Build axis_foods.db from cache and run ETL tests
+        run: |
+          if [ -f etl/build_foods_db.py ]; then
+            python3 etl/build_foods_db.py --from-cache
+          fi
+          if [ -f etl/tests/test_etl.py ]; then
+            pytest -v etl/tests/test_etl.py
+          fi
+
+  swift-axiscore:
+    name: Swift 6.1 AxisCore Tests
+    runs-on: ubuntu-latest
+    needs: anti-pii-and-sidestore
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install SQLite3 development headers
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+
+      - name: Setup Swift 6.1
+        uses: SwiftyLab/setup-swift@v1
+        with:
+          swift-version: "6.1"
+
+      - name: Cache SwiftPM dependencies
+        uses: actions/cache@v4
+        with:
+          path: Packages/AxisCore/.build
+          key: ${{ runner.os }}-spm-${{ hashFiles('Packages/AxisCore/Package.swift', 'Packages/AxisCore/Package.resolved') }}
+          restore-keys: |
+            ${{ runner.os }}-spm-
+
+      - name: Run AxisCore swift test
+        run: swift test --package-path Packages/AxisCore

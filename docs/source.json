@@ -1,0 +1,42 @@
+{
+  "name": "AXIS Fitness Source",
+  "identifier": "com.axisfi.source",
+  "sourceURL": "https://raw.githubusercontent.com/axis-fitness/axis-fitness/main/docs/source.json",
+  "apps": [
+    {
+      "name": "AXIS",
+      "bundleIdentifier": "com.axisfi.axis",
+      "developerName": "AXIS Open Source",
+      "subtitle": "Offline-first biomechanics, spine-safe strength & nutrition",
+      "localizedDescription": "100% offline-first training, ARGENFOODS/EAN-779 nutrition, 240fps jump/sprint analysis, and 4-vector lumbar safety.",
+      "iconURL": "https://raw.githubusercontent.com/axis-fitness/axis-fitness/main/docs/icon.png",
+      "tintColor": "#0A84FF",
+      "category": "health",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "buildVersion": "1",
+          "date": "2026-11-22T00:00:00Z",
+          "localizedDescription": "Initial release",
+          "downloadURL": "https://github.com/axis-fitness/axis-fitness/releases/download/v1.0.0/AXIS-1.0.0.ipa",
+          "size": 0,
+          "sha256": "",
+          "minOSVersion": "17.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSLocationWhenInUseUsageDescription": "AXIS usa tu ubicación para medir ritmo y ruta de running, y consulta el índice de calor local truncando coordenadas a 2 decimales.",
+          "NSLocationAlwaysAndWhenInUseUsageDescription": "AXIS necesita ubicación en segundo plano para registrar carreras al aire libre y desnivel incluso con la pantalla bloqueada.",
+          "NSMotionUsageDescription": "AXIS lee el podómetro, altímetro barométrico y actividad física para evitar doble conteo de pasos, medir cadencia y desnivel.",
+          "NSCameraUsageDescription": "AXIS usa la cámara para análisis de saltos y sprints a 240 fps, escaneo de códigos de barras EAN-13 y OCR offline de etiquetas o estudios.",
+          "NSMicrophoneUsageDescription": "AXIS requiere el micrófono junto al reconocimiento de voz para dictar comidas y series en español rioplatense sin conexión.",
+          "NSSpeechRecognitionUsageDescription": "AXIS transcribe tus comandos de voz en español rioplatense para registrar comidas y entrenamientos rápidamente.",
+          "NSPhotoLibraryUsageDescription": "AXIS importa fotos de progreso corporal o capturas de estudios para guardarlas localmente protegidas con Face ID.",
+          "NSFaceIDUsageDescription": "AXIS usa Face ID para proteger tus estudios médicos, biomarcadores, fotos de progreso y backups cifrados."
+        }
+      }
+    }
+  ]
+}

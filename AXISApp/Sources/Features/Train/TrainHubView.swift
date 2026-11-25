@@ -43,11 +43,13 @@ public struct TrainHubView: View {
 
     public enum TrainSegment: String, CaseIterable, Identifiable, Sendable {
         case strength = "Fuerza"
-        case run = "Correr"
+        case run = "Cardio"
         public var id: String { rawValue }
     }
 
     @State private var selectedSegment: TrainSegment = .strength
+    @State private var selectedCardioActivity: CardioActivityKind = .running
+    @State private var selectedHistorySession: CardioSessionRecord?
     @State private var selectedTemplate: TrainTemplateKind = .etapa1Dia1
     @State private var activeSlotIds: [ExerciseID] = TrainTemplateKind.etapa1Dia1.exerciseIds
     @State private var showWarmupSheet: Bool = false
@@ -106,6 +108,13 @@ public struct TrainHubView: View {
             }
             .navigationDestination(isPresented: $showAthleticsLab) {
                 AthleticsLabView()
+            }
+            .sheet(item: $selectedHistorySession) { record in
+                NavigationStack {
+                    CardioSummaryExportView(record: record) {
+                        selectedHistorySession = nil
+                    }
+                }
             }
             .onAppear {
                 if let saved = dailyStore.customRoutineIds, !saved.isEmpty {
@@ -189,34 +198,95 @@ public struct TrainHubView: View {
     }
 
     private var weeklyPEAndRunLaunchCard: some View {
-        AxisCard {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Agenda Semanal & Rodaje Outdoor")
-                    .font(AxisTypography.cardTitle)
-                    .foregroundStyle(palette.textPrimary)
-
-                Text("Bloques Ed. Física contemplados: Lun 11:00–12:20 y Vie 08:00–09:20 · 3× Fuerza · 3× Rodaje suave (0–100% escala gradual).")
-                    .font(AxisTypography.caption)
-                    .foregroundStyle(palette.textSecondary)
-
-                HStack(spacing: 8) {
-                    AxisPillBadge("Lun 11:00–12:20 EF", systemImage: "calendar")
-                    AxisPillBadge("Vie 08:00–09:20 EF", systemImage: "calendar")
-                }
-
-                AxisPrimaryButton(
-                    activeRunStore.isRunning ? "Volver a Carrera Activa" : "Iniciar Rodaje Outdoor (GPS + Cadencia)",
-                    systemImage: "figure.run"
-                ) {
-                    if !activeRunStore.isRunning {
-                        let sessionId = UUID().uuidString
-                        activeRunStore.sessionId = sessionId
-                        activeRunStore.startedAtDate = Date()
-                        activeRunStore.isRunning = true
-                        container.locationRunService.startRun(sessionId: sessionId)
-                        container.motionPedometerService.startActiveRunTelemetry(from: Date())
+        VStack(spacing: layout.cardSpacing) {
+            AxisCard {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Cardio Exterior · GPS Offline")
+                                .font(AxisTypography.cardTitle)
+                                .foregroundStyle(palette.textPrimary)
+                            Text("Filtro anti-deriva, desnivel barométrico, parciales por km y exportación.")
+                                .font(AxisTypography.caption)
+                                .foregroundStyle(palette.textSecondary)
+                        }
+                        Spacer()
+                        AxisPillBadge(
+                            container.locationRunService.gpsSignalQuality.rawValue,
+                            systemImage: "location.fill",
+                            tint: container.locationRunService.gpsSignalQuality == .denied ? palette.trafficRed : palette.trafficGreen
+                        )
                     }
-                    activeRunStore.isPresentingRunSheet = true
+
+                    Picker("Modalidad", selection: $selectedCardioActivity) {
+                        ForEach(CardioActivityKind.allCases) { kind in
+                            Label(kind.displayName, systemImage: kind.sfSymbol).tag(kind)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+
+                    HStack(spacing: 8) {
+                        AxisPillBadge("Lun 11:00–12:20 EF", systemImage: "calendar")
+                        AxisPillBadge("Vie 08:00–09:20 EF", systemImage: "calendar")
+                    }
+
+                    AxisPrimaryButton(
+                        activeRunStore.isRunning
+                        ? "Volver a Cardio Activo (\(activeRunStore.activityKind.displayName))"
+                        : "Iniciar \(selectedCardioActivity.displayName) (GPS + Ruta)",
+                        systemImage: selectedCardioActivity.sfSymbol
+                    ) {
+                        if !activeRunStore.isRunning {
+                            let sessionId = UUID().uuidString
+                            activeRunStore.activityKind = selectedCardioActivity
+                            activeRunStore.sessionId = sessionId
+                            activeRunStore.startedAtDate = Date()
+                            activeRunStore.isRunning = true
+                            container.locationRunService.startRun(sessionId: sessionId, activity: selectedCardioActivity)
+                            container.motionPedometerService.startActiveRunTelemetry(from: Date())
+                        }
+                        activeRunStore.isPresentingRunSheet = true
+                    }
+                }
+            }
+
+            if !dailyStore.cardioHistory.isEmpty {
+                AxisCard {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Historial de Cardio")
+                            .font(AxisTypography.cardTitle)
+                            .foregroundStyle(palette.textPrimary)
+
+                        ForEach(dailyStore.cardioHistory.prefix(10)) { rec in
+                            Button {
+                                selectedHistorySession = rec
+                            } label: {
+                                HStack(spacing: 10) {
+                                    Image(systemName: rec.activity.sfSymbol)
+                                        .font(.headline)
+                                        .foregroundStyle(palette.accent)
+                                        .frame(width: 34, height: 34)
+                                        .background(palette.accent.opacity(0.14))
+                                        .clipShape(RoundedRectangle(cornerRadius: 10))
+
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text("\(rec.activity.displayName) · \(String(format: "%.2f", rec.distanceKm)) km")
+                                            .font(.subheadline.weight(.bold))
+                                            .foregroundStyle(palette.textPrimary)
+                                        Text("\(rec.logicalDate) · \(Int(rec.movingSeconds / 60)) min · +\(Int(rec.elevationGainM))m · \(Int(rec.caloriesKcal)) kcal")
+                                            .font(.caption2.monospacedDigit())
+                                            .foregroundStyle(palette.textSecondary)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "square.and.arrow.up")
+                                        .font(.caption.weight(.bold))
+                                        .foregroundStyle(palette.accent)
+                                }
+                                .padding(.vertical, 4)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
                 }
             }
         }

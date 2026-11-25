@@ -42,6 +42,7 @@ public final class DailyStore {
     public var customRoutineIds: [ExerciseID]?
     public var selectedWeekRamp: Int = 1
     public var recentRunMinutesByLogicalDate: [String: Double] = [:]
+    public private(set) var cardioHistory: [CardioSessionRecord] = []
     public private(set) var derivedState: DerivedState = DerivedStateEngine.derive(
         profile: AthleteBaselineProfile(),
         events: DerivedEventLog()
@@ -82,6 +83,7 @@ public final class DailyStore {
             self.customRoutineIds = saved.customRoutineIds
             self.selectedWeekRamp = saved.selectedWeekRamp ?? 1
             self.recentRunMinutesByLogicalDate = saved.recentRunMinutesByLogicalDate ?? [:]
+            self.cardioHistory = saved.cardioHistory ?? []
             self.waterIntakeMlToday = saved.waterByLogicalDate[todayLogical] ?? 0.0
             self.latestFastedWeightKg = saved.fastedWeightsByLogicalDate[todayLogical] ?? restored.massKg
             self.prescription = PrescriptionEngine.evaluate(snapshot: restored, now: now)
@@ -114,8 +116,22 @@ public final class DailyStore {
             userDisplayName: userDisplayName.isEmpty ? nil : userDisplayName,
             customRoutineIds: customRoutineIds,
             selectedWeekRamp: selectedWeekRamp,
-            recentRunMinutesByLogicalDate: recentRunMinutesByLogicalDate
+            recentRunMinutesByLogicalDate: recentRunMinutesByLogicalDate,
+            cardioHistory: cardioHistory
         )
+    }
+
+    public func saveCardioSession(_ record: CardioSessionRecord, now: Date = Date()) {
+        var compact = record
+        compact.routeSegments = CardioEngine.downsampleRoute(record.routeSegments, maxPointsTotal: 300)
+        cardioHistory.insert(compact, at: 0)
+        if cardioHistory.count > 40 {
+            cardioHistory = Array(cardioHistory.prefix(40))
+        }
+        recentRunMinutesByLogicalDate[record.logicalDate, default: 0.0] += record.movingSeconds / 60.0
+        recomputeDerivedState(now: now)
+        refreshPrescription(now: now)
+        persistState()
     }
 
     public func persistState() {
@@ -684,44 +700,66 @@ public final class ActiveWorkoutStore {
 @MainActor
 @Observable
 public final class ActiveRunStore {
+    public var activityKind: CardioActivityKind = .running
     public var isRunning: Bool = false
     public var isPausedByMotion: Bool = false
+    public var isManuallyPaused: Bool = false
     public var isTouchLocked: Bool = false
     public var isPresentingRunSheet: Bool = false
     public var sessionId: String?
     public var startedAtDate: Date?
     public var distanceKm: Double = 0.0
+    public var movingSeconds: Double = 0.0
+    public var elapsedSeconds: Double = 0.0
     public var currentPaceSecPerKm: Double?
+    public var currentSpeedKmh: Double = 0.0
+    public var maxSpeedKmh: Double = 0.0
     public var currentCadenceSpm: Double?
     public var elevationGainM: Double = 0.0
+    public var elevationLossM: Double = 0.0
     public var isLowPowerMode: Bool = ProcessInfo.processInfo.isLowPowerModeEnabled
     public var surface: String = "Asfalto"
     public var heelLiftWorn: Bool = false
     public var acceptedPointsCount: Int = 0
+    public var lastHorizontalAccuracyM: Double?
+    public var gpsSignalQuality: GPSSignalQuality = .searching
+    public var routeSegments: [[RunGPSPoint]] = []
 
     public init() {}
 
     public func applyTelemetry(_ snapshot: RunTelemetrySnapshot) {
+        activityKind = snapshot.activityKind
         sessionId = snapshot.sessionId
         isRunning = snapshot.isRunning
         isPausedByMotion = snapshot.isPaused
+        isManuallyPaused = snapshot.isManuallyPaused
         isLowPowerMode = snapshot.isLowPowerModeEnabled
         distanceKm = snapshot.distanceMeters / 1000.0
+        movingSeconds = snapshot.movingSeconds
+        elapsedSeconds = snapshot.elapsedSeconds
         currentPaceSecPerKm = snapshot.currentPaceSecPerKm
+        currentSpeedKmh = snapshot.currentSpeedMps * 3.6
+        maxSpeedKmh = snapshot.maxSpeedKmh
         elevationGainM = snapshot.elevationGainMeters
+        elevationLossM = snapshot.elevationLossMeters
         acceptedPointsCount = snapshot.acceptedPointsCount
+        lastHorizontalAccuracyM = snapshot.lastHorizontalAccuracyM
+        gpsSignalQuality = snapshot.gpsSignalQuality
+        routeSegments = snapshot.routeSegments
     }
 
     public func recoverIfNeeded(from recovered: ActiveRunSession) {
         sessionId = recovered.sessionId
         startedAtDate = Date(timeIntervalSince1970: Double(recovered.startedAtMs) / 1000.0)
         isRunning = recovered.isActive
-        acceptedPointsCount = recovered.points.count
-        let filtered = SpeedEngine.filterGPSPoints(recovered.points)
+        let segs = CardioEngine.filterSegments([recovered.points], activity: activityKind)
+        routeSegments = segs
+        let flat = segs.flatMap { $0 }
+        acceptedPointsCount = flat.count
         var dist = 0.0
-        if filtered.count >= 2 {
-            for idx in 1..<filtered.count {
-                dist += SpeedEngine.haversineMeters(filtered[idx - 1], filtered[idx])
+        for seg in segs where seg.count >= 2 {
+            for idx in 1..<seg.count {
+                dist += SpeedEngine.haversineMeters(seg[idx - 1], seg[idx])
             }
         }
         distanceKm = dist / 1000.0
@@ -730,15 +768,24 @@ public final class ActiveRunStore {
     public func resetFinishedRun() {
         isRunning = false
         isPausedByMotion = false
+        isManuallyPaused = false
         isTouchLocked = false
         isPresentingRunSheet = false
         sessionId = nil
         startedAtDate = nil
         distanceKm = 0.0
+        movingSeconds = 0.0
+        elapsedSeconds = 0.0
         currentPaceSecPerKm = nil
+        currentSpeedKmh = 0.0
+        maxSpeedKmh = 0.0
         currentCadenceSpm = nil
         elevationGainM = 0.0
+        elevationLossM = 0.0
         acceptedPointsCount = 0
+        lastHorizontalAccuracyM = nil
+        gpsSignalQuality = .searching
+        routeSegments = []
     }
 }
 
@@ -1055,13 +1102,19 @@ public final class AppContainer {
             self.motionPedometerService.recordHorizontalDistanceProgress(
                 totalDistanceMeters: telemetry.distanceMeters
             )
+            if telemetry.isPaused && !telemetry.isManuallyPaused && telemetry.currentSpeedMps > 0.9 {
+                self.locationRunService.setMotionAutoPaused(false)
+            }
         }
 
         motionPedometerService.onCadenceSample = { [weak self] spm in
             Task { @MainActor [weak self] in
                 guard let self, self.activeRunStore.isRunning else { return }
                 self.activeRunStore.currentCadenceSpm = spm
-                if spm > 0, spm < MotionPedometerService.lowCadenceThresholdSpm, !self.activeRunStore.isPausedByMotion {
+                if self.activeRunStore.activityKind == .running,
+                   spm > 0,
+                   spm < MotionPedometerService.lowCadenceThresholdSpm,
+                   !self.activeRunStore.isPausedByMotion {
                     let now = Date()
                     if let last = self.lastLowCadenceCueAt, now.timeIntervalSince(last) < 60.0 {
                         return
@@ -1116,6 +1169,7 @@ public final class AppContainer {
 
     public func handleDidEnterBackground() {
         locationRunService.flushPendingBatch()
+        dailyStore.flushPersistenceNow()
         biometricAuthService.lock()
     }
 

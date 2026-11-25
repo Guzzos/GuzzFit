@@ -193,6 +193,26 @@ public final class MotionPedometerService: @unchecked Sendable {
         return EnergyEngine.minettiNetRunningCost(massKg: massKg, segments: segments)
     }
 
+    public func computeCardioKcal(
+        activity: CardioActivityKind,
+        massKg: Double,
+        distanceKm: Double,
+        movingSeconds: Double,
+        elevationGainM: Double,
+        elevationLossM: Double
+    ) -> Double {
+        let segments = lock.withLock { _slopeSegments }
+        return CardioEngine.estimateCaloriesKcal(
+            activity: activity,
+            massKg: massKg,
+            distanceKm: distanceKm,
+            movingSeconds: movingSeconds,
+            elevationGainM: elevationGainM,
+            elevationLossM: elevationLossM,
+            slopeSegments: segments
+        )
+    }
+
     public func startSprintReactionMonitor(onMovementDetected: @escaping @Sendable (TimeInterval) -> Void) {
         guard motionManager.isDeviceMotionAvailable else { return }
         motionManager.deviceMotionUpdateInterval = 0.01 // 100 Hz
@@ -222,7 +242,7 @@ public final class MotionPedometerService: @unchecked Sendable {
             if shouldAutoPause {
                 onStationaryStateChanged?(true)
             }
-        } else if activity.running || activity.walking {
+        } else if activity.running || activity.walking || activity.cycling {
             let wasPaused: Bool = lock.withLock {
                 let paused = stationarySince != nil
                 stationarySince = nil

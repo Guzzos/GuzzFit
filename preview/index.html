@@ -163,7 +163,7 @@
 
           <div class="segmented">
             <button class="seg-btn active" data-train-seg="strength">Fuerza</button>
-            <button class="seg-btn" data-train-seg="run">Correr</button>
+            <button class="seg-btn" data-train-seg="run">Cardio</button>
           </div>
 
           <div id="train-strength">
@@ -184,28 +184,66 @@
 
           <div id="train-run" style="display:none">
             <div class="card">
-              <div class="card-head">
+              <div class="card-head" style="margin-bottom:8px">
                 <div>
-                  <div class="eyebrow">Carrera Exterior · GPS</div>
-                  <div class="card-title" style="margin-top:2px">Rodaje Aeróbico</div>
+                  <div class="eyebrow">Cardio Exterior · GPS Offline</div>
+                  <div class="card-title" style="margin-top:2px" id="cardioTitle">Correr · GPS</div>
                 </div>
-                <span class="btn-chip"><span class="dot green"></span> GPS</span>
+                <button class="btn-chip" id="btnCardioSource"><span class="dot green" id="cardioGpsDot"></span> <span id="cardioGpsBadge">GPS</span></button>
               </div>
-              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0;text-align:center">
-                <div style="background:var(--surface-2);border-radius:14px;padding:11px 6px">
+
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px">
+                <button class="mini-btn active" data-cardio-act="correr">Correr</button>
+                <button class="mini-btn" data-cardio-act="caminar">Caminar</button>
+                <button class="mini-btn" data-cardio-act="bici">Bici</button>
+              </div>
+
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px;text-align:center">
+                <div style="background:var(--surface-2);border-radius:14px;padding:10px 6px">
                   <div class="eyebrow">Tiempo</div>
-                  <div class="mono" style="font-size:19px;font-weight:800;margin-top:3px" id="runTimeVal">00:00</div>
+                  <div class="mono" style="font-size:18px;font-weight:800;margin-top:3px" id="runTimeVal">00:00</div>
                 </div>
-                <div style="background:var(--surface-2);border-radius:14px;padding:11px 6px">
+                <div style="background:var(--surface-2);border-radius:14px;padding:10px 6px">
                   <div class="eyebrow">Distancia</div>
-                  <div class="mono" style="font-size:19px;font-weight:800;margin-top:3px" id="runDistVal">0.00 km</div>
+                  <div class="mono" style="font-size:18px;font-weight:800;margin-top:3px" id="runDistVal">0.00 km</div>
                 </div>
-                <div style="background:var(--surface-2);border-radius:14px;padding:11px 6px">
-                  <div class="eyebrow">Ritmo</div>
-                  <div class="mono" style="font-size:19px;font-weight:800;margin-top:3px" id="runPaceVal">--:--</div>
+                <div style="background:var(--surface-2);border-radius:14px;padding:10px 6px">
+                  <div class="eyebrow" id="runPaceLabel">Ritmo</div>
+                  <div class="mono" style="font-size:18px;font-weight:800;margin-top:3px" id="runPaceVal">--:--</div>
                 </div>
               </div>
-              <button class="btn-primary" id="btnToggleRun">Iniciar carrera</button>
+
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;text-align:center">
+                <div style="background:var(--surface-2);border-radius:12px;padding:7px 6px">
+                  <div class="eyebrow">Desnivel +</div>
+                  <div class="mono" style="font-size:13.5px;font-weight:800;margin-top:2px" id="runElevVal">0 m</div>
+                </div>
+                <div style="background:var(--surface-2);border-radius:12px;padding:7px 6px">
+                  <div class="eyebrow">Energía</div>
+                  <div class="mono" style="font-size:13.5px;font-weight:800;margin-top:2px" id="runKcalVal">0 kcal</div>
+                </div>
+                <div style="background:var(--surface-2);border-radius:12px;padding:7px 6px">
+                  <div class="eyebrow" id="runCadLabel">Cadencia</div>
+                  <div class="mono" style="font-size:13.5px;font-weight:800;margin-top:2px" id="runCadVal">—</div>
+                </div>
+              </div>
+
+              <canvas id="cardioLiveCanvas" class="cardio-canvas" width="326" height="126"></canvas>
+
+              <div style="display:flex;gap:8px;margin-top:10px">
+                <button class="btn-primary" id="btnToggleRun">Iniciar</button>
+                <button class="btn-secondary" id="btnPauseRun" style="display:none;white-space:nowrap">Pausar</button>
+                <button class="btn-secondary" id="btnFinishRun" style="display:none;white-space:nowrap;color:var(--green)">Finalizar</button>
+              </div>
+              <button class="btn-secondary" id="btnCardioDemo" style="width:100%;height:34px;font-size:12px;margin-top:8px">Probar Ruta Demo (San Luis)</button>
+            </div>
+
+            <div class="card" id="cardioHistoryCard" style="display:none">
+              <div class="card-head" style="margin-bottom:8px">
+                <span class="card-title">Historial de Cardio</span>
+                <span class="muted" style="font-size:11.5px">Tocá para exportar</span>
+              </div>
+              <div id="cardioHistoryList"></div>
             </div>
           </div>
         </section>

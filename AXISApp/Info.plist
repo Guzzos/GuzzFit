@@ -42,15 +42,17 @@
 	<key>NSFaceIDUsageDescription</key>
 	<string>AXIS usa Face ID para proteger tus estudios médicos, biomarcadores, fotos de progreso y backups cifrados.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>AXIS necesita ubicación en segundo plano para registrar carreras al aire libre y desnivel incluso con la pantalla bloqueada.</string>
+	<string>Guzzfit necesita ubicación en segundo plano para registrar tus recorridos de Cardio (correr, caminar y bicicleta) y desnivel incluso con la pantalla bloqueada.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>AXIS usa tu ubicación para medir ritmo y ruta de running, y consulta el índice de calor local truncando coordenadas a 2 decimales.</string>
+	<string>Guzzfit usa tu ubicación offline para medir ritmo, velocidad y ruta en Cardio, y consulta el índice de calor local truncando coordenadas a 2 decimales.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>AXIS requiere el micrófono junto al reconocimiento de voz para dictar comidas y series en español rioplatense sin conexión.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>AXIS lee el podómetro, altímetro barométrico y actividad física para evitar doble conteo de pasos, medir cadencia y desnivel.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Guzzfit guarda en tu galería las imágenes exportadas de tus recorridos de Cardio con mapa o foto.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>AXIS importa fotos de progreso corporal o capturas de estudios para guardarlas localmente protegidas con Face ID.</string>
+	<string>Guzzfit importa fotos para superponer tu recorrido de Cardio o guardar fotos de progreso localmente con Face ID.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>AXIS transcribe tus comandos de voz en español rioplatense para registrar comidas y entrenamientos rápidamente.</string>
 	<key>UIBackgroundModes</key>

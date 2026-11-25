@@ -109,6 +109,7 @@
       ],
       completedWorkouts: 0,
       workoutHistory: [],
+      cardioHistory: [],
       runMinutes7d: 0,
       biomarkersDone: [false, false, false, false, false, false],
       selectedLabAxis: 0,
@@ -1072,24 +1073,462 @@
     mount(targetKg);
   });
 
-  // Run
-  document.getElementById("btnToggleRun").addEventListener("click", () => {
-    const btn = document.getElementById("btnToggleRun");
-    if (!runTimer.running) {
-      runTimer.running = true; btn.textContent = "Finalizar carrera";
-      runTimer.handle = setInterval(() => {
-        runTimer.sec += 1; runTimer.distKm += 0.0029;
-        document.getElementById("runTimeVal").textContent = `${String(Math.floor(runTimer.sec / 60)).padStart(2, "0")}:${String(runTimer.sec % 60).padStart(2, "0")}`;
-        document.getElementById("runDistVal").textContent = runTimer.distKm.toFixed(2) + " km";
-        document.getElementById("runPaceVal").textContent = "5:45 /km";
-      }, 1000);
-    } else {
-      clearInterval(runTimer.handle); runTimer.running = false; btn.textContent = "Iniciar carrera";
-      state.runMinutes7d = (state.runMinutes7d || 0) + Math.max(1, Math.round(runTimer.sec / 60));
-      saveState();
-      renderLab(); renderHome(); showToast("Carrera guardada");
+  // ================= CARDIO ENGINE (CORRER · CAMINAR · BICI + GPS OFFLINE + EXPORT MAPA/FOTO/GPX) =================
+  const CARDIO_MODES = {
+    correr: { label: "Correr", maxSpeed: 11.5, maxAcc: 22, usesKmh: false },
+    caminar: { label: "Caminar", maxSpeed: 3.8, maxAcc: 25, usesKmh: false },
+    bici: { label: "Bici", maxSpeed: 28.0, maxAcc: 28, usesKmh: true }
+  };
+
+  let cardioSession = {
+    active: false,
+    paused: false,
+    demo: false,
+    activity: "correr",
+    startedAtMs: 0,
+    movingSec: 0,
+    lastTickMs: 0,
+    distM: 0,
+    elevGainM: 0,
+    elevLossM: 0,
+    elevPivot: null,
+    maxSpeedMps: 0,
+    curSpeedMps: 0,
+    segments: [[]],
+    watchId: null,
+    timerId: null,
+    demoStep: 0
+  };
+
+  function haversineM(a, b) {
+    const R = 6371000, r = Math.PI / 180;
+    const dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+    const s1 = Math.sin(dLat / 2), s2 = Math.sin(dLon / 2);
+    const h = s1 * s1 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * s2 * s2;
+    return R * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(Math.max(0, 1 - h)));
+  }
+
+  function evaluateCardioPoint(pt, prev, activity) {
+    const cfg = CARDIO_MODES[activity] || CARDIO_MODES.correr;
+    if (!pt || pt.acc <= 0 || pt.acc > cfg.maxAcc) return null;
+    if (!prev) return { pt: { ...pt, speed: Math.max(0, pt.speed || 0) }, dM: 0, speed: Math.max(0, pt.speed || 0) };
+    const dt = (pt.ts - prev.ts) / 1000;
+    if (dt <= 0) return null;
+    const rawD = haversineM(prev, pt);
+    const impSpd = rawD / dt;
+    if (rawD < Math.max(2.5, pt.acc * 0.35) && (pt.speed || 0) < 0.6) return null;
+    if (impSpd > cfg.maxSpeed) return null;
+    const maxAccel = activity === "bici" ? 10.0 : 6.5;
+    if (Math.abs(impSpd - (prev.speed || 0)) / dt > maxAccel && dt < 5.0) return null;
+    const alpha = dt <= 4 ? Math.max(0.35, Math.min(0.85, 1 - pt.acc / 35)) : 1.0;
+    const sm = {
+      ts: pt.ts,
+      lat: prev.lat + alpha * (pt.lat - prev.lat),
+      lon: prev.lon + alpha * (pt.lon - prev.lon),
+      acc: pt.acc,
+      alt: pt.alt,
+      speed: (pt.speed > 0.2 && pt.speed <= cfg.maxSpeed) ? pt.speed : impSpd
+    };
+    return { pt: sm, dM: haversineM(prev, sm), speed: sm.speed };
+  }
+
+  function estimateCardioKcal(activity, distKm, movSec, gainM, lossM) {
+    const w = latestEventValue("weight") || 70;
+    if (activity === "bici") {
+      const t = Math.max(1, movSec), v = Math.max(1.5, (distKm * 1000) / t), mT = w + 10;
+      const g = distKm > 0.05 ? Math.max(0, gainM / (distKm * 1000)) : 0;
+      const mech = 0.5 * 1.225 * 0.35 * v * v * v + 0.005 * mT * 9.81 * v + mT * 9.81 * v * g;
+      return Math.max((t / 60) * w * 0.075, (mech / 0.24) * t / 4184);
     }
+    const g = distKm > 0.05 ? Math.max(-0.35, Math.min(0.35, (gainM - lossM * 0.3) / (distKm * 1000))) : 0;
+    const cr = activity === "caminar" ? Math.max(1.2, 2.5 + 19.6 * g + 51.9 * g * g) : Math.max(1.5, 3.6 + 19.5 * g + 46.3 * g * g);
+    return w * distKm * (cr * 1000 / 4184);
+  }
+
+  function computeCardioSplits(segments) {
+    const splits = [];
+    let kmIdx = 1, accD = 0, accT = 0, accE = 0;
+    for (const seg of segments) {
+      if (seg.length < 2) continue;
+      for (let i = 1; i < seg.length; i++) {
+        const a = seg[i - 1], b = seg[i];
+        accD += haversineM(a, b);
+        accT += Math.max(0, (b.ts - a.ts) / 1000);
+        accE += (b.alt - a.alt);
+        while (accD >= 1000) {
+          const r = 1000 / Math.max(1, accD);
+          const sT = accT * r, sE = accE * r;
+          splits.push({ id: kmIdx++, distM: 1000, sec: sT, pace: sT, kmh: sT > 0 ? 3600 / sT : 0, elev: sE });
+          accD -= 1000; accT -= sT; accE -= sE;
+        }
+      }
+    }
+    if (accD >= 100 && accT > 0) {
+      splits.push({ id: kmIdx, distM: accD, sec: accT, pace: accT / (accD / 1000), kmh: (accD / 1000) / (accT / 3600), elev: accE });
+    }
+    return splits;
+  }
+
+  function trimPrivacySegments(segments, trimM = 200) {
+    const flat = segments.flat();
+    if (trimM <= 0) return segments;
+    if (flat.length < 3) return [];
+    const dStart = [0], dEnd = new Array(flat.length).fill(0);
+    for (let i = 1; i < flat.length; i++) dStart[i] = dStart[i - 1] + haversineM(flat[i - 1], flat[i]);
+    for (let i = flat.length - 2; i >= 0; i--) dEnd[i] = dEnd[i + 1] + haversineM(flat[i], flat[i + 1]);
+    const allowed = new Set();
+    for (let i = 0; i < flat.length; i++) if (dStart[i] > trimM && dEnd[i] > trimM) allowed.add(flat[i].ts);
+    return segments.map((s) => s.filter((p) => allowed.has(p.ts))).filter((s) => s.length > 0);
+  }
+
+  function drawMercatorSegments(ctx, segments, box, lineColor, showDots) {
+    const all = segments.flat();
+    if (all.length < 2) {
+      ctx.fillStyle = "rgba(152,152,166,0.7)";
+      ctx.font = "600 11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Esperando puntos GPS…", box.x + box.w / 2, box.y + box.h / 2);
+      return;
+    }
+    const lats = all.map((p) => p.lat), lons = all.map((p) => p.lon);
+    const minLat = Math.min(...lats), maxLat = Math.max(...lats);
+    const cosLat = Math.max(0.2, Math.cos(((minLat + maxLat) * 0.5) * Math.PI / 180));
+    const xs = all.map((p) => p.lon * cosLat), ys = lats;
+    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+    const spanX = Math.max(1e-6, maxX - minX), spanY = Math.max(1e-6, maxY - minY);
+    const pad = 16, dw = box.w - pad * 2, dh = box.h - pad * 2;
+    const scale = Math.min(dw / spanX, dh / spanY);
+    const ox = box.x + (box.w - spanX * scale) / 2, oy = box.y + (box.h - spanY * scale) / 2;
+    const proj = (p) => [ox + (p.lon * cosLat - minX) * scale, box.y + box.h - (oy - box.y) - (p.lat - minY) * scale];
+
+    ctx.strokeStyle = lineColor;
+    ctx.lineWidth = box.w > 400 ? 7 : 3;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    for (const seg of segments) {
+      if (seg.length < 2) continue;
+      ctx.beginPath();
+      seg.forEach((p, i) => { const [x, y] = proj(p); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+      ctx.stroke();
+    }
+    if (showDots) {
+      const [sx, sy] = proj(all[0]), [ex, ey] = proj(all[all.length - 1]);
+      ctx.fillStyle = "#30d158"; ctx.beginPath(); ctx.arc(sx, sy, box.w > 400 ? 9 : 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#3b82f6"; ctx.beginPath(); ctx.arc(ex, ey, box.w > 400 ? 9 : 4.5, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function fmtDuration(sec) {
+    const s = Math.max(0, Math.round(sec));
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+    return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}` : `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+  }
+  function fmtPace(secKm) {
+    if (!secKm || !Number.isFinite(secKm) || secKm <= 0 || secKm > 3600) return "--:--";
+    const t = Math.round(secKm);
+    return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+  }
+
+  function renderCardioCockpit() {
+    const cfg = CARDIO_MODES[cardioSession.activity] || CARDIO_MODES.correr;
+    document.getElementById("cardioTitle").textContent = `${cfg.label} · ${cardioSession.demo ? "Ruta Demo" : "GPS"}`;
+    document.querySelectorAll("[data-cardio-act]").forEach((b) => b.classList.toggle("active", b.dataset.cardioAct === cardioSession.activity));
+
+    const dKm = cardioSession.distM / 1000;
+    const kcal = estimateCardioKcal(cardioSession.activity, dKm, cardioSession.movingSec, cardioSession.elevGainM, cardioSession.elevLossM);
+    document.getElementById("runTimeVal").textContent = fmtDuration(cardioSession.movingSec);
+    document.getElementById("runDistVal").textContent = `${dKm.toFixed(2)} km`;
+    document.getElementById("runPaceLabel").textContent = cfg.usesKmh ? "Velocidad" : "Ritmo";
+    document.getElementById("runPaceVal").textContent = cfg.usesKmh
+      ? `${(cardioSession.curSpeedMps * 3.6).toFixed(1)} km/h`
+      : (cardioSession.curSpeedMps > 0.3 ? fmtPace(1000 / cardioSession.curSpeedMps) : "--:--");
+    document.getElementById("runElevVal").textContent = `${Math.round(cardioSession.elevGainM)} m`;
+    document.getElementById("runKcalVal").textContent = `${Math.round(kcal)} kcal`;
+    document.getElementById("runCadLabel").textContent = cfg.usesKmh ? "Vel. Máx" : "Cadencia";
+    document.getElementById("runCadVal").textContent = cfg.usesKmh
+      ? `${(cardioSession.maxSpeedMps * 3.6).toFixed(1)} km/h`
+      : (cardioSession.active ? (cardioSession.activity === "correr" ? "172 spm" : "114 spm") : "—");
+
+    const cvs = document.getElementById("cardioLiveCanvas");
+    if (cvs && cvs.getContext) {
+      const ctx = cvs.getContext("2d");
+      ctx.clearRect(0, 0, cvs.width, cvs.height);
+      drawMercatorSegments(ctx, cardioSession.segments, { x: 0, y: 0, w: cvs.width, h: cvs.height }, "#3b82f6", true);
+    }
+
+    const bStart = document.getElementById("btnToggleRun");
+    const bPause = document.getElementById("btnPauseRun");
+    const bFin = document.getElementById("btnFinishRun");
+    bStart.style.display = cardioSession.active ? "none" : "inline-flex";
+    bPause.style.display = cardioSession.active ? "inline-flex" : "none";
+    bFin.style.display = cardioSession.active ? "inline-flex" : "none";
+    bPause.textContent = cardioSession.paused ? "Reanudar" : "Pausar";
+
+    const histCard = document.getElementById("cardioHistoryCard");
+    const histList = document.getElementById("cardioHistoryList");
+    const hist = state.cardioHistory || [];
+    histCard.style.display = hist.length ? "block" : "none";
+    histList.innerHTML = hist.slice(0, 8).map((rec, idx) => `
+      <button class="cardio-hist-row" data-cardio-hist="${idx}">
+        <div>
+          <div style="font-size:13.5px;font-weight:700">${(CARDIO_MODES[rec.activity] || CARDIO_MODES.correr).label} · ${rec.distanceKm.toFixed(2)} km</div>
+          <div class="ex-sub mono">${rec.date} · ${fmtDuration(rec.movingSec)} · +${Math.round(rec.elevGainM)}m · ${Math.round(rec.kcal)} kcal</div>
+        </div>
+        <span class="cov-pill" style="color:var(--accent)">Mapa / Foto ▸</span>
+      </button>`).join("");
+    histList.querySelectorAll("[data-cardio-hist]").forEach((b) => b.addEventListener("click", () => {
+      openCardioExportSheet(state.cardioHistory[Number(b.dataset.cardioHist)]);
+    }));
+  }
+
+  function pushCardioSample(pt) {
+    if (!cardioSession.active || cardioSession.paused) return;
+    const segs = cardioSession.segments;
+    if (!segs.length) segs.push([]);
+    const lastSeg = segs[segs.length - 1];
+    const evalRes = evaluateCardioPoint(pt, lastSeg[lastSeg.length - 1] || null, cardioSession.activity);
+    if (!evalRes) return;
+    lastSeg.push(evalRes.pt);
+    cardioSession.distM += evalRes.dM;
+    cardioSession.curSpeedMps = evalRes.speed;
+    if (evalRes.speed > cardioSession.maxSpeedMps) cardioSession.maxSpeedMps = evalRes.speed;
+    if (cardioSession.elevPivot === null) cardioSession.elevPivot = pt.alt;
+    else {
+      const dAlt = pt.alt - cardioSession.elevPivot;
+      if (dAlt >= 2.5) { cardioSession.elevGainM += dAlt; cardioSession.elevPivot = pt.alt; }
+      else if (dAlt <= -2.5) { cardioSession.elevLossM += Math.abs(dAlt); cardioSession.elevPivot = pt.alt; }
+    }
+    renderCardioCockpit();
+  }
+
+  function startCardio(isDemo) {
+    if (cardioSession.timerId) clearInterval(cardioSession.timerId);
+    if (cardioSession.watchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(cardioSession.watchId);
+    cardioSession = {
+      ...cardioSession,
+      active: true, paused: false, demo: isDemo,
+      startedAtMs: Date.now(), movingSec: 0, lastTickMs: Date.now(),
+      distM: 0, elevGainM: 0, elevLossM: 0, elevPivot: null,
+      maxSpeedMps: 0, curSpeedMps: 0, segments: [[]], watchId: null, demoStep: 0
+    };
+    if (!isDemo && navigator.geolocation) {
+      document.getElementById("cardioGpsBadge").textContent = "Buscando…";
+      cardioSession.watchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          document.getElementById("cardioGpsBadge").textContent = `GPS ±${Math.round(pos.coords.accuracy)}m`;
+          pushCardioSample({ ts: pos.timestamp || Date.now(), lat: pos.coords.latitude, lon: pos.coords.longitude, acc: pos.coords.accuracy || 12, alt: pos.coords.altitude || 700, speed: pos.coords.speed || 0 });
+        },
+        () => { document.getElementById("cardioGpsBadge").textContent = "Sin señal"; },
+        { enableHighAccuracy: true, maximumAge: 3000, timeout: 10000 }
+      );
+    } else if (isDemo) {
+      document.getElementById("cardioGpsBadge").textContent = "Demo ±6m";
+      // Seed initial point immediately
+      pushCardioSample({ ts: Date.now() - 2000, lat: -33.3012, lon: -66.3368, acc: 6, alt: 709, speed: 3.2 });
+    }
+    cardioSession.timerId = setInterval(() => {
+      if (!cardioSession.active) return;
+      const now = Date.now();
+      if (!cardioSession.paused) {
+        cardioSession.movingSec += (now - cardioSession.lastTickMs) / 1000;
+        if (cardioSession.demo) {
+          cardioSession.demoStep += 1;
+          const k = cardioSession.demoStep;
+          const spd = cardioSession.activity === "bici" ? 6.8 : (cardioSession.activity === "caminar" ? 1.55 : 3.25);
+          const radiusM = 180.0;
+          const ang = (k * spd) / radiusM;
+          const lat = -33.3012 + Math.sin(ang) * (radiusM / 111195.0);
+          const lon = -66.3368 + (1 - Math.cos(ang)) * (radiusM / 92900.0);
+          const alt = 709 + Math.sin(k * 0.25) * 4.5 + k * 0.2;
+          pushCardioSample({ ts: now, lat, lon, acc: 6, alt, speed: spd });
+        }
+      }
+      cardioSession.lastTickMs = now;
+      renderCardioCockpit();
+    }, 1000);
+    renderCardioCockpit();
+  }
+
+  function finishCardio() {
+    if (cardioSession.timerId) clearInterval(cardioSession.timerId);
+    if (cardioSession.watchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(cardioSession.watchId);
+    const cleanSegs = cardioSession.segments.filter((s) => s.length > 0);
+    const dKm = cardioSession.distM / 1000;
+    const kcal = estimateCardioKcal(cardioSession.activity, dKm, cardioSession.movingSec, cardioSession.elevGainM, cardioSession.elevLossM);
+    const splits = computeCardioSplits(cleanSegs);
+    const record = {
+      id: `c-${Date.now()}`,
+      date: new Date().toISOString().slice(0, 10),
+      activity: cardioSession.activity,
+      distanceKm: dKm,
+      movingSec: cardioSession.movingSec,
+      avgSpeedKmh: cardioSession.movingSec > 0 ? dKm / (cardioSession.movingSec / 3600) : 0,
+      avgPaceSec: dKm > 0.05 ? cardioSession.movingSec / dKm : null,
+      elevGainM: cardioSession.elevGainM,
+      kcal,
+      splits,
+      segments: cleanSegs
+    };
+    cardioSession.active = false;
+    state.cardioHistory = [record, ...(state.cardioHistory || [])].slice(0, 30);
+    state.runMinutes7d = (state.runMinutes7d || 0) + Math.max(1, Math.round(record.movingSec / 60));
+    saveState();
+    renderCardioCockpit();
+    renderLab();
+    renderHome();
+    openCardioExportSheet(record);
+  }
+
+  function openCardioExportSheet(rec) {
+    let styleMode = "map"; // "map" | "photo" | "oled"
+    let trim200 = true;
+    let photoImg = null;
+    const cfg = CARDIO_MODES[rec.activity] || CARDIO_MODES.correr;
+
+    openSheet(`
+      <div class="card-title" style="margin-bottom:4px">Estudio de Exportación · ${cfg.label}</div>
+      <div class="muted" style="font-size:12px;margin-bottom:10px">Personalizá tu tarjeta con mapa o foto y exportá imagen PNG o ruta GPX.</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px">
+        <button class="mini-btn active" data-pstyle="map">Mapa</button>
+        <button class="mini-btn" data-pstyle="photo">Foto + Ruta</button>
+        <button class="mini-btn" data-pstyle="oled">OLED</button>
+      </div>
+      <div id="photoUploadWrap" style="display:none;margin-bottom:8px">
+        <label class="btn-secondary" for="cardioPhotoInput" style="width:100%;height:38px;font-size:12.5px;cursor:pointer">Elegir foto del recorrido<input id="cardioPhotoInput" type="file" accept="image/*" style="display:none" /></label>
+      </div>
+      <canvas id="cardioPosterCanvas" class="cardio-poster-preview" width="540" height="675"></canvas>
+      <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;margin-bottom:10px;cursor:pointer">
+        <input type="checkbox" id="chkPrivacyTrim" checked />
+        Recorte de privacidad (±200 m origen/fin)
+      </label>
+      ${rec.splits && rec.splits.length ? `
+        <div class="ex-row" style="margin-bottom:10px">
+          <div class="eyebrow" style="margin-bottom:6px">Parciales por km</div>
+          ${rec.splits.map((sp) => `<div class="submacro-row"><span>Km ${sp.id}</span><strong class="mono">${cfg.usesKmh ? sp.kmh.toFixed(1) + " km/h" : fmtPace(sp.pace) + " /km"} · ${sp.elev >= 0 ? "+" : ""}${Math.round(sp.elev)}m</strong></div>`).join("")}
+        </div>` : ""}
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <button class="btn-primary" id="btnExportCardioPNG" style="height:42px;font-size:13px">Exportar PNG</button>
+        <button class="btn-secondary" id="btnExportCardioGPX" style="height:42px;font-size:13px">Exportar GPX</button>
+      </div>
+    `, (root) => {
+      const cvs = root.querySelector("#cardioPosterCanvas");
+      function drawPoster() {
+        const ctx = cvs.getContext("2d");
+        const W = cvs.width, H = cvs.height;
+        ctx.clearRect(0, 0, W, H);
+
+        if (styleMode === "photo" && photoImg) {
+          const sc = Math.max(W / photoImg.width, H / photoImg.height);
+          const dw = photoImg.width * sc, dh = photoImg.height * sc;
+          ctx.drawImage(photoImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
+        } else if (styleMode === "map") {
+          ctx.fillStyle = "#0b1220";
+          ctx.fillRect(0, 0, W, H);
+          ctx.strokeStyle = "rgba(59, 130, 246, 0.14)";
+          ctx.lineWidth = 1;
+          for (let x = 0; x < W; x += 36) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+          for (let y = 0; y < H; y += 36) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+        } else {
+          ctx.fillStyle = "#050507";
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        const segs = trim200 ? trimPrivacySegments(rec.segments, 200) : rec.segments;
+        drawMercatorSegments(ctx, segs.length ? segs : rec.segments, { x: 36, y: 48, w: W - 72, h: H - 220 }, styleMode === "photo" ? "#30d158" : "#3b82f6", true);
+
+        const grad = ctx.createLinearGradient(0, H * 0.55, 0, H);
+        grad.addColorStop(0, "rgba(0,0,0,0)");
+        grad.addColorStop(1, "rgba(0,0,0,0.88)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, H * 0.55, W, H * 0.45);
+
+        ctx.fillStyle = "#30d158";
+        ctx.font = "800 18px sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(`GUZZFIT · ${cfg.label.toUpperCase()}`, 28, H - 108);
+
+        ctx.fillStyle = "rgba(255,255,255,0.75)";
+        ctx.font = "600 16px sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillText(rec.date, W - 28, H - 108);
+
+        const stats = [
+          ["DISTANCIA", `${rec.distanceKm.toFixed(2)} km`],
+          ["TIEMPO", fmtDuration(rec.movingSec)],
+          [cfg.usesKmh ? "VELOCIDAD" : "RITMO", cfg.usesKmh ? `${rec.avgSpeedKmh.toFixed(1)} km/h` : `${fmtPace(rec.avgPaceSec)} /km`],
+          ["DESNIVEL", `+${Math.round(rec.elevGainM)} m`]
+        ];
+        stats.forEach(([lbl, val], i) => {
+          const sx = 28 + i * 124;
+          ctx.textAlign = "left";
+          ctx.fillStyle = "rgba(255,255,255,0.68)";
+          ctx.font = "700 13px sans-serif";
+          ctx.fillText(lbl, sx, H - 68);
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "900 22px sans-serif";
+          ctx.fillText(val, sx, H - 38);
+        });
+      }
+
+      drawPoster();
+      root.querySelectorAll("[data-pstyle]").forEach((b) => b.addEventListener("click", () => {
+        styleMode = b.dataset.pstyle;
+        root.querySelectorAll("[data-pstyle]").forEach((x) => x.classList.toggle("active", x.dataset.pstyle === styleMode));
+        root.querySelector("#photoUploadWrap").style.display = styleMode === "photo" ? "block" : "none";
+        drawPoster();
+      }));
+      root.querySelector("#chkPrivacyTrim").addEventListener("change", (e) => { trim200 = e.target.checked; drawPoster(); });
+      root.querySelector("#cardioPhotoInput").addEventListener("change", (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const rdr = new FileReader();
+        rdr.onload = () => {
+          const img = new Image();
+          img.onload = () => { photoImg = img; drawPoster(); };
+          img.src = String(rdr.result || "");
+        };
+        rdr.readAsDataURL(f);
+      });
+      root.querySelector("#btnExportCardioPNG").addEventListener("click", () => {
+        const a = document.createElement("a");
+        a.href = cvs.toDataURL("image/png");
+        a.download = `guzzfit_${rec.activity}_${rec.date}.png`;
+        a.click();
+        showToast("Imagen PNG exportada");
+      });
+      root.querySelector("#btnExportCardioGPX").addEventListener("click", () => {
+        const segs = trim200 ? trimPrivacySegments(rec.segments, 200) : rec.segments;
+        const xml = [
+          `<?xml version="1.0" encoding="UTF-8"?>`,
+          `<gpx version="1.1" creator="Guzzfit" xmlns="http://www.topografix.com/GPX/1/1">`,
+          `  <trk><name>Guzzfit ${cfg.label} ${rec.date}</name>`,
+          ...segs.map((s) => `    <trkseg>\n` + s.map((p) => `      <trkpt lat="${p.lat.toFixed(6)}" lon="${p.lon.toFixed(6)}"><ele>${p.alt.toFixed(1)}</ele><time>${new Date(p.ts).toISOString()}</time></trkpt>`).join("\n") + `\n    </trkseg>`),
+          `  </trk></gpx>`
+        ].join("\n");
+        const blob = new Blob([xml], { type: "application/gpx+xml" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = `guzzfit_${rec.activity}_${rec.date}.gpx`; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast("Ruta GPX exportada");
+      });
+    });
+  }
+
+  document.querySelectorAll("[data-cardio-act]").forEach((b) => b.addEventListener("click", () => {
+    if (cardioSession.active) return;
+    cardioSession.activity = b.dataset.cardioAct;
+    renderCardioCockpit();
+  }));
+  document.getElementById("btnToggleRun").addEventListener("click", () => startCardio(false));
+  document.getElementById("btnCardioDemo").addEventListener("click", () => startCardio(true));
+  document.getElementById("btnPauseRun").addEventListener("click", () => {
+    cardioSession.paused = !cardioSession.paused;
+    if (!cardioSession.paused) cardioSession.segments.push([]);
+    renderCardioCockpit();
   });
+  document.getElementById("btnFinishRun").addEventListener("click", finishCardio);
+  renderCardioCockpit();
 
   // ================= LAB RENDER & CASCADING EVENTS =================
   function renderLab() {

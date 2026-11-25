@@ -16,7 +16,7 @@
         {
           "version": "1.0.0",
           "buildVersion": "1",
-          "date": "2026-11-22T00:00:00Z",
+          "date": "2026-11-25T20:31:02Z",
           "localizedDescription": "Initial release",
           "downloadURL": "https://github.com/axis-fitness/axis-fitness/releases/download/v1.0.0/AXIS-1.0.0.ipa",
           "size": 0,
@@ -27,13 +27,13 @@
       "appPermissions": {
         "entitlements": [],
         "privacy": {
-          "NSLocationWhenInUseUsageDescription": "AXIS usa tu ubicación para medir ritmo y ruta de running, y consulta el índice de calor local truncando coordenadas a 2 decimales.",
-          "NSLocationAlwaysAndWhenInUseUsageDescription": "AXIS necesita ubicación en segundo plano para registrar carreras al aire libre y desnivel incluso con la pantalla bloqueada.",
+          "NSLocationWhenInUseUsageDescription": "Guzzfit usa tu ubicación offline para medir ritmo, velocidad y ruta en Cardio, y consulta el índice de calor local truncando coordenadas a 2 decimales.",
+          "NSLocationAlwaysAndWhenInUseUsageDescription": "Guzzfit necesita ubicación en segundo plano para registrar tus recorridos de Cardio (correr, caminar y bicicleta) y desnivel incluso con la pantalla bloqueada.",
           "NSMotionUsageDescription": "AXIS lee el podómetro, altímetro barométrico y actividad física para evitar doble conteo de pasos, medir cadencia y desnivel.",
           "NSCameraUsageDescription": "AXIS usa la cámara para análisis de saltos y sprints a 240 fps, escaneo de códigos de barras EAN-13 y OCR offline de etiquetas o estudios.",
           "NSMicrophoneUsageDescription": "AXIS requiere el micrófono junto al reconocimiento de voz para dictar comidas y series en español rioplatense sin conexión.",
           "NSSpeechRecognitionUsageDescription": "AXIS transcribe tus comandos de voz en español rioplatense para registrar comidas y entrenamientos rápidamente.",
-          "NSPhotoLibraryUsageDescription": "AXIS importa fotos de progreso corporal o capturas de estudios para guardarlas localmente protegidas con Face ID.",
+          "NSPhotoLibraryUsageDescription": "Guzzfit importa fotos para superponer tu recorrido de Cardio o guardar fotos de progreso localmente con Face ID.",
           "NSFaceIDUsageDescription": "AXIS usa Face ID para proteger tus estudios médicos, biomarcadores, fotos de progreso y backups cifrados."
         }
       }

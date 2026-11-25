@@ -24,6 +24,7 @@ public struct DailyPersistentState: Codable, Sendable, Equatable {
     public var customRoutineIds: [ExerciseID]?
     public var selectedWeekRamp: Int?
     public var recentRunMinutesByLogicalDate: [String: Double]?
+    public var cardioHistory: [CardioSessionRecord]?
 
     public init(
         snapshot: DailySnapshot,
@@ -43,7 +44,8 @@ public struct DailyPersistentState: Codable, Sendable, Equatable {
         userDisplayName: String? = nil,
         customRoutineIds: [ExerciseID]? = nil,
         selectedWeekRamp: Int? = nil,
-        recentRunMinutesByLogicalDate: [String: Double]? = nil
+        recentRunMinutesByLogicalDate: [String: Double]? = nil,
+        cardioHistory: [CardioSessionRecord]? = nil
     ) {
         self.snapshot = snapshot
         self.lastSpineCheckInLogicalDate = lastSpineCheckInLogicalDate
@@ -63,6 +65,7 @@ public struct DailyPersistentState: Codable, Sendable, Equatable {
         self.customRoutineIds = customRoutineIds
         self.selectedWeekRamp = selectedWeekRamp
         self.recentRunMinutesByLogicalDate = recentRunMinutesByLogicalDate
+        self.cardioHistory = cardioHistory
     }
 }
 

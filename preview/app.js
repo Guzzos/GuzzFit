@@ -1413,6 +1413,7 @@
     `, (root) => {
       const cvs = root.querySelector("#cardioPosterCanvas");
       function drawPoster() {
+        if (!cvs || !cvs.getContext) return;
         const ctx = cvs.getContext("2d");
         const W = cvs.width, H = cvs.height;
         ctx.clearRect(0, 0, W, H);
@@ -1474,11 +1475,14 @@
       root.querySelectorAll("[data-pstyle]").forEach((b) => b.addEventListener("click", () => {
         styleMode = b.dataset.pstyle;
         root.querySelectorAll("[data-pstyle]").forEach((x) => x.classList.toggle("active", x.dataset.pstyle === styleMode));
-        root.querySelector("#photoUploadWrap").style.display = styleMode === "photo" ? "block" : "none";
+        const wrap = root.querySelector("#photoUploadWrap");
+        if (wrap) wrap.style.display = styleMode === "photo" ? "block" : "none";
         drawPoster();
       }));
-      root.querySelector("#chkPrivacyTrim").addEventListener("change", (e) => { trim200 = e.target.checked; drawPoster(); });
-      root.querySelector("#cardioPhotoInput").addEventListener("change", (e) => {
+      const chkTrim = root.querySelector("#chkPrivacyTrim");
+      if (chkTrim) chkTrim.addEventListener("change", (e) => { trim200 = e.target.checked; drawPoster(); });
+      const photoInp = root.querySelector("#cardioPhotoInput");
+      if (photoInp) photoInp.addEventListener("change", (e) => {
         const f = e.target.files && e.target.files[0];
         if (!f) return;
         const rdr = new FileReader();
@@ -1489,14 +1493,17 @@
         };
         rdr.readAsDataURL(f);
       });
-      root.querySelector("#btnExportCardioPNG").addEventListener("click", () => {
+      const btnPng = root.querySelector("#btnExportCardioPNG");
+      if (btnPng) btnPng.addEventListener("click", () => {
+        if (!cvs) return;
         const a = document.createElement("a");
         a.href = cvs.toDataURL("image/png");
         a.download = `guzzfit_${rec.activity}_${rec.date}.png`;
         a.click();
         showToast("Imagen PNG exportada");
       });
-      root.querySelector("#btnExportCardioGPX").addEventListener("click", () => {
+      const btnGpx = root.querySelector("#btnExportCardioGPX");
+      if (btnGpx) btnGpx.addEventListener("click", () => {
         const segs = trim200 ? trimPrivacySegments(rec.segments, 200) : rec.segments;
         const xml = [
           `<?xml version="1.0" encoding="UTF-8"?>`,

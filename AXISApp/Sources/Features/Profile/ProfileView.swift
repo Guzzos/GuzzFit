@@ -15,6 +15,7 @@ public struct ProfileView: View {
 
     @State private var showCoachSheet: Bool = false
     @State private var selectedAxisIndex: Int = 0
+    @State private var selectedHistoryMetric: Int = 0
 
     public init(pushBackupsRoute: Binding<Bool> = .constant(false)) {
         self._pushBackupsRoute = pushBackupsRoute
@@ -46,6 +47,7 @@ public struct ProfileView: View {
                 VStack(alignment: .leading, spacing: layout.cardSpacing) {
                     athleteHeaderCard
                     fourPillarRadarCard
+                    progressHistoryCard
                     navigationSectionsCard
                 }
                 .padding(.horizontal, layout.horizontalPadding)
@@ -223,6 +225,60 @@ public struct ProfileView: View {
                 Text("\(activeAxis.label): \(activeAxis.detail)")
                     .font(AxisTypography.caption)
                     .foregroundStyle(palette.textSecondary)
+            }
+        }
+    }
+
+    private var progressHistoryCard: some View {
+        let metrics: [(title: String, value: String, series: [Double])] = [
+            ("Fuerza", "1.15× BW", [0.58, 0.62, 0.65, 0.68, 0.72, 0.75]),
+            ("Salto", "38.4 cm", [0.46, 0.49, 0.52, 0.53, 0.56, 0.58]),
+            ("Peso", String(format: "%.1f kg", dailyStore.snapshot.massKg), [0.68, 0.69, 0.69, 0.70, 0.70, 0.70]),
+            ("Columna", dailyStore.prescription.spineTrafficLight == .green ? "Óptima" : "Cuidado", [0.65, 0.72, 0.78, 0.84, 0.88, 0.92]),
+        ]
+        let cur = metrics[min(max(0, selectedHistoryMetric), metrics.count - 1)]
+
+        return AxisCard {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text("Historial de Progreso")
+                        .font(AxisTypography.cardTitle)
+                        .foregroundStyle(palette.textPrimary)
+                    Spacer()
+                    Text(cur.value)
+                        .font(.subheadline.weight(.bold).monospacedDigit())
+                        .foregroundStyle(palette.accent)
+                }
+
+                HStack(spacing: 6) {
+                    ForEach(Array(metrics.enumerated()), id: \.offset) { idx, item in
+                        Button {
+                            selectedHistoryMetric = idx
+                        } label: {
+                            Text(item.title)
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(idx == selectedHistoryMetric ? Color.white : palette.textSecondary)
+                                .frame(maxWidth: .infinity, minHeight: 32)
+                                .background(idx == selectedHistoryMetric ? palette.accent : palette.surfaceElevated)
+                                .clipShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+
+                Canvas { context, size in
+                    let pts = cur.series
+                    guard pts.count >= 2 else { return }
+                    var line = Path()
+                    for (idx, val) in pts.enumerated() {
+                        let x = size.width * CGFloat(idx) / CGFloat(pts.count - 1)
+                        let y = size.height * (1.0 - CGFloat(val)) * 0.8 + size.height * 0.1
+                        if idx == 0 { line.move(to: CGPoint(x: x, y: y)) }
+                        else { line.addLine(to: CGPoint(x: x, y: y)) }
+                    }
+                    context.stroke(line, with: .color(palette.accent), lineWidth: 2.5)
+                }
+                .frame(height: 82)
             }
         }
     }

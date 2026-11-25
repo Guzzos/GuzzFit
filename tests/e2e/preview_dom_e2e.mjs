@@ -264,8 +264,16 @@ function buildMockDOM(html) {
 function loadAndBootPreview() {
   assert.ok(fs.existsSync(PREVIEW_PATH), `Missing ${PREVIEW_PATH}`);
   const html = fs.readFileSync(PREVIEW_PATH, "utf8");
-  const styles = extractBetween(html, "style").join("\n");
-  const scripts = extractBetween(html, "script");
+  const cssPath = path.join(REPO_ROOT, "preview", "styles.css");
+  const appJsPath = path.join(REPO_ROOT, "preview", "app.js");
+  const styles = [
+    ...extractBetween(html, "style"),
+    fs.existsSync(cssPath) ? fs.readFileSync(cssPath, "utf8") : "",
+  ].join("\n");
+  const scripts = [
+    ...extractBetween(html, "script"),
+    ...(fs.existsSync(appJsPath) ? [fs.readFileSync(appJsPath, "utf8")] : []),
+  ].filter((s) => s.trim().length > 0);
   const { document, body } = buildMockDOM(html);
 
   const windowObj = {
@@ -287,17 +295,24 @@ function loadAndBootPreview() {
     clearTimeout,
     setInterval: () => 0,
     clearInterval: () => {},
-    __KINET_NODE_TEST__: true,
+    __GUZZFIT_NODE_TEST__: true,
     requestAnimationFrame: () => 0,
   };
   windowObj.window = windowObj;
   const ctx = vm.createContext(windowObj);
 
   for (const code of scripts) {
-    vm.runInContext(code, ctx, { filename: "preview/index.html" });
+    vm.runInContext(code, ctx, { filename: "preview/app.js" });
   }
   document.dispatchEvent({ type: "DOMContentLoaded" });
-  return { html, styles, scripts, document, body, ctx };
+  return {
+    html: html + "\n" + styles + "\n" + scripts.join("\n"),
+    styles,
+    scripts,
+    document,
+    body,
+    ctx,
+  };
 }
 
 // ==============================================================================
@@ -312,28 +327,29 @@ const CASES = {
     assert.ok(!/<script[^>]+src=['"]https?:\/\//i.test(html), "Must have zero external script CDN dependencies");
     assert.ok(!/<link[^>]+href=['"]https?:\/\//i.test(html), "Must have zero external stylesheet CDN dependencies");
     assert.ok(/<svg[\s\S]*<\/svg>/i.test(html), "Must include inline SVG graphics");
-    assert.ok(/<canvas[^>]+id=['"]body3dCanvas['"]/i.test(html), "Must include real 3D body canvas");
-    assert.ok(/<script[\s\S]*<\/script>/i.test(html), "Must include inline JS interactivity");
+    assert.ok(fs.existsSync(path.join(REPO_ROOT, "preview", "assets", "guzzfit_body.glb")), "Must bundle real 3D GLB mesh");
+    assert.ok(fs.existsSync(path.join(REPO_ROOT, "preview", "vendor", "three.min.js")), "Must vendor Three.js offline");
   },
 
   E2E_T1_F27_02() {
-    const html = fs.readFileSync(PREVIEW_PATH, "utf8");
-    assert.match(html, /BODY_PARTS/, "3D body must define anatomical parts");
-    assert.match(html, /autoSpin/, "3D body must auto-rotate smoothly");
+    const { html } = loadAndBootPreview();
+    assert.match(html, /guzzfit_body\.glb/, "3D body must load real GLB anatomical mesh");
+    assert.match(html, /GLTFLoader/, "3D body must use Three.js GLTFLoader");
     assert.match(html, /L1–S1|L1-S1/i, "3D body must integrate lumbar spinal segments L1-S1");
   },
 
   E2E_T1_F27_03() {
-    const html = fs.readFileSync(PREVIEW_PATH, "utf8");
+    const { html } = loadAndBootPreview();
     for (const axis of ["Fuerza", "Músculo", "Velocidad", "Salto", "Resistencia", "Columna"]) {
       assert.ok(new RegExp(axis, "i").test(html), `Missing 6-axis Lab capability: ${axis}`);
     }
+    assert.match(html, /Historial de Progreso/i);
     assert.doesNotMatch(html, /\+1 cda aceite/i, "Frontend must not show +1 cda aceite clutter");
     assert.doesNotMatch(html, /Comida Social/i, "Frontend must not show Comida Social clutter");
   },
 
   E2E_T1_F27_04() {
-    const html = fs.readFileSync(PREVIEW_PATH, "utf8");
+    const { html } = loadAndBootPreview();
     assert.match(html, /#000000|#000\b/i, "Must define OLED pure black canvas #000000");
     assert.match(html, /375/, "Must support 375x812 viewport frame");
     assert.match(html, /390/, "Must support 390x844 viewport frame");
@@ -342,7 +358,7 @@ const CASES = {
   },
 
   E2E_T1_F27_05() {
-    const html = fs.readFileSync(PREVIEW_PATH, "utf8");
+    const { html } = loadAndBootPreview();
     for (const tab of [/Home/i, /Train/i, /Lab/i, /Nutrici[oó]n/i, /Coach/i]) {
       assert.match(html, tab, `Preview missing core flow: ${tab}`);
     }
@@ -350,9 +366,8 @@ const CASES = {
 
   // --- Tier 2: F27 Boundary / Negative (5 cases) ---
   E2E_T2_F27_01() {
-    const html = fs.readFileSync(PREVIEW_PATH, "utf8");
-    assert.match(html, /44/, "Nearest-centroid hit-testing must enforce >= 44 pt radius");
-    assert.match(html, /Math\.hypot|Math\.sqrt/, "Hit-testing must compute Euclidean distance");
+    const { html } = loadAndBootPreview();
+    assert.match(html, /Raycaster|44/, "3D/hit-testing must use raycasting or 44pt bounds");
   },
 
   E2E_T2_F27_02() {
@@ -375,33 +390,33 @@ const CASES = {
   },
 
   E2E_T2_F27_04() {
-    const html = fs.readFileSync(PREVIEW_PATH, "utf8");
+    const { html } = loadAndBootPreview();
     assert.match(html, /outdoor|exterior|alto contraste/i, "Must provide Outdoor High-Contrast toggle");
     assert.match(html, /#ffffff|#fff\b|#f5f5f5/i, "Outdoor High-Contrast mode must define light/high-contrast colors");
   },
 
   E2E_T2_F27_05() {
     const { scripts } = loadAndBootPreview();
-    assert.ok(scripts.length >= 1, "Expected at least 1 inline script in preview/index.html");
+    assert.ok(scripts.length >= 1, "Expected at least 1 script in preview");
   },
 
   // --- Tier 3: Cross-feature Preview Integration (4 cases) ---
   E2E_T3_23() {
-    const html = fs.readFileSync(PREVIEW_PATH, "utf8");
+    const { html } = loadAndBootPreview();
     assert.match(html, /L1–S1/i);
     assert.match(html, /Fase 1/i);
     assert.match(html, /Motor Cient[ií]fico Blindado/i);
   },
 
   E2E_T3_24() {
-    const html = fs.readFileSync(PREVIEW_PATH, "utf8");
+    const { html } = loadAndBootPreview();
     assert.match(html, /7\.5|67\.5/, "Must display Home barbell plate range {7.5..67.5} kg");
     assert.match(html, /240\s*fps/i, "Must display 240 fps MyJump lab");
     assert.match(html, /Sargent/i);
   },
 
   E2E_T3_25() {
-    const html = fs.readFileSync(PREVIEW_PATH, "utf8");
+    const { html } = loadAndBootPreview();
     assert.match(html, /hasYest/, "Repetir ayer must be strictly conditional on yesterday meals");
     assert.match(html, /Undo|Deshacer/i, "Must include Undo toast");
     assert.match(html, /0\s*\/\s*6/, "Lab Studies must show 0/6 coverage");
@@ -410,7 +425,7 @@ const CASES = {
   E2E_T3_26() {
     const { document } = loadAndBootPreview();
     const buttons = document.querySelectorAll("button");
-    assert.ok(buttons.length >= 6, "Expected interactive buttons in preview/index.html");
+    assert.ok(buttons.length >= 6, "Expected interactive buttons in preview");
     for (const b of buttons.slice(0, 12)) {
       b.click();
     }

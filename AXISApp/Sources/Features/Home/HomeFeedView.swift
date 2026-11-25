@@ -43,6 +43,9 @@ public struct HomeFeedView: View {
             VStack(alignment: .leading, spacing: layout.cardSpacing) {
                 compactHeaderBar
 
+                compactEnergyStripCard
+                    .padding(.horizontal, layout.horizontalPadding)
+
                 StoriesBar(
                     onOpenSession: {
                         if activeWorkoutStore.isActive {
@@ -56,16 +59,13 @@ public struct HomeFeedView: View {
                     }
                 )
 
-                sessionDeHoyCard
-                    .padding(.horizontal, layout.horizontalPadding)
-
-                compactEnergyStripCard
+                whoopReadinessStripCard
                     .padding(.horizontal, layout.horizontalPadding)
 
                 InteractiveBodyMapView(isExpanded: $isBodyMapExpanded)
                     .padding(.horizontal, layout.horizontalPadding)
 
-                weeklyConsistencyCard
+                sessionDeHoyCard
                     .padding(.horizontal, layout.horizontalPadding)
             }
             .padding(.vertical, 10)
@@ -83,7 +83,7 @@ public struct HomeFeedView: View {
 
     private var compactHeaderBar: some View {
         HStack(spacing: 10) {
-            Text("KINET")
+            Text("GUZZFIT")
                 .font(.system(size: 23, weight: .black, design: .rounded))
                 .tracking(1.2)
                 .foregroundStyle(palette.textPrimary)
@@ -101,9 +101,61 @@ public struct HomeFeedView: View {
                     .clipShape(Circle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Abrir Kinet Coach por voz")
+            .accessibilityLabel("Abrir Guzzfit Coach por voz")
         }
         .padding(.horizontal, layout.horizontalPadding)
+    }
+
+    private var whoopReadinessStripCard: some View {
+        let rx = dailyStore.prescription
+        let spineColor: Color = {
+            switch rx.spineTrafficLight {
+            case .green: return palette.trafficGreen
+            case .yellow: return palette.trafficYellow
+            case .redStop: return palette.trafficRed
+            }
+        }()
+        return AxisCard {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Readiness")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(palette.textSecondary)
+                    Text("\(Int(rx.readinessScore.rounded()))%")
+                        .font(.headline.weight(.heavy).monospacedDigit())
+                        .foregroundStyle(palette.trafficGreen)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Consistencia")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(palette.textSecondary)
+                    Text("\(weekConsistencyPct)%")
+                        .font(.headline.weight(.heavy).monospacedDigit())
+                        .foregroundStyle(palette.accent)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                Button {
+                    showLumbarCheckIn = true
+                } label: {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Columna L1–S1")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(palette.textSecondary)
+                        HStack(spacing: 5) {
+                            Circle().fill(spineColor).frame(width: 8, height: 8)
+                            Text(rx.spineTrafficLight == .green ? "Óptima" : (rx.spineTrafficLight == .yellow ? "Moderada" : "Descanso"))
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(palette.textPrimary)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.plain)
+            }
+        }
     }
 
     private var compactEnergyStripCard: some View {

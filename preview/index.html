@@ -3,593 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>KINET — iPhone 13 · OLED</title>
-  <style>
-    :root {
-      --bg-stage: #050507;
-      --canvas: #000000;
-      --surface: #0f0f13;
-      --surface-2: #18181f;
-      --surface-3: #22222c;
-      --hairline: rgba(255, 255, 255, 0.09);
-      --text: #f5f5f7;
-      --text-2: #9898a6;
-      --text-3: #636370;
-      --accent: #3b82f6;
-      --green: #30d158;
-      --yellow: #ffd60a;
-      --red: #ff453a;
-      --cta-bg: #ffffff;
-      --cta-fg: #000000;
-      --radius: 20px;
-    }
-    body.outdoor {
-      --bg-stage: #e5e7eb;
-      --canvas: #ffffff;
-      --surface: #f4f4f6;
-      --surface-2: #e7e7ec;
-      --surface-3: #d8d8e0;
-      --hairline: rgba(0, 0, 0, 0.12);
-      --text: #000000;
-      --text-2: #3c3c43;
-      --text-3: #6c6c70;
-      --accent: #0055ff;
-      --cta-bg: #000000;
-      --cta-fg: #ffffff;
-    }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body {
-      margin: 0; padding: 0; height: 100%;
-      background: var(--bg-stage);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
-      -webkit-font-smoothing: antialiased;
-    }
-    .stage {
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 16px 12px 24px;
-      gap: 12px;
-    }
-    .phone {
-      width: 390px;
-      height: 844px;
-      max-height: calc(100vh - 64px);
-      background: var(--canvas);
-      border-radius: 48px;
-      border: 6px solid #1d1d22;
-      box-shadow: 0 32px 90px rgba(0,0,0,0.75), 0 0 0 1px rgba(255,255,255,0.08);
-      position: relative;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-    }
-    .phone.compact-375 { width: 375px; height: 812px; }
-    .status-bar {
-      height: 46px;
-      padding: 12px 26px 0;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 13px;
-      font-weight: 600;
-      letter-spacing: -0.01em;
-      flex-shrink: 0;
-      position: relative;
-      z-index: 5;
-    }
-    .notch {
-      position: absolute;
-      top: 10px; left: 50%; transform: translateX(-50%);
-      width: 118px; height: 28px;
-      background: #000;
-      border-radius: 20px;
-    }
-    .viewport {
-      flex: 1;
-      overflow-y: auto;
-      overflow-x: hidden;
-      padding: 6px 16px 104px;
-      scrollbar-width: none;
-    }
-    .viewport::-webkit-scrollbar { display: none; }
-
-    /* Header */
-    .top-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 4px 2px 14px;
-    }
-    .brand {
-      font-size: 22px;
-      font-weight: 900;
-      letter-spacing: 1.8px;
-      color: var(--text);
-    }
-    .icon-btn {
-      width: 40px; height: 40px;
-      border-radius: 50%;
-      border: 1px solid var(--hairline);
-      background: var(--surface);
-      color: var(--text);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: transform 0.14s ease, background 0.14s ease;
-    }
-    .icon-btn:active { transform: scale(0.94); }
-
-    /* Cards & Typography */
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--hairline);
-      border-radius: var(--radius);
-      padding: 16px;
-      margin-bottom: 12px;
-    }
-    .card-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 12px;
-    }
-    .card-title {
-      font-size: 16px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-    .eyebrow {
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-2);
-    }
-    .muted { color: var(--text-2); font-size: 13px; }
-    .mono { font-variant-numeric: tabular-nums; }
-
-    /* Quick Status Strip (3 clean pills) */
-    .quick-strip {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .q-pill {
-      background: var(--surface);
-      border: 1px solid var(--hairline);
-      border-radius: 16px;
-      padding: 11px 12px;
-      text-align: left;
-      color: var(--text);
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      transition: transform 0.12s ease, border-color 0.2s ease;
-    }
-    .q-pill:active { transform: scale(0.97); }
-    .q-pill.done { border-color: rgba(48, 209, 88, 0.45); }
-    .q-label {
-      display: flex; align-items: center; gap: 5px;
-      font-size: 11px; font-weight: 600; color: var(--text-2);
-    }
-    .q-val { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-    /* Primary & Secondary CTAs */
-    .btn-primary {
-      width: 100%;
-      height: 48px;
-      border-radius: 14px;
-      border: none;
-      background: var(--cta-bg);
-      color: var(--cta-fg);
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      transition: transform 0.12s ease, opacity 0.15s ease;
-    }
-    .btn-primary:active { transform: scale(0.98); opacity: 0.9; }
-    .btn-secondary {
-      height: 48px;
-      padding: 0 16px;
-      border-radius: 14px;
-      border: 1px solid var(--hairline);
-      background: var(--surface-2);
-      color: var(--text);
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-    .btn-chip {
-      height: 32px;
-      padding: 0 12px;
-      border-radius: 999px;
-      border: 1px solid var(--hairline);
-      background: var(--surface-2);
-      color: var(--text);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .dot {
-      width: 8px; height: 8px; border-radius: 50%; display: inline-block;
-    }
-    .dot.green { background: var(--green); box-shadow: 0 0 8px var(--green); }
-    .dot.yellow { background: var(--yellow); box-shadow: 0 0 8px var(--yellow); }
-    .dot.red { background: var(--red); box-shadow: 0 0 8px var(--red); }
-
-    /* Hero Workout Card */
-    .hero-meta {
-      display: flex; align-items: center; gap: 10px;
-      margin: 6px 0 14px;
-      font-size: 13px; color: var(--text-2);
-    }
-    .hero-actions { display: flex; gap: 8px; }
-
-    /* Nutrition Strip */
-    .nutri-card {
-      width: 100%;
-      background: var(--surface);
-      border: 1px solid var(--hairline);
-      border-radius: var(--radius);
-      padding: 14px 16px;
-      margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      color: var(--text);
-      cursor: pointer;
-      text-align: left;
-    }
-    .nutri-bar-track {
-      height: 5px; border-radius: 99px;
-      background: var(--surface-3);
-      overflow: hidden;
-      margin-top: 8px;
-      width: 100%;
-    }
-    .nutri-bar-fill {
-      height: 100%; border-radius: 99px;
-      background: var(--green);
-      transition: width 0.3s ease;
-    }
-
-    /* 3D Body Stage */
-    .body3d-wrap {
-      position: relative;
-      height: 332px;
-      border-radius: 16px;
-      background: radial-gradient(circle at 50% 42%, rgba(59,130,246,0.09) 0%, rgba(0,0,0,0) 68%), #050508;
-      border: 1px solid var(--hairline);
-      overflow: hidden;
-      touch-action: pan-y;
-      cursor: grab;
-    }
-    body.outdoor .body3d-wrap {
-      background: radial-gradient(circle at 50% 42%, rgba(0,85,255,0.08) 0%, rgba(255,255,255,0) 68%), #eceef2;
-    }
-    .body3d-wrap:active { cursor: grabbing; }
-    #body3dCanvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-
-    /* Segmented Control */
-    .segmented {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      background: var(--surface);
-      border: 1px solid var(--hairline);
-      border-radius: 14px;
-      padding: 4px;
-      margin-bottom: 14px;
-    }
-    .seg-btn {
-      height: 38px;
-      border-radius: 10px;
-      border: none;
-      background: transparent;
-      color: var(--text-2);
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: background 0.18s ease, color 0.18s ease;
-    }
-    .seg-btn.active {
-      background: var(--cta-bg);
-      color: var(--cta-fg);
-    }
-
-    /* Routine & Hevy-style Rows */
-    .ex-row {
-      background: var(--surface-2);
-      border: 1px solid var(--hairline);
-      border-radius: 14px;
-      padding: 12px 13px;
-      margin-bottom: 8px;
-    }
-    .ex-row-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .ex-name { font-size: 14px; font-weight: 700; }
-    .ex-sub { font-size: 12px; color: var(--text-2); margin-top: 2px; }
-    .ex-edit-controls {
-      display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap;
-    }
-    .mini-btn {
-      height: 30px; padding: 0 10px;
-      border-radius: 8px;
-      border: 1px solid var(--hairline);
-      background: var(--surface-3);
-      color: var(--text);
-      font-size: 12px; font-weight: 600;
-      cursor: pointer;
-    }
-    .mini-btn.danger { color: var(--red); }
-
-    /* Hevy Set Table */
-    .set-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-    .set-table th {
-      font-size: 11px; color: var(--text-2); font-weight: 600;
-      text-align: center; padding-bottom: 6px;
-    }
-    .set-table td { text-align: center; padding: 4px 3px; }
-    .set-input {
-      width: 60px; height: 34px;
-      border-radius: 8px;
-      border: 1px solid var(--hairline);
-      background: var(--surface-3);
-      color: var(--text);
-      text-align: center;
-      font-size: 14px; font-weight: 700;
-    }
-    .set-check {
-      width: 34px; height: 34px;
-      border-radius: 10px;
-      border: 1px solid var(--hairline);
-      background: var(--surface-3);
-      color: var(--text-2);
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .set-check.done {
-      background: var(--green);
-      border-color: var(--green);
-      color: #000;
-    }
-
-    /* Lab 6-Axis Radar & KPI Grid */
-    .radar-box {
-      display: flex;
-      justify-content: center;
-      padding: 4px 0 8px;
-    }
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-top: 4px;
-    }
-    .kpi-tile {
-      background: var(--surface-2);
-      border: 1px solid var(--hairline);
-      border-radius: 14px;
-      padding: 10px;
-      text-align: left;
-      color: var(--text);
-      cursor: pointer;
-    }
-    .kpi-tile.active {
-      border-color: var(--accent);
-      background: rgba(59,130,246,0.12);
-    }
-    .kpi-tile .k-lbl { font-size: 11px; color: var(--text-2); font-weight: 600; }
-    .kpi-tile .k-val { font-size: 15px; font-weight: 800; margin-top: 2px; }
-    .axis-detail {
-      margin-top: 10px;
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: var(--surface-2);
-      font-size: 12px;
-      color: var(--text-2);
-      line-height: 1.45;
-    }
-
-    /* Collapsible Lab Rows */
-    .lab-row {
-      background: var(--surface);
-      border: 1px solid var(--hairline);
-      border-radius: 16px;
-      margin-bottom: 10px;
-      overflow: hidden;
-    }
-    .lab-row-btn {
-      width: 100%;
-      padding: 15px 16px;
-      background: transparent;
-      border: none;
-      color: var(--text);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      text-align: left;
-    }
-    .lab-row-body {
-      padding: 0 16px 16px;
-      border-top: 1px solid var(--hairline);
-      display: none;
-    }
-    .lab-row.open .lab-row-body { display: block; padding-top: 12px; }
-
-    /* Floating Tab Bar (3 tabs: Home · Train · Lab) */
-    .floating-nav-wrap {
-      position: absolute;
-      left: 0; right: 0; bottom: 14px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      pointer-events: none;
-      z-index: 20;
-    }
-    .active-session-bar {
-      pointer-events: auto;
-      width: calc(100% - 32px);
-      background: rgba(24, 24, 31, 0.94);
-      backdrop-filter: blur(18px);
-      border: 1px solid rgba(59,130,246,0.4);
-      border-radius: 16px;
-      padding: 10px 14px;
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .active-session-bar.visible { display: flex; }
-    .tab-pill {
-      pointer-events: auto;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 4px;
-      width: calc(100% - 64px);
-      padding: 5px;
-      border-radius: 999px;
-      background: rgba(18, 18, 22, 0.86);
-      backdrop-filter: blur(22px);
-      border: 1px solid var(--hairline);
-      box-shadow: 0 14px 36px rgba(0,0,0,0.55);
-    }
-    body.outdoor .tab-pill { background: rgba(244,244,246,0.92); }
-    .tab-btn {
-      height: 44px;
-      border-radius: 999px;
-      border: none;
-      background: transparent;
-      color: var(--text-2);
-      font-size: 13px;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      cursor: pointer;
-      transition: background 0.16s ease, color 0.16s ease;
-    }
-    .tab-btn.active {
-      background: var(--cta-bg);
-      color: var(--cta-fg);
-    }
-
-    /* Toast Undo */
-    .toast {
-      position: absolute;
-      left: 20px; right: 20px; bottom: 82px;
-      background: var(--surface-2);
-      border: 1px solid var(--hairline);
-      border-radius: 14px;
-      padding: 11px 14px;
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 13px;
-      font-weight: 600;
-      z-index: 35;
-      box-shadow: 0 12px 30px rgba(0,0,0,0.5);
-    }
-    .toast.show { display: flex; }
-
-    /* Bottom Sheet Modal */
-    .sheet-backdrop {
-      position: absolute;
-      inset: 0;
-      background: rgba(0,0,0,0.68);
-      backdrop-filter: blur(6px);
-      display: none;
-      align-items: flex-end;
-      z-index: 40;
-    }
-    .sheet-backdrop.open { display: flex; }
-    .sheet {
-      width: 100%;
-      max-height: 86%;
-      overflow-y: auto;
-      background: var(--surface);
-      border-top-left-radius: 26px;
-      border-top-right-radius: 26px;
-      border-top: 1px solid var(--hairline);
-      padding: 12px 18px 28px;
-      scrollbar-width: none;
-    }
-    .sheet::-webkit-scrollbar { display: none; }
-    .sheet-grab {
-      width: 38px; height: 4px; border-radius: 99px;
-      background: var(--text-3);
-      margin: 0 auto 14px;
-    }
-    .input-field {
-      width: 100%;
-      height: 44px;
-      border-radius: 12px;
-      border: 1px solid var(--hairline);
-      background: var(--surface-2);
-      color: var(--text);
-      padding: 0 14px;
-      font-size: 14px;
-      outline: none;
-    }
-    .view-section { display: none; }
-    .view-section.active { display: block; }
-
-    /* Discreet Footer Controls Outside Phone */
-    .stage-foot {
-      display: flex;
-      gap: 8px;
-      opacity: 0.65;
-      transition: opacity 0.2s;
-    }
-    .stage-foot:hover { opacity: 1; }
-    .stage-foot button {
-      background: transparent;
-      border: 1px solid rgba(255,255,255,0.14);
-      color: var(--text-2);
-      font-size: 11px;
-      padding: 5px 10px;
-      border-radius: 999px;
-      cursor: pointer;
-    }
-  </style>
+  <title>Guzzfit — iPhone 13 · OLED</title>
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="stage">
     <div class="phone" id="phoneFrame">
       <div class="status-bar">
-        <span id="clockLabel">10:35</span>
+        <span>10:35</span>
         <div class="notch"></div>
         <span>5G · 94%</span>
       </div>
@@ -598,13 +19,42 @@
         <!-- ================= HOME TAB ================= -->
         <section class="view-section active" id="tab-home">
           <div class="top-bar">
-            <span class="brand">KINET</span>
-            <button class="icon-btn" id="btnOpenCoach" aria-label="Kinet Coach">
+            <span class="brand">GUZZFIT</span>
+            <button class="icon-btn" id="btnOpenCoach" aria-label="Guzzfit Coach">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
             </button>
           </div>
 
-          <!-- 3-Pill Frictionless Status Strip (Agua · Sueño · Sesión) -->
+          <!-- 1. Fitia-Style Daily Summary (Calorías + Macros FIRST) -->
+          <div class="card">
+            <div class="fitia-top">
+              <div>
+                <div class="eyebrow">Resumen del Día · Nutrición</div>
+                <div class="fitia-kcal mono" id="homeKcalVal">0 <span>/ 2850 kcal</span></div>
+              </div>
+              <button class="btn-chip" id="btnOpenNutrition" style="background:var(--cta-bg);color:var(--cta-fg);border:none;font-weight:800">+ Comida</button>
+            </div>
+            <div class="kcal-track"><div class="kcal-fill" id="homeKcalBar" style="width:0%"></div></div>
+            <div class="macro-grid">
+              <div class="macro-item">
+                <div class="macro-lbl">Proteína</div>
+                <div class="macro-val mono" id="macroProtVal">0 / 154 g</div>
+                <div class="macro-bar"><div id="macroProtBar" style="width:0%;background:var(--green)"></div></div>
+              </div>
+              <div class="macro-item">
+                <div class="macro-lbl">Carbs</div>
+                <div class="macro-val mono" id="macroCarbVal">0 / 360 g</div>
+                <div class="macro-bar"><div id="macroCarbBar" style="width:0%;background:var(--accent)"></div></div>
+              </div>
+              <div class="macro-item">
+                <div class="macro-lbl">Grasas</div>
+                <div class="macro-val mono" id="macroFatVal">0 / 78 g</div>
+                <div class="macro-bar"><div id="macroFatBar" style="width:0%;background:var(--yellow)"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Quick-Log Strip (Agua · Sueño · Sesión) -->
           <div class="quick-strip">
             <button class="q-pill" id="btnQuickWater">
               <span class="q-label"><span style="color:var(--accent)">●</span> Agua</span>
@@ -620,47 +70,47 @@
             </button>
           </div>
 
-          <!-- Hero Card: Sesión de Hoy -->
-          <div class="card">
-            <div class="eyebrow">Sesión de Hoy</div>
-            <div style="font-size:21px;font-weight:800;margin-top:4px;letter-spacing:-0.02em" id="heroRoutineTitle">Fuerza Base · Cuerpo Completo</div>
-            <div class="hero-meta">
-              <span id="heroExCount">5 ejercicios</span>
-              <span>·</span>
-              <span>~40 min</span>
-              <span>·</span>
-              <span id="heroReadiness" style="color:var(--green);font-weight:700">Listo</span>
-            </div>
-            <div class="hero-actions">
-              <button class="btn-primary" id="btnHeroStart">Iniciar entrenamiento</button>
-              <button class="btn-secondary" id="btnHeroEdit">Editar</button>
+          <!-- 3. Whoop-Style Readiness & Spine Strip -->
+          <div class="card" style="padding:12px">
+            <div class="whoop-grid">
+              <div class="whoop-tile">
+                <div class="eyebrow">Readiness</div>
+                <div class="whoop-val mono" id="whoopReadyVal" style="color:var(--green)">92%</div>
+              </div>
+              <div class="whoop-tile">
+                <div class="eyebrow">Consistencia</div>
+                <div class="whoop-val mono" style="color:var(--accent)">80%</div>
+              </div>
+              <button class="whoop-tile" id="btnWhoopSpine">
+                <div class="eyebrow">Columna</div>
+                <div class="whoop-val" id="whoopSpineVal" style="font-size:14px;margin-top:6px"><span class="dot green"></span> Óptima</div>
+              </button>
             </div>
           </div>
 
-          <!-- Fitia-Style Minimalist Nutrition Strip -->
-          <button class="nutri-card" id="btnOpenNutrition">
-            <div style="flex:1;padding-right:12px">
-              <div style="display:flex;justify-content:space-between;align-items:baseline">
-                <span style="font-size:13px;font-weight:700;color:var(--text-2)">Nutrición</span>
-                <span class="mono" style="font-size:12px;color:var(--green);font-weight:700" id="homeProtVal">0 / 154 g prot</span>
-              </div>
-              <div class="mono" style="font-size:18px;font-weight:800;margin-top:3px" id="homeKcalVal">0 <span style="font-size:13px;color:var(--text-2);font-weight:600">/ 2850 kcal</span></div>
-              <div class="nutri-bar-track"><div class="nutri-bar-fill" id="homeKcalBar" style="width:0%"></div></div>
-            </div>
-            <span class="icon-btn" style="pointer-events:none;width:36px;height:36px;font-size:20px;font-weight:600">+</span>
-          </button>
-
-          <!-- Real Auto-Rotating 3D Anatomical Body + Integrated Lumbar Spine -->
-          <div class="card" style="padding:14px">
-            <div class="card-head" style="margin-bottom:10px">
-              <span class="card-title">Tu Cuerpo</span>
+          <!-- 4. Real 3D Anatomical Body (Three.js + GLB) -->
+          <div class="card" style="padding:12px">
+            <div class="card-head" style="margin-bottom:8px">
+              <span class="card-title">Tu Cuerpo 3D</span>
               <button class="btn-chip" id="btnSpineCheckIn">
                 <span class="dot green" id="spineDot"></span>
-                <span id="spinePillText">Columna</span>
+                <span>L1–S1</span>
               </button>
             </div>
-            <div class="body3d-wrap" id="body3dWrap">
-              <canvas id="body3dCanvas" width="340" height="332"></canvas>
+            <div class="body3d-wrap">
+              <div id="body3dHost"></div>
+              <span class="body3d-badge" id="body3dBadge">Cargando modelo 3D...</span>
+            </div>
+          </div>
+
+          <!-- 5. Sesión de Hoy -->
+          <div class="card">
+            <div class="eyebrow">Sesión de Hoy</div>
+            <div style="font-size:19px;font-weight:800;margin-top:3px">Fuerza Base · Casa</div>
+            <div class="muted" style="margin:4px 0 12px"><span id="heroExCount">5 ejercicios</span> · ~40 min</div>
+            <div style="display:flex;gap:8px">
+              <button class="btn-primary" id="btnHeroStart">Iniciar entrenamiento</button>
+              <button class="btn-secondary" id="btnHeroEdit">Editar</button>
             </div>
           </div>
         </section>
@@ -677,52 +127,45 @@
             <button class="seg-btn" data-train-seg="run">Correr</button>
           </div>
 
-          <!-- Strength Mode (Hevy Pro + Fitbod Routine Editor) -->
           <div id="train-strength">
             <div class="card">
               <div class="card-head">
                 <div>
                   <div class="eyebrow">Tu Rutina</div>
-                  <div class="card-title" id="trainRoutineName" style="margin-top:2px">Fuerza Base · Casa</div>
+                  <div class="card-title" style="margin-top:2px">Fuerza Base · Casa</div>
                 </div>
                 <button class="btn-chip" id="btnToggleEditRoutine">Editar</button>
               </div>
-
               <div id="routineList"></div>
-
               <button class="btn-secondary" id="btnAddExercise" style="width:100%;margin-top:6px;display:none">+ Agregar ejercicio</button>
               <button class="btn-primary" id="btnStartActiveWorkout" style="margin-top:10px">Iniciar entrenamiento</button>
             </div>
           </div>
 
-          <!-- Run Mode (Strava Style) -->
           <div id="train-run" style="display:none">
             <div class="card">
               <div class="card-head">
                 <div>
-                  <div class="eyebrow">Carrera Outdoor · GPS</div>
+                  <div class="eyebrow">Carrera Outdoor · Strava Mode</div>
                   <div class="card-title" style="margin-top:2px">Rodaje Aeróbico</div>
                 </div>
                 <span class="btn-chip"><span class="dot green"></span> GPS</span>
               </div>
-
-              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0;text-align:center">
-                <div style="background:var(--surface-2);border-radius:14px;padding:12px 6px">
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0;text-align:center">
+                <div style="background:var(--surface-2);border-radius:14px;padding:11px 6px">
                   <div class="eyebrow">Tiempo</div>
-                  <div class="mono" style="font-size:20px;font-weight:800;margin-top:4px" id="runTimeVal">00:00</div>
+                  <div class="mono" style="font-size:19px;font-weight:800;margin-top:3px" id="runTimeVal">00:00</div>
                 </div>
-                <div style="background:var(--surface-2);border-radius:14px;padding:12px 6px">
+                <div style="background:var(--surface-2);border-radius:14px;padding:11px 6px">
                   <div class="eyebrow">Distancia</div>
-                  <div class="mono" style="font-size:20px;font-weight:800;margin-top:4px" id="runDistVal">0.00 km</div>
+                  <div class="mono" style="font-size:19px;font-weight:800;margin-top:3px" id="runDistVal">0.00 km</div>
                 </div>
-                <div style="background:var(--surface-2);border-radius:14px;padding:12px 6px">
+                <div style="background:var(--surface-2);border-radius:14px;padding:11px 6px">
                   <div class="eyebrow">Ritmo</div>
-                  <div class="mono" style="font-size:20px;font-weight:800;margin-top:4px" id="runPaceVal">--:--</div>
+                  <div class="mono" style="font-size:19px;font-weight:800;margin-top:3px" id="runPaceVal">--:--</div>
                 </div>
               </div>
-
               <button class="btn-primary" id="btnToggleRun">Iniciar carrera</button>
-              <div class="muted" style="margin-top:10px;font-size:12px;text-align:center">Agenda escolar sincronizada · Lun &amp; Vie</div>
             </div>
           </div>
         </section>
@@ -734,46 +177,28 @@
             <span class="btn-chip mono">70.0 kg · 171 cm</span>
           </div>
 
-          <!-- 6-Axis Hexagonal Athlete Radar (ZERO clipped text!) -->
           <div class="card">
             <div class="card-head" style="margin-bottom:4px">
               <span class="card-title">Capacidades Atléticas</span>
-              <span class="mono" style="font-size:13px;font-weight:700;color:var(--accent)" id="labSelectedPct">FFMI 20.9</span>
+              <span class="mono" style="font-size:13px;font-weight:700;color:var(--accent)">FFMI 20.9</span>
             </div>
-
             <div class="radar-box">
               <svg id="radarSvg" width="318" height="226" viewBox="0 0 318 226" role="img" aria-label="Radar de 6 capacidades"></svg>
             </div>
-
             <div class="kpi-grid" id="labKpiGrid"></div>
             <div class="axis-detail" id="labAxisDetail"></div>
           </div>
 
-          <!-- Strava-Style Fitness & Consistency Curve -->
+          <!-- Progress History Card (Fuerza · Salto · Peso · Columna) -->
           <div class="card">
-            <div class="card-head" style="margin-bottom:6px">
-              <div>
-                <div class="eyebrow">Tendencia · Strava Style</div>
-                <div style="font-size:17px;font-weight:800;margin-top:2px" id="labTrendHeadline">Base en construcción <span style="font-size:12px;color:var(--green);font-weight:700">Día 1</span></div>
-              </div>
-              <span class="btn-chip">30D</span>
+            <div class="card-head" style="margin-bottom:8px">
+              <span class="card-title">Historial de Progreso</span>
+              <span class="mono" style="font-size:13px;font-weight:700;color:var(--accent)" id="historyValBadge">1.15× BW</span>
             </div>
-            <svg width="100%" height="76" viewBox="0 0 310 76">
-              <defs>
-                <linearGradient id="trendGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.38"/>
-                  <stop offset="100%" stop-color="#3b82f6" stop-opacity="0"/>
-                </linearGradient>
-              </defs>
-              <line x1="0" y1="20" x2="310" y2="20" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 3"/>
-              <line x1="0" y1="50" x2="310" y2="50" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 3"/>
-              <path d="M 8 58 Q 75 54, 130 44 T 240 30 T 302 22 L 302 72 L 8 72 Z" fill="url(#trendGrad)"/>
-              <path d="M 8 58 Q 75 54, 130 44 T 240 30 T 302 22" fill="none" stroke="#3b82f6" stroke-width="2.2" stroke-linecap="round"/>
-              <circle cx="302" cy="22" r="4" fill="#ffffff" stroke="#3b82f6" stroke-width="2"/>
-            </svg>
+            <div class="pill-tabs" id="historyMetricTabs"></div>
+            <svg id="historyChartSvg" width="100%" height="78" viewBox="0 0 310 78"></svg>
           </div>
 
-          <!-- Athletics Lab 240 fps -->
           <div class="lab-row" id="labRowAthletics">
             <button class="lab-row-btn" data-acc="labRowAthletics">
               <span>Salto &amp; Velocidad (240 fps)</span>
@@ -783,18 +208,17 @@
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
                 <div style="background:var(--surface-2);padding:10px;border-radius:12px">
                   <div class="eyebrow">Salto CMJ (240 fps)</div>
-                  <div class="mono" style="font-size:18px;font-weight:800;margin-top:4px" id="cmjOut">38.4 cm</div>
+                  <div class="mono" style="font-size:18px;font-weight:800;margin-top:4px">38.4 cm</div>
                 </div>
                 <div style="background:var(--surface-2);padding:10px;border-radius:12px">
                   <div class="eyebrow">Sargent Pared</div>
-                  <div class="mono" style="font-size:18px;font-weight:800;margin-top:4px" id="sargentOut">41.0 cm</div>
+                  <div class="mono" style="font-size:18px;font-weight:800;margin-top:4px">41.0 cm</div>
                 </div>
               </div>
               <button class="btn-secondary" id="btnTapTest" style="width:100%;height:40px;font-size:13px">Test SNC · Finger-Tap 10s</button>
             </div>
           </div>
 
-          <!-- Estudios & Biomarcadores -->
           <div class="lab-row" id="labRowStudies">
             <button class="lab-row-btn" data-acc="labRowStudies">
               <span>Estudios &amp; Biomarcadores</span>
@@ -803,7 +227,6 @@
             <div class="lab-row-body" id="bioList"></div>
           </div>
 
-          <!-- Fotos & Backups -->
           <div class="lab-row" id="labRowBackups">
             <button class="lab-row-btn" data-acc="labRowBackups">
               <span>Fotos &amp; Backups (FaceID)</span>
@@ -815,20 +238,12 @@
             </div>
           </div>
 
-          <!-- Ajustes (Locked Scientific Engine) -->
           <div class="lab-row" id="labRowSettings">
             <button class="lab-row-btn" data-acc="labRowSettings">
               <span>Ajustes</span>
               <span class="muted">Idioma · Tema ▾</span>
             </button>
             <div class="lab-row-body">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-                <span style="font-size:13px;font-weight:600">Idioma</span>
-                <div style="display:flex;gap:6px">
-                  <button class="mini-btn" id="btnLangES">ES (AR)</button>
-                  <button class="mini-btn" id="btnLangEN">EN</button>
-                </div>
-              </div>
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
                 <span style="font-size:13px;font-weight:600">Modo Exterior Alto Contraste</span>
                 <button class="mini-btn" id="btnSettingsOutdoor">Activar</button>
@@ -842,16 +257,14 @@
         </section>
       </div>
 
-      <!-- Undo Toast -->
       <div class="toast" id="toastBar">
         <span id="toastMsg"></span>
         <button class="mini-btn" id="toastUndoBtn" style="color:var(--accent)">Deshacer</button>
       </div>
 
-      <!-- Floating 3-Tab Pill Navigation + Conditional Active Session Bar -->
       <div class="floating-nav-wrap">
         <div class="active-session-bar" id="activeSessionBar">
-          <span id="activeSessionLabel">Entrenamiento activo</span>
+          <span>Entrenamiento activo</span>
           <span class="mono" id="activeSessionTimer" style="color:var(--accent)">00:00</span>
         </div>
         <nav class="tab-pill" aria-label="Navegación principal">
@@ -870,7 +283,6 @@
         </nav>
       </div>
 
-      <!-- Reusable Slide-Up Sheet -->
       <div class="sheet-backdrop" id="sheetBackdrop">
         <div class="sheet" id="sheetContent"></div>
       </div>
@@ -883,955 +295,8 @@
     </div>
   </div>
 
-  <script>
-    (function () {
-      const STORAGE_KEY = "kinet_live_state_v3";
-
-      const EXERCISE_CATALOG = [
-        { id: "bulgarian_split_squat", name: "Sentadilla Búlgara", muscle: "Cuádriceps · Glúteos", sets: 3, reps: 10, kg: 10, safe: true },
-        { id: "remo_1_mano_apoyado", name: "Remo 1 Mano Apoyado", muscle: "Espalda · Dorsal", sets: 3, reps: 10, kg: 12.5, safe: true },
-        { id: "press_sentado_respaldo", name: "Press Sentado con Respaldo", muscle: "Hombros · Pecho", sets: 3, reps: 10, kg: 10, safe: true },
-        { id: "bird_dog_glute_bridge", name: "Bird-Dog + Puente Glúteo", muscle: "Core · Estabilidad L1–S1", sets: 3, reps: 12, kg: 0, safe: true },
-        { id: "curl_martillo", name: "Curl Martillo", muscle: "Bíceps · Antebrazo", sets: 3, reps: 12, kg: 7.5, safe: true },
-        { id: "press_inclinado_suelo", name: "Press en Suelo (Mancuernas)", muscle: "Pecho · Tríceps", sets: 3, reps: 10, kg: 12.5, safe: true },
-        { id: "pantorrillas_peso", name: "Gemelos de Pie", muscle: "Gemelos", sets: 3, reps: 15, kg: 15, safe: true },
-        { id: "mcgill_curl_up", name: "McGill Curl-Up", muscle: "Abdomen Seguro", sets: 3, reps: 10, kg: 0, safe: true },
-        { id: "peso_muerto_conv", name: "Peso Muerto Convencional", muscle: "Cadena Posterior", sets: 3, reps: 5, kg: 40, safe: false, safeAlt: "bird_dog_glute_bridge", reason: "Bloqueado en Fase 1 por carga axial L1–S1" },
-        { id: "sentadilla_barra_tras", name: "Sentadilla Barra Trasera", muscle: "Piernas", sets: 3, reps: 8, kg: 37.5, safe: false, safeAlt: "bulgarian_split_squat", reason: "Bloqueado en Fase 1 · usar Búlgara" }
-      ];
-
-      const FOODS = [
-        { id: "bife", name: "Bife de chorizo magro", kcal: 168, p: 21.4, c: 0, f: 8.8, defG: 200 },
-        { id: "pollo", name: "Pechuga de pollo", kcal: 119, p: 22.8, c: 0, f: 2.6, defG: 200 },
-        { id: "arroz", name: "Arroz blanco (cocido)", kcal: 130, p: 2.7, c: 28.2, f: 0.3, defG: 200 },
-        { id: "huevo", name: "Huevo entero (2 u.)", kcal: 143, p: 12.6, c: 0.7, f: 9.5, defG: 120 },
-        { id: "avena", name: "Avena arrollada", kcal: 389, p: 16.9, c: 66.3, f: 6.9, defG: 60 },
-        { id: "palta", name: "Palta Hass", kcal: 160, p: 2.0, c: 8.5, f: 14.7, defG: 100 },
-        { id: "banana", name: "Banana", kcal: 89, p: 1.1, c: 22.8, f: 0.3, defG: 120 },
-        { id: "atun", name: "Atún al natural", kcal: 116, p: 25.5, c: 0, f: 0.8, defG: 120 },
-        { id: "yogur", name: "Yogur natural descremado", kcal: 59, p: 4.5, c: 6.2, f: 1.5, defG: 200 },
-        { id: "pan", name: "Pan integral", kcal: 247, p: 13.0, c: 41.0, f: 3.4, defG: 70 }
-      ];
-
-      const BIOMARKERS = [
-        "Hemograma + Ferritina + Hierro",
-        "Vitamina D (25-OH) + B12 + Folato",
-        "Perfil Tiroideo (TSH + T4 Libre)",
-        "Perfil Hormonal (Testosterona + SHBG)",
-        "Glucemia + Insulina Basal (HOMA)",
-        "Perfil Lipídico + Función Renal/Hepática"
-      ];
-
-      function defaultState() {
-        return {
-          waterMl: 0,
-          waterTargetMl: 2500,
-          sleepHours: null,
-          sleepQuality: null,
-          spinePain: 0, // 0-1 green, 2-3 yellow, >=4 red
-          meals: [],
-          yesterdayMeals: [], // Empty on Day 1 -> hides "Repetir ayer"
-          routine: [
-            { id: "bulgarian_split_squat", sets: 3, reps: 10, kg: 10 },
-            { id: "remo_1_mano_apoyado", sets: 3, reps: 10, kg: 12.5 },
-            { id: "press_sentado_respaldo", sets: 3, reps: 10, kg: 10 },
-            { id: "bird_dog_glute_bridge", sets: 3, reps: 12, kg: 0 },
-            { id: "curl_martillo", sets: 3, reps: 12, kg: 7.5 }
-          ],
-          completedWorkouts: 0,
-          completedSetsToday: 0,
-          biomarkersDone: [false, false, false, false, false, false],
-          muscleRecovery: {
-            chest: 94, shoulders: 91, abs: 96, quads: 88, lats: 92, glutes: 90, hamstrings: 89, calves: 95, arms: 93
-          },
-          selectedLabAxis: 0,
-          lang: "es-AR"
-        };
-      }
-
-      function loadState() {
-        try {
-          const raw = window.localStorage ? window.localStorage.getItem(STORAGE_KEY) : null;
-          if (raw) return { ...defaultState(), ...JSON.parse(raw) };
-        } catch (_) {}
-        return defaultState();
-      }
-      function saveState() {
-        try {
-          if (window.localStorage) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (_) {}
-      }
-
-      let state = loadState();
-      let isEditingRoutine = false;
-      let activeWorkout = null; // { startedAt, exercises: [{id, sets:[{kg,reps,done}]}], restSec }
-      let runTimer = { running: false, sec: 0, distKm: 0, handle: null };
-      let toastTimeout = null;
-      let undoCallback = null;
-
-      // ================= TOAST =================
-      function showToast(msg, onUndo) {
-        const bar = document.getElementById("toastBar");
-        const msgEl = document.getElementById("toastMsg");
-        const btn = document.getElementById("toastUndoBtn");
-        msgEl.textContent = msg;
-        undoCallback = onUndo || null;
-        btn.style.display = onUndo ? "inline-flex" : "none";
-        bar.classList.add("show");
-        if (toastTimeout) clearTimeout(toastTimeout);
-        toastTimeout = setTimeout(() => bar.classList.remove("show"), 4000);
-      }
-      document.getElementById("toastUndoBtn").addEventListener("click", () => {
-        if (undoCallback) undoCallback();
-        document.getElementById("toastBar").classList.remove("show");
-      });
-
-      // ================= SHEET HELPER =================
-      const sheetBackdrop = document.getElementById("sheetBackdrop");
-      const sheetContent = document.getElementById("sheetContent");
-      function openSheet(html, wireFn) {
-        sheetContent.innerHTML = `<div class="sheet-grab"></div>` + html;
-        sheetBackdrop.classList.add("open");
-        if (wireFn) wireFn(sheetContent);
-      }
-      function closeSheet() {
-        sheetBackdrop.classList.remove("open");
-      }
-      sheetBackdrop.addEventListener("click", (e) => {
-        if (e.target === sheetBackdrop) closeSheet();
-      });
-
-      // ================= TABS =================
-      function selectTab(tab) {
-        document.querySelectorAll(".view-section").forEach((s) => s.classList.toggle("active", s.id === "tab-" + tab));
-        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
-      }
-      document.querySelectorAll(".tab-btn").forEach((b) => {
-        b.addEventListener("click", () => selectTab(b.dataset.tab));
-      });
-
-      // ================= RENDER HOME =================
-      function getTotals() {
-        let kcal = 0, prot = 0, carbs = 0, fat = 0;
-        for (const m of state.meals) {
-          const mult = m.grams / 100;
-          kcal += m.kcal * mult;
-          prot += m.p * mult;
-          carbs += m.c * mult;
-          fat += m.f * mult;
-        }
-        return { kcal: Math.round(kcal), prot: Math.round(prot), carbs: Math.round(carbs), fat: Math.round(fat) };
-      }
-
-      function spineStatus() {
-        if (state.spinePain >= 4) return { cls: "red", color: "#ff453a", label: "Descanso L1–S1" };
-        if (state.spinePain >= 2) return { cls: "yellow", color: "#ffd60a", label: "Precaución" };
-        return { cls: "green", color: "#30d158", label: "Columna" };
-      }
-
-      function renderHome() {
-        // Water
-        const wL = (state.waterMl / 1000).toFixed(2).replace(/\.00$/, "");
-        const tL = (state.waterTargetMl / 1000).toFixed(1);
-        document.getElementById("waterVal").textContent = state.waterMl > 0 ? `${wL} / ${tL} L` : `0 / ${tL} L`;
-        document.getElementById("btnQuickWater").classList.toggle("done", state.waterMl >= state.waterTargetMl);
-
-        // Sleep
-        document.getElementById("sleepVal").textContent = state.sleepHours ? `${state.sleepHours.toFixed(1)} h` : "Registrar";
-        document.getElementById("btnQuickSleep").classList.toggle("done", state.sleepHours !== null && state.sleepHours >= 7.5);
-
-        // Session
-        document.getElementById("sessionVal").textContent = state.completedWorkouts > 0 ? "Hecha" : (activeWorkout ? "En curso" : "Hoy");
-        document.getElementById("btnQuickSession").classList.toggle("done", state.completedWorkouts > 0);
-
-        // Hero
-        document.getElementById("heroExCount").textContent = `${state.routine.length} ejercicios`;
-        const st = spineStatus();
-        const readyEl = document.getElementById("heroReadiness");
-        readyEl.textContent = st.cls === "red" ? "Solo movilidad" : (st.cls === "yellow" ? "Carga moderada" : "Listo");
-        readyEl.style.color = st.color;
-
-        // Nutrition Strip
-        const tot = getTotals();
-        document.getElementById("homeKcalVal").innerHTML = `${tot.kcal} <span style="font-size:13px;color:var(--text-2);font-weight:600">/ 2850 kcal</span>`;
-        document.getElementById("homeProtVal").textContent = `${tot.prot} / 154 g prot`;
-        document.getElementById("homeKcalBar").style.width = `${Math.min(100, (tot.kcal / 2850) * 100)}%`;
-
-        // Spine dot on 3D card
-        const dot = document.getElementById("spineDot");
-        dot.className = "dot " + st.cls;
-        document.getElementById("spinePillText").textContent = st.label;
-      }
-
-      // ================= HOME ACTIONS =================
-      document.getElementById("btnQuickWater").addEventListener("click", () => {
-        state.waterMl += 250;
-        saveState();
-        renderHome();
-        showToast("+250 ml de agua", () => {
-          state.waterMl = Math.max(0, state.waterMl - 250);
-          saveState();
-          renderHome();
-        });
-      });
-
-      document.getElementById("btnQuickSleep").addEventListener("click", () => {
-        const cur = state.sleepHours || 8.0;
-        openSheet(`
-          <div class="card-title" style="margin-bottom:4px">Registrar Sueño</div>
-          <div class="muted" style="margin-bottom:16px">Ajustá las horas que dormiste anoche.</div>
-          <div style="text-align:center;margin-bottom:14px">
-            <span class="mono" id="sleepSliderVal" style="font-size:36px;font-weight:900">${cur.toFixed(1)} h</span>
-          </div>
-          <input type="range" id="sleepRange" min="4" max="11" step="0.5" value="${cur}" style="width:100%;accent-color:var(--accent);margin-bottom:18px" />
-          <button class="btn-primary" id="btnSaveSleep">Guardar sueño</button>
-        `, (root) => {
-          const rng = root.querySelector("#sleepRange");
-          const lbl = root.querySelector("#sleepSliderVal");
-          if (rng && lbl) rng.addEventListener("input", () => { lbl.textContent = Number(rng.value).toFixed(1) + " h"; });
-          const saveBtn = root.querySelector("#btnSaveSleep");
-          if (saveBtn) saveBtn.addEventListener("click", () => {
-            state.sleepHours = rng ? Number(rng.value) : 8.0;
-            saveState();
-            renderHome();
-            renderLab();
-            closeSheet();
-          });
-        });
-      });
-
-      document.getElementById("btnQuickSession").addEventListener("click", () => {
-        if (activeWorkout) openActiveWorkoutSheet();
-        else selectTab("train");
-      });
-
-      document.getElementById("btnHeroStart").addEventListener("click", () => startWorkout());
-      document.getElementById("btnHeroEdit").addEventListener("click", () => {
-        isEditingRoutine = true;
-        selectTab("train");
-        renderTrain();
-      });
-
-      function openSpineSheet() {
-        openSheet(`
-          <div class="card-title" style="margin-bottom:4px">Estado Lumbar (L1–S1)</div>
-          <div class="muted" style="margin-bottom:14px">¿Cómo sentís la espalda baja hoy? La app adapta tu rutina automáticamente.</div>
-          <div style="display:grid;gap:8px;margin-bottom:16px">
-            <button class="btn-secondary" data-pain="0" style="justify-content:flex-start;padding:0 14px"><span class="dot green" style="margin-right:10px"></span> Sin dolor (0–1) · Rutina completa</button>
-            <button class="btn-secondary" data-pain="2" style="justify-content:flex-start;padding:0 14px"><span class="dot yellow" style="margin-right:10px"></span> Molestia leve (2–3) · Carga moderada</button>
-            <button class="btn-secondary" data-pain="5" style="justify-content:flex-start;padding:0 14px"><span class="dot red" style="margin-right:10px"></span> Dolor activo (≥4) · Solo movilidad</button>
-          </div>
-        `, (root) => {
-          root.querySelectorAll("[data-pain]").forEach((b) => {
-            b.addEventListener("click", () => {
-              state.spinePain = Number(b.dataset.pain);
-              saveState();
-              renderHome();
-              renderLab();
-              closeSheet();
-            });
-          });
-        });
-      }
-      document.getElementById("btnSpineCheckIn").addEventListener("click", openSpineSheet);
-
-      // ================= FITIA-STYLE NUTRITION SHEET =================
-      function openNutritionSheet() {
-        const tot = getTotals();
-        const hasYest = state.yesterdayMeals && state.yesterdayMeals.length > 0;
-        openSheet(`
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-            <span class="card-title">Nutrición</span>
-            <span class="mono" style="font-size:13px;color:var(--green);font-weight:700">${tot.kcal} / 2850 kcal</span>
-          </div>
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;text-align:center">
-            <div style="background:var(--surface-2);padding:10px 6px;border-radius:12px">
-              <div class="eyebrow">Prot</div>
-              <div class="mono" style="font-weight:800;margin-top:2px">${tot.prot}/154g</div>
-            </div>
-            <div style="background:var(--surface-2);padding:10px 6px;border-radius:12px">
-              <div class="eyebrow">Carbs</div>
-              <div class="mono" style="font-weight:800;margin-top:2px">${tot.carbs}/360g</div>
-            </div>
-            <div style="background:var(--surface-2);padding:10px 6px;border-radius:12px">
-              <div class="eyebrow">Grasas</div>
-              <div class="mono" style="font-weight:800;margin-top:2px">${tot.fat}/78g</div>
-            </div>
-          </div>
-          ${hasYest ? `<button class="btn-secondary" id="btnRepeatYest" style="width:100%;height:40px;margin-bottom:10px">Repetir ayer</button>` : ""}
-          <input class="input-field" id="foodSearch" placeholder="Buscar alimento (pollo, arroz, bife, palta...)" style="margin-bottom:10px" />
-          <div id="foodResults"></div>
-          ${state.meals.length ? `<div class="eyebrow" style="margin:14px 0 6px">Registrado hoy</div><div id="loggedMeals"></div>` : ""}
-        `, (root) => {
-          const inp = root.querySelector("#foodSearch");
-          const resEl = root.querySelector("#foodResults");
-          function renderFoods(q) {
-            if (!resEl) return;
-            const list = FOODS.filter((f) => !q || f.name.toLowerCase().includes(q.toLowerCase())).slice(0, 6);
-            resEl.innerHTML = list.map((f) => `
-              <div class="ex-row" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px">
-                <div>
-                  <div style="font-size:14px;font-weight:700">${f.name}</div>
-                  <div class="ex-sub mono">${Math.round(f.kcal * f.defG / 100)} kcal · P ${Math.round(f.p * f.defG / 100)}g · ${f.defG}g</div>
-                </div>
-                <button class="mini-btn" data-add-food="${f.id}">+${f.defG}g</button>
-              </div>
-            `).join("");
-            resEl.querySelectorAll("[data-add-food]").forEach((btn) => {
-              btn.addEventListener("click", () => {
-                const f = FOODS.find((x) => x.id === btn.dataset.addFood);
-                if (!f) return;
-                state.meals.push({ ...f, grams: f.defG, ts: Date.now() });
-                saveState();
-                renderHome();
-                openNutritionSheet();
-              });
-            });
-          }
-          if (inp) inp.addEventListener("input", () => renderFoods(inp.value));
-          renderFoods("");
-
-          const loggedEl = root.querySelector("#loggedMeals");
-          if (loggedEl) {
-            loggedEl.innerHTML = state.meals.map((m, i) => `
-              <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 2px;border-bottom:1px solid var(--hairline);font-size:13px">
-                <span>${m.name} (${m.grams}g)</span>
-                <button class="mini-btn danger" data-del-meal="${i}">×</button>
-              </div>
-            `).join("");
-            loggedEl.querySelectorAll("[data-del-meal]").forEach((b) => {
-              b.addEventListener("click", () => {
-                state.meals.splice(Number(b.dataset.delMeal), 1);
-                saveState();
-                renderHome();
-                openNutritionSheet();
-              });
-            });
-          }
-        });
-      }
-      document.getElementById("btnOpenNutrition").addEventListener("click", openNutritionSheet);
-
-      // ================= COACH VOICE/TEXT SHEET =================
-      document.getElementById("btnOpenCoach").addEventListener("click", () => {
-        openSheet(`
-          <div class="card-title" style="margin-bottom:4px">Kinet Coach</div>
-          <div class="muted" style="margin-bottom:12px">Escribí o dictá en español: "sumá 500ml de agua", "dormí 8 horas", "comí pollo con arroz".</div>
-          <div style="display:flex;gap:8px;margin-bottom:12px">
-            <input class="input-field" id="coachInput" placeholder="Ej: sumá 500ml de agua" />
-            <button class="btn-primary" id="btnCoachSend" style="width:auto;padding:0 16px;height:44px">Enviar</button>
-          </div>
-          <div id="coachReply" class="muted"></div>
-        `, (root) => {
-          const inp = root.querySelector("#coachInput");
-          const rep = root.querySelector("#coachReply");
-          const sendBtn = root.querySelector("#btnCoachSend");
-          if (sendBtn && inp && rep) sendBtn.addEventListener("click", () => {
-            const txt = (inp.value || "").toLowerCase();
-            if (!txt) return;
-            if (txt.includes("agua") || txt.includes("ml")) {
-              const m = txt.match(/(\d+)/);
-              const ml = m ? Number(m[1]) : 250;
-              state.waterMl += ml;
-              saveState(); renderHome();
-              rep.textContent = `Listo: sumé +${ml} ml de agua.`;
-              showToast(`+${ml} ml de agua`, () => { state.waterMl = Math.max(0, state.waterMl - ml); saveState(); renderHome(); });
-            } else if (txt.includes("dorm")) {
-              const m = txt.match(/(\d+(?:\.\d+)?)/);
-              state.sleepHours = m ? Number(m[1]) : 8;
-              saveState(); renderHome(); renderLab();
-              rep.textContent = `Registrado: ${state.sleepHours} h de sueño.`;
-            } else if (txt.includes("pollo") || txt.includes("bife") || txt.includes("arroz")) {
-              const f = FOODS.find((x) => txt.includes(x.id)) || FOODS[1];
-              state.meals.push({ ...f, grams: f.defG, ts: Date.now() });
-              saveState(); renderHome();
-              rep.textContent = `Sumado ${f.name} (${f.defG}g) a tu día.`;
-            } else {
-              rep.textContent = "Entendido. Podés registrar agua, sueño o comidas desde acá con 1 toque.";
-            }
-            inp.value = "";
-          });
-        });
-      });
-
-      // ================= TRAIN TAB (HEVY PRO + FITBOD + STRAVA) =================
-      document.querySelectorAll("[data-train-seg]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          document.querySelectorAll("[data-train-seg]").forEach((b) => b.classList.toggle("active", b === btn));
-          const isStr = btn.dataset.trainSeg === "strength";
-          document.getElementById("train-strength").style.display = isStr ? "block" : "none";
-          document.getElementById("train-run").style.display = isStr ? "none" : "block";
-        });
-      });
-
-      function renderTrain() {
-        const listEl = document.getElementById("routineList");
-        const editBtn = document.getElementById("btnToggleEditRoutine");
-        const addBtn = document.getElementById("btnAddExercise");
-        editBtn.textContent = isEditingRoutine ? "Listo" : "Editar";
-        editBtn.style.color = isEditingRoutine ? "var(--green)" : "var(--text)";
-        addBtn.style.display = isEditingRoutine ? "inline-flex" : "none";
-
-        listEl.innerHTML = state.routine.map((slot, idx) => {
-          const def = EXERCISE_CATALOG.find((e) => e.id === slot.id) || EXERCISE_CATALOG[0];
-          return `
-            <div class="ex-row">
-              <div class="ex-row-top">
-                <div>
-                  <div class="ex-name">${def.name}</div>
-                  <div class="ex-sub mono">${slot.sets} series × ${slot.reps} reps · ${slot.kg > 0 ? slot.kg + " kg" : "Peso corporal"}</div>
-                </div>
-                <span class="dot green"></span>
-              </div>
-              ${isEditingRoutine ? `
-                <div class="ex-edit-controls">
-                  <button class="mini-btn" data-swap="${idx}">Cambiar</button>
-                  <button class="mini-btn" data-sets="${idx}">+1 Serie</button>
-                  <button class="mini-btn" data-kg="${idx}">+2.5 kg</button>
-                  ${idx > 0 ? `<button class="mini-btn" data-up="${idx}">↑</button>` : ""}
-                  ${state.routine.length > 1 ? `<button class="mini-btn danger" data-del="${idx}">Eliminar</button>` : ""}
-                </div>
-              ` : ""}
-            </div>
-          `;
-        }).join("");
-
-        listEl.querySelectorAll("[data-del]").forEach((b) => {
-          b.addEventListener("click", () => {
-            state.routine.splice(Number(b.dataset.del), 1);
-            saveState(); renderTrain(); renderHome();
-          });
-        });
-        listEl.querySelectorAll("[data-up]").forEach((b) => {
-          b.addEventListener("click", () => {
-            const i = Number(b.dataset.up);
-            [state.routine[i - 1], state.routine[i]] = [state.routine[i], state.routine[i - 1]];
-            saveState(); renderTrain();
-          });
-        });
-        listEl.querySelectorAll("[data-sets]").forEach((b) => {
-          b.addEventListener("click", () => {
-            const s = state.routine[Number(b.dataset.sets)];
-            s.sets = s.sets >= 5 ? 2 : s.sets + 1;
-            saveState(); renderTrain();
-          });
-        });
-        listEl.querySelectorAll("[data-kg]").forEach((b) => {
-          b.addEventListener("click", () => {
-            const s = state.routine[Number(b.dataset.kg)];
-            s.kg = Number((s.kg + 2.5).toFixed(1));
-            saveState(); renderTrain();
-          });
-        });
-        listEl.querySelectorAll("[data-swap]").forEach((b) => {
-          b.addEventListener("click", () => openExercisePicker(Number(b.dataset.swap)));
-        });
-      }
-
-      function openExercisePicker(replaceIdx) {
-        openSheet(`
-          <div class="card-title" style="margin-bottom:10px">${replaceIdx !== null ? "Cambiar ejercicio" : "Agregar ejercicio"}</div>
-          <div>
-            ${EXERCISE_CATALOG.map((ex) => `
-              <div class="ex-row" style="display:flex;justify-content:space-between;align-items:center">
-                <div>
-                  <div class="ex-name">${ex.name}</div>
-                  <div class="ex-sub">${ex.safe ? ex.muscle : ex.reason}</div>
-                </div>
-                <button class="mini-btn" data-pick-ex="${ex.id}">${ex.safe ? "Elegir" : "Usar seguro"}</button>
-              </div>
-            `).join("")}
-          </div>
-        `, (root) => {
-          root.querySelectorAll("[data-pick-ex]").forEach((b) => {
-            b.addEventListener("click", () => {
-              const ex = EXERCISE_CATALOG.find((e) => e.id === b.dataset.pickEx);
-              const finalId = ex.safe ? ex.id : ex.safeAlt;
-              const finalDef = EXERCISE_CATALOG.find((e) => e.id === finalId);
-              const entry = { id: finalDef.id, sets: finalDef.sets, reps: finalDef.reps, kg: finalDef.kg };
-              if (replaceIdx !== null) state.routine[replaceIdx] = entry;
-              else state.routine.push(entry);
-              saveState(); renderTrain(); renderHome(); closeSheet();
-            });
-          });
-        });
-      }
-
-      document.getElementById("btnToggleEditRoutine").addEventListener("click", () => {
-        isEditingRoutine = !isEditingRoutine;
-        renderTrain();
-      });
-      document.getElementById("btnAddExercise").addEventListener("click", () => openExercisePicker(null));
-
-      // ================= HEVY PRO ACTIVE WORKOUT LOGGER =================
-      function startWorkout() {
-        if (!activeWorkout) {
-          activeWorkout = {
-            startedAt: Date.now(),
-            restSec: 0,
-            exercises: state.routine.map((slot) => ({
-              id: slot.id,
-              sets: Array.from({ length: slot.sets }, () => ({ kg: slot.kg, reps: slot.reps, done: false }))
-            }))
-          };
-          updateActiveBar();
-        }
-        openActiveWorkoutSheet();
-      }
-
-      function openActiveWorkoutSheet() {
-        if (!activeWorkout) return;
-        openSheet(`
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-            <div>
-              <div class="eyebrow">Entrenamiento Activo</div>
-              <div class="card-title">Fuerza Base</div>
-            </div>
-            <button class="mini-btn" id="btnFinishWorkout" style="background:var(--green);color:#000;border:none;font-weight:800">Finalizar</button>
-          </div>
-          ${activeWorkout.restSec > 0 ? `<div class="ex-row" style="display:flex;justify-content:space-between;align-items:center;border-color:var(--accent)"><span class="mono" style="font-weight:800;color:var(--accent)">Descanso · ${activeWorkout.restSec}s</span><button class="mini-btn" id="btnSkipRest">Saltar</button></div>` : ""}
-          ${activeWorkout.exercises.map((ex, ei) => {
-            const def = EXERCISE_CATALOG.find((e) => e.id === ex.id) || EXERCISE_CATALOG[0];
-            return `
-              <div class="ex-row">
-                <div class="ex-name">${def.name}</div>
-                <table class="set-table">
-                  <thead><tr><th>Serie</th><th>kg</th><th>Reps</th><th>✓</th></tr></thead>
-                  <tbody>
-                    ${ex.sets.map((s, si) => `
-                      <tr>
-                        <td class="mono muted">${si + 1}</td>
-                        <td><input class="set-input mono" type="number" step="2.5" value="${s.kg}" data-kg="${ei}:${si}" /></td>
-                        <td><input class="set-input mono" type="number" value="${s.reps}" data-reps="${ei}:${si}" /></td>
-                        <td><button class="set-check ${s.done ? "done" : ""}" data-done="${ei}:${si}">✓</button></td>
-                      </tr>
-                    `).join("")}
-                  </tbody>
-                </table>
-              </div>
-            `;
-          }).join("")}
-        `, (root) => {
-          root.querySelectorAll("[data-done]").forEach((btn) => {
-            btn.addEventListener("click", () => {
-              const [ei, si] = btn.dataset.done.split(":").map(Number);
-              const set = activeWorkout.exercises[ei].sets[si];
-              set.done = !set.done;
-              if (set.done) activeWorkout.restSec = 90;
-              openActiveWorkoutSheet();
-            });
-          });
-          root.querySelectorAll("[data-kg]").forEach((inp) => {
-            inp.addEventListener("change", () => {
-              const [ei, si] = inp.dataset.kg.split(":").map(Number);
-              activeWorkout.exercises[ei].sets[si].kg = Number(inp.value) || 0;
-            });
-          });
-          const skip = root.querySelector("#btnSkipRest");
-          if (skip) skip.addEventListener("click", () => { activeWorkout.restSec = 0; openActiveWorkoutSheet(); });
-          const finBtn = root.querySelector("#btnFinishWorkout");
-          if (finBtn) finBtn.addEventListener("click", () => {
-            state.completedWorkouts += 1;
-            activeWorkout = null;
-            saveState();
-            updateActiveBar();
-            renderHome();
-            renderLab();
-            closeSheet();
-            showToast("Entrenamiento guardado");
-          });
-        });
-      }
-
-      function updateActiveBar() {
-        const bar = document.getElementById("activeSessionBar");
-        bar.classList.toggle("visible", Boolean(activeWorkout));
-      }
-      document.getElementById("activeSessionBar").addEventListener("click", openActiveWorkoutSheet);
-      document.getElementById("btnStartActiveWorkout").addEventListener("click", startWorkout);
-
-      setInterval(() => {
-        if (activeWorkout) {
-          const sec = Math.floor((Date.now() - activeWorkout.startedAt) / 1000);
-          document.getElementById("activeSessionTimer").textContent =
-            `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
-          if (activeWorkout.restSec > 0) activeWorkout.restSec -= 1;
-        }
-      }, 1000);
-
-      // Visual Barbell Plate Loader
-      document.getElementById("btnOpenPlates").addEventListener("click", () => {
-        let targetKg = 37.5;
-        function renderPlateHtml(kg) {
-          const perSide = Math.max(0, (kg - 7.5) / 2);
-          const plates = [];
-          let rem = perSide;
-          for (const p of [10, 5]) { while (rem >= p - 0.01) { plates.push(p); rem -= p; } }
-          return `
-            <div class="card-title" style="margin-bottom:4px">Calculadora de Discos</div>
-            <div class="muted" style="margin-bottom:14px">Barra Casa 7.5 kg · Rango 7.5–67.5 kg</div>
-            <div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:14px">
-              <button class="btn-secondary" id="pMinus" style="height:40px">−5 kg</button>
-              <span class="mono" style="font-size:26px;font-weight:900">${kg.toFixed(1)} kg</span>
-              <button class="btn-secondary" id="pPlus" style="height:40px">+5 kg</button>
-            </div>
-            <svg width="100%" height="96" viewBox="0 0 320 96">
-              <rect x="20" y="44" width="280" height="8" rx="4" fill="#777"/>
-              ${plates.map((p, i) => `
-                <rect x="${86 - i * 16}" y="${p === 10 ? 16 : 26}" width="12" height="${p === 10 ? 64 : 44}" rx="3" fill="${p === 10 ? "#3b82f6" : "#30d158"}"/>
-                <rect x="${222 + i * 16}" y="${p === 10 ? 16 : 26}" width="12" height="${p === 10 ? 64 : 44}" rx="3" fill="${p === 10 ? "#3b82f6" : "#30d158"}"/>
-              `).join("")}
-            </svg>
-            <div class="muted" style="text-align:center;font-size:12px">Por lado: ${plates.length ? plates.map((p) => p + " kg").join(" + ") : "Solo barra (7.5 kg)"}</div>
-          `;
-        }
-        function mount(kg) {
-          targetKg = Math.max(7.5, Math.min(67.5, kg));
-          openSheet(renderPlateHtml(targetKg), (root) => {
-            const mBtn = root.querySelector("#pMinus");
-            const pBtn = root.querySelector("#pPlus");
-            if (mBtn) mBtn.addEventListener("click", () => mount(targetKg - 5));
-            if (pBtn) pBtn.addEventListener("click", () => mount(targetKg + 5));
-          });
-        }
-        mount(targetKg);
-      });
-
-      // ================= RUN MODE (STRAVA STYLE) =================
-      document.getElementById("btnToggleRun").addEventListener("click", () => {
-        const btn = document.getElementById("btnToggleRun");
-        if (!runTimer.running) {
-          runTimer.running = true;
-          btn.textContent = "Finalizar carrera";
-          runTimer.handle = setInterval(() => {
-            runTimer.sec += 1;
-            runTimer.distKm += 0.0029;
-            document.getElementById("runTimeVal").textContent =
-              `${String(Math.floor(runTimer.sec / 60)).padStart(2, "0")}:${String(runTimer.sec % 60).padStart(2, "0")}`;
-            document.getElementById("runDistVal").textContent = runTimer.distKm.toFixed(2) + " km";
-            document.getElementById("runPaceVal").textContent = "5:45 /km";
-          }, 1000);
-        } else {
-          clearInterval(runTimer.handle);
-          runTimer.running = false;
-          runTimer.sec = 0;
-          runTimer.distKm = 0;
-          btn.textContent = "Iniciar carrera";
-          showToast("Carrera guardada");
-        }
-      });
-
-      // ================= LAB TAB: 6-AXIS HEXAGONAL RADAR =================
-      function getLabAxes() {
-        const spineVal = state.spinePain >= 4 ? 0.30 : (state.spinePain >= 2 ? 0.65 : 0.92);
-        const strengthVal = Math.min(0.95, 0.66 + state.completedWorkouts * 0.04);
-        const muscleVal = 0.80; // FFMI 20.9 / ~25 natural ceiling
-        const speedVal = 0.56;
-        const jumpVal = 0.54;
-        const enduranceVal = state.sleepHours && state.sleepHours >= 7.5 ? 0.74 : 0.64;
-        return [
-          { key: "Fuerza", val: strengthVal, kpi: "1.15× BW", desc: "Fuerza relativa (e1RM) y progresión de cargas en ejercicios seguros." },
-          { key: "Músculo", val: muscleVal, kpi: "FFMI 20.9", desc: "Masa magra normalizada (70.0 kg · 171 cm) hacia tu límite genético natural." },
-          { key: "Velocidad", val: speedVal, kpi: "Fase 2", desc: "Aceleración 10–20 m y velocidad máxima (desbloqueo progresivo sin sobrecarga lumbar)." },
-          { key: "Salto", val: jumpVal, kpi: "38.4 cm", desc: "Potencia vertical (CMJ 240 fps y Sargent) y fuerza explosiva de tren inferior." },
-          { key: "Resistencia", val: enduranceVal, kpi: "Base Z2", desc: "Capacidad aeróbica, recuperación entre series y consistencia semanal." },
-          { key: "Columna", val: spineVal, kpi: spineStatus().cls === "green" ? "Óptima" : "Cuidado", desc: "Estabilidad, tolerancia y protección diaria de segmentos L1–S1." }
-        ];
-      }
-
-      function renderLab() {
-        const axes = getLabAxes();
-        const svg = document.getElementById("radarSvg");
-        const cx = 159, cy = 113, R = 74;
-        const n = axes.length;
-        const pts = (scaleFn) => axes.map((a, i) => {
-          const ang = -Math.PI / 2 + (i * 2 * Math.PI) / n;
-          const r = R * scaleFn(a, i);
-          return [cx + Math.cos(ang) * r, cy + Math.sin(ang) * r];
-        });
-
-        let html = "";
-        for (const ring of [0.25, 0.5, 0.75, 1.0]) {
-          const p = pts(() => ring).map((xy) => xy.map((v) => v.toFixed(1)).join(",")).join(" ");
-          html += `<polygon points="${p}" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="1"/>`;
-        }
-        for (let i = 0; i < n; i++) {
-          const ang = -Math.PI / 2 + (i * 2 * Math.PI) / n;
-          const x2 = cx + Math.cos(ang) * R;
-          const y2 = cy + Math.sin(ang) * R;
-          html += `<line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(255,255,255,0.10)" stroke-width="1"/>`;
-          const lx = cx + Math.cos(ang) * (R + 24);
-          const ly = cy + Math.sin(ang) * (R + 20) + 4;
-          const anchor = Math.abs(Math.cos(ang)) < 0.2 ? "middle" : (Math.cos(ang) > 0 ? "start" : "end");
-          const isSel = i === state.selectedLabAxis;
-          html += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" fill="${isSel ? "#ffffff" : "#9898a6"}" font-size="11" font-weight="${isSel ? "800" : "600"}">${axes[i].key}</text>`;
-        }
-        const dataPts = pts((a) => a.val);
-        const polyStr = dataPts.map((xy) => xy.map((v) => v.toFixed(1)).join(",")).join(" ");
-        html += `<polygon points="${polyStr}" fill="rgba(59,130,246,0.26)" stroke="#3b82f6" stroke-width="2.2"/>`;
-        dataPts.forEach(([x, y], i) => {
-          const isSel = i === state.selectedLabAxis;
-          html += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${isSel ? 5 : 3.5}" fill="${isSel ? "#ffffff" : "#3b82f6"}"/>`;
-        });
-        svg.innerHTML = html;
-
-        const grid = document.getElementById("labKpiGrid");
-        grid.innerHTML = axes.map((a, i) => `
-          <button class="kpi-tile ${i === state.selectedLabAxis ? "active" : ""}" data-lab-axis="${i}">
-            <div class="k-lbl">${a.key}</div>
-            <div class="k-val mono">${Math.round(a.val * 100)}%</div>
-          </button>
-        `).join("");
-        grid.querySelectorAll("[data-lab-axis]").forEach((b) => {
-          b.addEventListener("click", () => {
-            state.selectedLabAxis = Number(b.dataset.labAxis);
-            renderLab();
-          });
-        });
-
-        const cur = axes[state.selectedLabAxis];
-        document.getElementById("labAxisDetail").innerHTML =
-          `<strong style="color:var(--text)">${cur.key} (${cur.kpi})</strong> · ${cur.desc}`;
-
-        // Biomarkers
-        const doneCount = state.biomarkersDone.filter(Boolean).length;
-        document.getElementById("bioCountBadge").textContent = `${doneCount} / 6 ▾`;
-        const bioEl = document.getElementById("bioList");
-        bioEl.innerHTML = BIOMARKERS.map((name, i) => `
-          <button class="ex-row" data-bio="${i}" style="width:100%;display:flex;justify-content:space-between;align-items:center;color:var(--text);cursor:pointer;text-align:left">
-            <span style="font-size:13px">${name}</span>
-            <span style="color:${state.biomarkersDone[i] ? "var(--green)" : "var(--text-3)"};font-weight:800">${state.biomarkersDone[i] ? "✓" : "○"}</span>
-          </button>
-        `).join("");
-        bioEl.querySelectorAll("[data-bio]").forEach((b) => {
-          b.addEventListener("click", () => {
-            const idx = Number(b.dataset.bio);
-            state.biomarkersDone[idx] = !state.biomarkersDone[idx];
-            saveState(); renderLab();
-          });
-        });
-      }
-
-      document.querySelectorAll("[data-acc]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          document.getElementById(btn.dataset.acc).classList.toggle("open");
-        });
-      });
-
-      document.getElementById("btnTapTest").addEventListener("click", () => showToast("Test SNC listo: 64 taps / 10s · Normal"));
-      document.getElementById("btnExportBackup").addEventListener("click", () => showToast("Backup .axisbackup cifrado listo"));
-      document.getElementById("btnSettingsOutdoor").addEventListener("click", () => document.body.classList.toggle("outdoor"));
-      document.getElementById("btnStageOutdoor").addEventListener("click", () => document.body.classList.toggle("outdoor"));
-      document.getElementById("btnStageCompact").addEventListener("click", () => document.getElementById("phoneFrame").classList.toggle("compact-375"));
-      document.getElementById("btnStageReset").addEventListener("click", () => {
-        state = defaultState();
-        activeWorkout = null;
-        saveState();
-        updateActiveBar();
-        renderHome();
-        renderTrain();
-        renderLab();
-        showToast("Estado reiniciado a Día 1");
-      });
-
-      // ================= REAL 3D AUTO-ROTATING ANATOMICAL CANVAS =================
-      const canvas = document.getElementById("body3dCanvas");
-      const ctx = canvas && canvas.getContext ? canvas.getContext("2d") : null;
-      let rotY = 0.25;
-      let autoSpin = true;
-      let isDragging = false;
-      let lastDragX = 0;
-      let dragMoved = false;
-      let resumeTimer = null;
-      let projectedHotspots = [];
-
-      // Sculpted 3D anatomical parts (x, y, z, rx, ry, rz, kind, group, label)
-      const BODY_PARTS = [
-        // Core silhouette (smooth 3D anatomical volumes)
-        { x: 0, y: -116, z: 0, rx: 17, ry: 21, rz: 18, kind: "skin" }, // Head
-        { x: 0, y: -92, z: 0, rx: 9, ry: 11, rz: 9, kind: "skin" }, // Neck
-        { x: 0, y: -48, z: 0, rx: 32, ry: 36, rz: 19, kind: "skin" }, // Upper torso
-        { x: 0, y: 2, z: 0, rx: 24, ry: 28, rz: 16, kind: "skin" }, // Waist / Pelvis
-        // Sculpted Muscles — Front
-        { x: -14, y: -62, z: 14, rx: 14, ry: 11, rz: 8, kind: "muscle", group: "chest", label: "Pectoral Izq." },
-        { x: 14, y: -62, z: 14, rx: 14, ry: 11, rz: 8, kind: "muscle", group: "chest", label: "Pectoral Der." },
-        { x: -35, y: -68, z: 2, rx: 12, ry: 13, rz: 12, kind: "muscle", group: "shoulders", label: "Deltoides Izq." },
-        { x: 35, y: -68, z: 2, rx: 12, ry: 13, rz: 12, kind: "muscle", group: "shoulders", label: "Deltoides Der." },
-        { x: -42, y: -38, z: 2, rx: 9, ry: 20, rz: 9, kind: "muscle", group: "arms", label: "Brazo Izq." },
-        { x: 42, y: -38, z: 2, rx: 9, ry: 20, rz: 9, kind: "muscle", group: "arms", label: "Brazo Der." },
-        { x: -47, y: -2, z: 5, rx: 7, ry: 19, rz: 7, kind: "skin" }, // Forearm L
-        { x: 47, y: -2, z: 5, rx: 7, ry: 19, rz: 7, kind: "skin" }, // Forearm R
-        { x: 0, y: -26, z: 15, rx: 11, ry: 21, rz: 7, kind: "muscle", group: "abs", label: "Abdomen & Core" },
-        // Sculpted Muscles — Back
-        { x: -17, y: -50, z: -13, rx: 15, ry: 22, rz: 9, kind: "muscle", group: "lats", label: "Dorsal Izq." },
-        { x: 17, y: -50, z: -13, rx: 15, ry: 22, rz: 9, kind: "muscle", group: "lats", label: "Dorsal Der." },
-        { x: -13, y: 12, z: -13, rx: 14, ry: 15, rz: 10, kind: "muscle", group: "glutes", label: "Glúteo Izq." },
-        { x: 13, y: 12, z: -13, rx: 14, ry: 15, rz: 10, kind: "muscle", group: "glutes", label: "Glúteo Der." },
-        // Integrated Glowing 3D Lumbar Spine (L1–S1)
-        { x: 0, y: -30, z: -17, rx: 4.5, ry: 4, rz: 4.5, kind: "spine", label: "Columna L1–S1" },
-        { x: 0, y: -21, z: -18, rx: 4.8, ry: 4, rz: 4.8, kind: "spine", label: "Columna L1–S1" },
-        { x: 0, y: -12, z: -18, rx: 5.0, ry: 4, rz: 5.0, kind: "spine", label: "Columna L1–S1" },
-        { x: 0, y: -3, z: -17, rx: 5.2, ry: 4, rz: 5.2, kind: "spine", label: "Columna L1–S1" },
-        { x: 0, y: 6, z: -16, rx: 5.4, ry: 4, rz: 5.4, kind: "spine", label: "Columna L1–S1" },
-        // Lower Body (Quads, Hamstrings, Calves)
-        { x: -16, y: 50, z: 5, rx: 13, ry: 31, rz: 13, kind: "muscle", group: "quads", label: "Cuádriceps Izq." },
-        { x: 16, y: 50, z: 5, rx: 13, ry: 31, rz: 13, kind: "muscle", group: "quads", label: "Cuádriceps Der." },
-        { x: -16, y: 52, z: -7, rx: 11, ry: 27, rz: 10, kind: "muscle", group: "hamstrings", label: "Isquiotibial Izq." },
-        { x: 16, y: 52, z: -7, rx: 11, ry: 27, rz: 10, kind: "muscle", group: "hamstrings", label: "Isquiotibial Der." },
-        { x: -16, y: 102, z: -2, rx: 9, ry: 28, rz: 9, kind: "skin" }, // Shin L
-        { x: 16, y: 102, z: -2, rx: 9, ry: 28, rz: 9, kind: "skin" }, // Shin R
-        { x: -16, y: 98, z: -8, rx: 8.5, ry: 18, rz: 8, kind: "muscle", group: "calves", label: "Gemelo Izq." },
-        { x: 16, y: 98, z: -8, rx: 8.5, ry: 18, rz: 8, kind: "muscle", group: "calves", label: "Gemelo Der." }
-      ];
-
-      function draw3DBody() {
-        if (!ctx) return;
-        const w = canvas.width, h = canvas.height;
-        ctx.clearRect(0, 0, w, h);
-        const cx = w / 2, cy = h / 2 - 4;
-        const fov = 440;
-
-        // 3D Illuminated Podium Ring
-        ctx.save();
-        ctx.beginPath();
-        ctx.ellipse(cx, cy + 136, 78, 15, 0, 0, Math.PI * 2);
-        ctx.strokeStyle = "rgba(59, 130, 246, 0.55)";
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-        const podGrad = ctx.createRadialGradient(cx, cy + 136, 8, cx, cy + 136, 82);
-        podGrad.addColorStop(0, "rgba(59, 130, 246, 0.22)");
-        podGrad.addColorStop(1, "rgba(59, 130, 246, 0)");
-        ctx.fillStyle = podGrad;
-        ctx.fill();
-        ctx.restore();
-
-        const cosY = Math.cos(rotY);
-        const sinY = Math.sin(rotY);
-        const spColor = spineStatus().color;
-
-        const transformed = BODY_PARTS.map((p) => {
-          const rx3 = p.x * cosY - p.z * sinY;
-          const rz3 = p.x * sinY + p.z * cosY;
-          const scale = fov / (fov - rz3);
-          const sx = cx + rx3 * scale;
-          const sy = cy + p.y * scale;
-          // Apparent horizontal radius smoothly blends rx and rz by rotation angle
-          const appRx = Math.hypot(p.rx * cosY, p.rz * sinY) * scale;
-          const appRy = p.ry * scale;
-          return { ...p, sx, sy, rz3, appRx, appRy, scale };
-        }).sort((a, b) => a.rz3 - b.rz3); // Painter's Z-depth sort
-
-        projectedHotspots = [];
-        for (const pt of transformed) {
-          ctx.save();
-          ctx.beginPath();
-          ctx.ellipse(pt.sx, pt.sy, Math.max(2, pt.appRx), Math.max(2, pt.appRy), 0, 0, Math.PI * 2);
-
-          const gx = pt.sx - pt.appRx * 0.32;
-          const gy = pt.sy - pt.appRy * 0.32;
-          const grad = ctx.createRadialGradient(gx, gy, 1, pt.sx, pt.sy, Math.max(pt.appRx, pt.appRy) * 1.2);
-
-          if (pt.kind === "spine") {
-            grad.addColorStop(0, "#ffffff");
-            grad.addColorStop(0.4, spColor);
-            grad.addColorStop(1, "rgba(0,0,0,0.4)");
-            ctx.shadowColor = spColor;
-            ctx.shadowBlur = 12;
-          } else if (pt.kind === "muscle") {
-            const rec = state.muscleRecovery[pt.group] || 92;
-            const cTop = rec >= 85 ? "#4ade80" : (rec >= 65 ? "#facc15" : "#f87171");
-            const cMid = rec >= 85 ? "#22c55e" : (rec >= 65 ? "#eab308" : "#ef4444");
-            grad.addColorStop(0, cTop);
-            grad.addColorStop(0.6, cMid);
-            grad.addColorStop(1, "#0b2e19");
-          } else {
-            grad.addColorStop(0, "#3a3a48");
-            grad.addColorStop(0.65, "#1c1c24");
-            grad.addColorStop(1, "#0b0b0f");
-          }
-          ctx.fillStyle = grad;
-          ctx.fill();
-          ctx.restore();
-
-          if (pt.kind === "muscle" || pt.kind === "spine") {
-            projectedHotspots.push(pt);
-          }
-        }
-      }
-
-      function animate3D() {
-        if (autoSpin && !isDragging) rotY += 0.009;
-        draw3DBody();
-        if (typeof window.requestAnimationFrame === "function") {
-          // Guard against synchronous mock RAF in Node E2E
-          if (!window.__KINET_NODE_TEST__) window.requestAnimationFrame(animate3D);
-        }
-      }
-
-      const wrap = document.getElementById("body3dWrap");
-      wrap.addEventListener("pointerdown", (e) => {
-        isDragging = true; dragMoved = false; lastDragX = e.clientX; autoSpin = false;
-        if (resumeTimer) clearTimeout(resumeTimer);
-      });
-      wrap.addEventListener("pointermove", (e) => {
-        if (!isDragging) return;
-        const dx = e.clientX - lastDragX;
-        if (Math.abs(dx) > 3) dragMoved = true;
-        rotY += dx * 0.015;
-        lastDragX = e.clientX;
-      });
-      wrap.addEventListener("pointerup", (e) => {
-        isDragging = false;
-        resumeTimer = setTimeout(() => { autoSpin = true; }, 3000);
-        if (!dragMoved && canvas.getBoundingClientRect) {
-          const rect = canvas.getBoundingClientRect();
-          const px = (e.clientX - rect.left) * (canvas.width / Math.max(1, rect.width));
-          const py = (e.clientY - rect.top) * (canvas.height / Math.max(1, rect.height));
-          let hit = null, bestDist = 44;
-          for (let i = projectedHotspots.length - 1; i >= 0; i--) {
-            const h = projectedHotspots[i];
-            const d = Math.hypot(px - h.sx, py - h.sy);
-            if (d < bestDist) { bestDist = d; hit = h; }
-          }
-          if (hit) {
-            if (hit.kind === "spine") openSpineSheet();
-            else {
-              const rec = state.muscleRecovery[hit.group] || 92;
-              openSheet(`
-                <div class="eyebrow">Recuperación Muscular</div>
-                <div class="card-title" style="margin:4px 0 8px">${hit.label}</div>
-                <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:16px">
-                  <span class="mono" style="font-size:32px;font-weight:900;color:var(--green)">${rec}%</span>
-                  <span class="muted">Listo para entrenar</span>
-                </div>
-                <button class="btn-primary" id="btnTrainGroup">Ir a mi rutina</button>
-              `, (root) => {
-                const tg = root.querySelector("#btnTrainGroup");
-                if (tg) tg.addEventListener("click", () => { closeSheet(); selectTab("train"); });
-              });
-            }
-          }
-        }
-      });
-
-      // Expose clean hit-test helper for automated verification
-      window.findNearestMuscle = function (x, y) {
-        if (x < -500 || y < -500) return null;
-        let hit = null, best = 44;
-        for (const h of projectedHotspots) {
-          const d = Math.hypot(x - h.sx, y - h.sy);
-          if (d < best) { best = d; hit = h.label; }
-        }
-        return hit;
-      };
-
-      // Boot
-      renderHome();
-      renderTrain();
-      renderLab();
-      draw3DBody();
-      if (typeof navigator !== "undefined") animate3D();
-    })();
-  </script>
+  <script src="vendor/three.min.js"></script>
+  <script src="vendor/GLTFLoader.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>

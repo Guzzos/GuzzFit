@@ -539,6 +539,37 @@ public final class SettingsStore {
         static let lastSideStoreRefreshEpoch = "axis.settings.sidestore_refresh_epoch"
         static let creatineStartEpoch = "axis.settings.creatine_start_epoch"
         static let appLanguage = "axis.settings.app_language"
+        static let bodyMeasurements = "axis.settings.body_measurements_json"
+    }
+
+    public struct BodyMeasurementsProfile: Codable, Sendable, Equatable {
+        public var isCustom: Bool
+        public var heightCm: Double
+        public var weightKg: Double
+        public var chestCm: Double
+        public var waistCm: Double
+        public var armCm: Double
+        public var thighCm: Double
+        public var calfCm: Double
+
+        public static let genericMaleDefault = BodyMeasurementsProfile(
+            isCustom: false,
+            heightCm: 175.0,
+            weightKg: 72.0,
+            chestCm: 96.0,
+            waistCm: 78.0,
+            armCm: 33.0,
+            thighCm: 54.0,
+            calfCm: 36.0
+        )
+    }
+
+    public var bodyMeasurements: BodyMeasurementsProfile {
+        didSet {
+            if let data = try? JSONEncoder().encode(bodyMeasurements) {
+                UserDefaults.standard.set(data, forKey: Keys.bodyMeasurements)
+            }
+        }
     }
 
     public var appLanguage: String {
@@ -631,6 +662,12 @@ public final class SettingsStore {
         let creatineEpoch = defaults.double(forKey: Keys.creatineStartEpoch)
         self.creatineStartDate = creatineEpoch > 0 ? Date(timeIntervalSince1970: creatineEpoch) : nil
         self.appLanguage = defaults.string(forKey: Keys.appLanguage) ?? "es-AR"
+        if let rawMeasures = defaults.data(forKey: Keys.bodyMeasurements),
+           let decodedMeasures = try? JSONDecoder().decode(BodyMeasurementsProfile.self, from: rawMeasures) {
+            self.bodyMeasurements = decodedMeasures
+        } else {
+            self.bodyMeasurements = .genericMaleDefault
+        }
     }
 
     public func profile(forId id: String) -> EquipmentProfile {

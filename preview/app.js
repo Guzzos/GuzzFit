@@ -55,7 +55,16 @@
       muscleRecovery: { chest: 94, shoulders: 91, abs: 96, quads: 88, lats: 92, glutes: 90, hamstrings: 89, calves: 95, arms: 93 },
       selectedLabAxis: 0,
       selectedHistoryIdx: 0,
-      historyRange: "30D"
+      historyRange: "30D",
+      bodyMeasurements: {
+        isCustom: false,
+        heightCm: 171,
+        weightKg: 70,
+        chestCm: 96,
+        waistCm: 76,
+        armCm: 33,
+        thighCm: 54
+      }
     };
   }
 
@@ -649,7 +658,42 @@
     bioEl.querySelectorAll("[data-bio]").forEach((b) => b.addEventListener("click", () => {
       const idx = Number(b.dataset.bio); state.biomarkersDone[idx] = !state.biomarkersDone[idx]; saveState(); renderLab();
     }));
+
+    // Body measurements sync
+    const bm = state.bodyMeasurements || defaultState().bodyMeasurements;
+    const badge = document.getElementById("measureModeBadge");
+    if (badge) badge.textContent = bm.isCustom ? "Calibrado ▾" : "Genérico ▾";
+    const mH = document.getElementById("mHeight"); if (mH) mH.value = bm.heightCm;
+    const mW = document.getElementById("mWeight"); if (mW) mW.value = bm.weightKg;
+    const mC = document.getElementById("mChest"); if (mC) mC.value = bm.chestCm;
+    const mWa = document.getElementById("mWaist"); if (mWa) mWa.value = bm.waistCm;
+    const mA = document.getElementById("mArm"); if (mA) mA.value = bm.armCm;
+    const mT = document.getElementById("mThigh"); if (mT) mT.value = bm.thighCm;
   }
+
+  document.getElementById("btnApplyMeasures").addEventListener("click", () => {
+    state.bodyMeasurements = {
+      isCustom: true,
+      heightCm: Number(document.getElementById("mHeight").value) || 171,
+      weightKg: Number(document.getElementById("mWeight").value) || 70,
+      chestCm: Number(document.getElementById("mChest").value) || 96,
+      waistCm: Number(document.getElementById("mWaist").value) || 76,
+      armCm: Number(document.getElementById("mArm").value) || 33,
+      thighCm: Number(document.getElementById("mThigh").value) || 54
+    };
+    saveState();
+    renderLab();
+    if (window.applyGuzzfitBodyProportions) window.applyGuzzfitBodyProportions();
+    showToast("Cuerpo 3D calibrado con tus medidas");
+  });
+
+  document.getElementById("btnResetMeasures").addEventListener("click", () => {
+    state.bodyMeasurements = defaultState().bodyMeasurements;
+    saveState();
+    renderLab();
+    if (window.applyGuzzfitBodyProportions) window.applyGuzzfitBodyProportions();
+    showToast("Cuerpo 3D en modo genérico");
+  });
 
   document.querySelectorAll("[data-acc]").forEach((btn) => btn.addEventListener("click", () => {
     document.getElementById(btn.dataset.acc).classList.toggle("open");
@@ -725,10 +769,51 @@
       spineMat.emissive.set(hex);
     };
 
+    const bones = {};
+    const clampScale = (v, min = 0.78, max = 1.35) => Math.max(min, Math.min(max, v));
+
+    window.applyGuzzfitBodyProportions = function () {
+      const bm = state.bodyMeasurements || defaultState().bodyMeasurements;
+      const badgeEl = document.getElementById("body3dBadge");
+
+      // Male athletic base proportions (wider shoulders/chest, narrower hips, natural A-pose)
+      const chest = bm.isCustom ? clampScale(bm.chestCm / 96) : 1.0;
+      const waist = bm.isCustom ? clampScale(bm.waistCm / 78) : 1.0;
+      const arm = bm.isCustom ? clampScale(bm.armCm / 33) : 1.0;
+      const thigh = bm.isCustom ? clampScale(bm.thighCm / 54) : 1.0;
+      const height = bm.isCustom ? clampScale(bm.heightCm / 175, 0.85, 1.2) : 1.0;
+
+      pivot.scale.set(1.0, height, 1.0);
+      if (bones["mixamorig:Hips"]) bones["mixamorig:Hips"].scale.set(0.84 * waist, 1.0, 0.88 * waist);
+      if (bones["mixamorig:Spine"]) bones["mixamorig:Spine"].scale.set(0.95 * waist, 1.0, 0.95 * waist);
+      if (bones["mixamorig:Spine2"]) bones["mixamorig:Spine2"].scale.set(1.16 * chest, 1.0, 1.08 * chest);
+      if (bones["mixamorig:LeftShoulder"]) bones["mixamorig:LeftShoulder"].scale.set(1.12 * chest, 1.0, 1.05);
+      if (bones["mixamorig:RightShoulder"]) bones["mixamorig:RightShoulder"].scale.set(1.12 * chest, 1.0, 1.05);
+      if (bones["mixamorig:LeftArm"]) {
+        bones["mixamorig:LeftArm"].rotation.z = -1.02; // Natural athletic A-pose
+        bones["mixamorig:LeftArm"].scale.set(1.08 * arm, 1.0, 1.08 * arm);
+      }
+      if (bones["mixamorig:RightArm"]) {
+        bones["mixamorig:RightArm"].rotation.z = 1.02;
+        bones["mixamorig:RightArm"].scale.set(1.08 * arm, 1.0, 1.08 * arm);
+      }
+      if (bones["mixamorig:LeftUpLeg"]) bones["mixamorig:LeftUpLeg"].scale.set(1.06 * thigh, 1.0, 1.06 * thigh);
+      if (bones["mixamorig:RightUpLeg"]) bones["mixamorig:RightUpLeg"].scale.set(1.06 * thigh, 1.0, 1.06 * thigh);
+
+      if (badgeEl) {
+        badgeEl.textContent = bm.isCustom
+          ? `3D Calibrado · ${bm.weightKg} kg · ${bm.heightCm} cm`
+          : "3D Genérico · Cargá tus medidas en Lab";
+      }
+    };
+
     const loader = new THREE.GLTFLoader();
     loader.load("assets/guzzfit_body.glb", (gltf) => {
       const model = gltf.scene;
       model.traverse((obj) => {
+        if (obj.isBone && obj.name) {
+          bones[obj.name] = obj;
+        }
         if (obj.isMesh) {
           const isJoint = obj.name.toLowerCase().includes("joint");
           obj.material = new THREE.MeshStandardMaterial({
@@ -743,7 +828,7 @@
       // Xbot.glb is natively ~1.78m tall, centered at (0,0,0) standing on y=0
       model.position.set(0, 0.02, 0);
       pivot.add(model);
-      document.getElementById("body3dBadge").textContent = "3D · Arrastrá para girar · Tocá L1–S1";
+      window.applyGuzzfitBodyProportions();
     }, undefined, () => {
       document.getElementById("body3dBadge").textContent = "Modelo 3D listo en iOS SceneKit";
     });

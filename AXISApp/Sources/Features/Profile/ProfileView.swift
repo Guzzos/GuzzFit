@@ -48,6 +48,7 @@ public struct ProfileView: View {
                     athleteHeaderCard
                     fourPillarRadarCard
                     progressHistoryCard
+                    bodyMeasurements3DCard
                     navigationSectionsCard
                 }
                 .padding(.horizontal, layout.horizontalPadding)
@@ -279,6 +280,52 @@ public struct ProfileView: View {
                     context.stroke(line, with: .color(palette.accent), lineWidth: 2.5)
                 }
                 .frame(height: 82)
+            }
+        }
+    }
+
+    private var bodyMeasurements3DCard: some View {
+        @Bindable var settings = settingsStore
+        return AxisCard {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text("Medidas Corporales (Cuerpo 3D)")
+                        .font(AxisTypography.cardTitle)
+                        .foregroundStyle(palette.textPrimary)
+                    Spacer()
+                    AxisPillBadge(
+                        settings.bodyMeasurements.isCustom ? "Calibrado" : "Genérico",
+                        systemImage: "figure.stand",
+                        tint: settings.bodyMeasurements.isCustom ? palette.trafficGreen : palette.textSecondary
+                    )
+                }
+
+                Stepper("Altura: \(Int(settings.bodyMeasurements.heightCm)) cm", value: $settings.bodyMeasurements.heightCm, in: 145...210, step: 1)
+                    .font(.caption.weight(.semibold))
+                Stepper("Pecho: \(Int(settings.bodyMeasurements.chestCm)) cm", value: $settings.bodyMeasurements.chestCm, in: 75...135, step: 1)
+                    .font(.caption.weight(.semibold))
+                Stepper("Cintura: \(Int(settings.bodyMeasurements.waistCm)) cm", value: $settings.bodyMeasurements.waistCm, in: 60...120, step: 1)
+                    .font(.caption.weight(.semibold))
+                Stepper("Brazo: \(Int(settings.bodyMeasurements.armCm)) cm", value: $settings.bodyMeasurements.armCm, in: 22...52, step: 1)
+                    .font(.caption.weight(.semibold))
+                Stepper("Muslo: \(Int(settings.bodyMeasurements.thighCm)) cm", value: $settings.bodyMeasurements.thighCm, in: 38...78, step: 1)
+                    .font(.caption.weight(.semibold))
+
+                HStack(spacing: 8) {
+                    Button("Aplicar al 3D") {
+                        settings.bodyMeasurements.isCustom = true
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .font(.caption.weight(.bold))
+                    .frame(maxWidth: .infinity, minHeight: 40)
+
+                    Button("Usar Genérico") {
+                        settings.bodyMeasurements = .genericMaleDefault
+                    }
+                    .buttonStyle(.bordered)
+                    .font(.caption.weight(.bold))
+                    .frame(maxWidth: .infinity, minHeight: 40)
+                }
             }
         }
     }

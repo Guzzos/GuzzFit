@@ -106,6 +106,7 @@ public struct InteractiveBodyMapView: View {
     @Environment(\.axisPalette) private var palette
     @Environment(\.axisLayout) private var layout
     @Environment(DailyStore.self) private var dailyStore
+    @Environment(SettingsStore.self) private var settingsStore
 
     @Binding public var isExpanded: Bool
 
@@ -144,7 +145,8 @@ public struct InteractiveBodyMapView: View {
                     #if canImport(SceneKit)
                     BodySceneKit3DView(
                         spineTrafficLight: dailyStore.prescription.spineTrafficLight,
-                        isOutdoorHighContrast: palette.isOutdoorHighContrast
+                        isOutdoorHighContrast: palette.isOutdoorHighContrast,
+                        measurements: settingsStore.bodyMeasurements
                     )
                     .frame(height: isExpanded ? 340 : 220)
                     #else
@@ -198,9 +200,16 @@ public struct InteractiveBodyMapView: View {
 
     private var headerRow: some View {
         HStack(spacing: 8) {
-            Text("Tu Cuerpo")
-                .font(AxisTypography.cardTitle)
-                .foregroundStyle(palette.textPrimary)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Tu Cuerpo 3D")
+                    .font(AxisTypography.cardTitle)
+                    .foregroundStyle(palette.textPrimary)
+                Text(settingsStore.bodyMeasurements.isCustom
+                     ? "Calibrado · \(Int(settingsStore.bodyMeasurements.heightCm)) cm · \(String(format: "%.1f", settingsStore.bodyMeasurements.weightKg)) kg"
+                     : "Genérico · Cargá tus medidas en Lab")
+                    .font(.caption2)
+                    .foregroundStyle(palette.textSecondary)
+            }
 
             Spacer()
 
@@ -658,10 +667,18 @@ public enum BodyMapCatalog {
 private struct BodySceneKit3DView: View {
     let spineTrafficLight: SpineTrafficLight
     let isOutdoorHighContrast: Bool
+    let measurements: SettingsStore.BodyMeasurementsProfile
 
     private var scene: SCNScene {
         let s = SCNScene()
         s.background.contents = isOutdoorHighContrast ? UIColor(white: 0.96, alpha: 1.0) : UIColor.black
+
+        let hScale: Float = measurements.isCustom ? Float(max(0.85, min(1.20, measurements.heightCm / 175.0))) : 1.0
+        let chestScale: Float = measurements.isCustom ? Float(max(0.82, min(1.30, measurements.chestCm / 96.0))) : 1.0
+        let waistScale: Float = measurements.isCustom ? Float(max(0.80, min(1.30, measurements.waistCm / 78.0))) : 1.0
+        let armScale: Float = measurements.isCustom ? Float(max(0.80, min(1.35, measurements.armCm / 33.0))) : 1.0
+        let thighScale: Float = measurements.isCustom ? Float(max(0.82, min(1.32, measurements.thighCm / 54.0))) : 1.0
+        let calfScale: Float = measurements.isCustom ? Float(max(0.82, min(1.32, measurements.calfCm / 36.0))) : 1.0
 
         // Camera
         let cameraNode = SCNNode()
@@ -738,22 +755,23 @@ private struct BodySceneKit3DView: View {
         addPart(SCNSphere(radius: 0.15), mat: bodyMat, pos: SCNVector3(0, 0.94, 0), scale: SCNVector3(0.92, 1.12, 0.98))
         addPart(SCNCapsule(capRadius: 0.065, height: 0.22), mat: bodyMat, pos: SCNVector3(0, 0.74, 0))
 
-        // Sculpted Torso & Pelvis
-        addPart(SCNCapsule(capRadius: 0.22, height: 0.62), mat: bodyMat, pos: SCNVector3(0, 0.38, 0), scale: SCNVector3(1.12, 1.0, 0.68))
-        addPart(SCNCapsule(capRadius: 0.18, height: 0.36), mat: bodyMat, pos: SCNVector3(0, 0.02, 0), scale: SCNVector3(1.04, 1.0, 0.66))
+        // Sculpted Torso & Pelvis (male athletic V-taper + calibrated scales)
+        addPart(SCNCapsule(capRadius: 0.22, height: 0.62), mat: bodyMat, pos: SCNVector3(0, 0.38, 0), scale: SCNVector3(1.18 * chestScale, 1.0, 0.68 * chestScale))
+        addPart(SCNCapsule(capRadius: 0.16, height: 0.36), mat: bodyMat, pos: SCNVector3(0, 0.02, 0), scale: SCNVector3(0.92 * waistScale, 1.0, 0.64 * waistScale))
 
         // Sculpted Muscle Groups (Pecs, Delts, Abs, Lats, Quads, Calves)
         for sign: Float in [-1, 1] {
-            addPart(SCNSphere(radius: 0.105), mat: muscleMat, pos: SCNVector3(sign * 0.11, 0.50, 0.10), scale: SCNVector3(1.1, 0.72, 0.6))
-            addPart(SCNSphere(radius: 0.085), mat: muscleMat, pos: SCNVector3(sign * 0.30, 0.56, 0.0), scale: SCNVector3(0.95, 1.05, 0.92))
-            addPart(SCNCapsule(capRadius: 0.062, height: 0.36), mat: bodyMat, pos: SCNVector3(sign * 0.34, 0.32, 0.0), rotZ: sign * 0.12)
-            addPart(SCNCapsule(capRadius: 0.052, height: 0.34), mat: bodyMat, pos: SCNVector3(sign * 0.39, 0.02, 0.02), rotZ: sign * 0.08)
-            addPart(SCNSphere(radius: 0.095), mat: muscleMat, pos: SCNVector3(sign * 0.14, 0.36, -0.10), scale: SCNVector3(1.0, 1.45, 0.55))
+            addPart(SCNSphere(radius: 0.105), mat: muscleMat, pos: SCNVector3(sign * 0.11 * chestScale, 0.50, 0.10), scale: SCNVector3(1.12 * chestScale, 0.72, 0.62 * chestScale))
+            addPart(SCNSphere(radius: 0.088), mat: muscleMat, pos: SCNVector3(sign * 0.31 * chestScale, 0.56, 0.0), scale: SCNVector3(0.98 * armScale, 1.05, 0.94 * armScale))
+            addPart(SCNCapsule(capRadius: 0.064, height: 0.36), mat: bodyMat, pos: SCNVector3(sign * 0.35 * chestScale, 0.32, 0.0), scale: SCNVector3(armScale, 1.0, armScale), rotZ: sign * 0.12)
+            addPart(SCNCapsule(capRadius: 0.052, height: 0.34), mat: bodyMat, pos: SCNVector3(sign * 0.40 * chestScale, 0.02, 0.02), scale: SCNVector3(armScale, 1.0, armScale), rotZ: sign * 0.08)
+            addPart(SCNSphere(radius: 0.095), mat: muscleMat, pos: SCNVector3(sign * 0.14 * chestScale, 0.36, -0.10), scale: SCNVector3(1.04 * chestScale, 1.45, 0.55))
             // Legs: Quads, Hamstrings, Calves
-            addPart(SCNCapsule(capRadius: 0.098, height: 0.54), mat: muscleMat, pos: SCNVector3(sign * 0.13, -0.34, 0.02), scale: SCNVector3(1.0, 1.0, 0.95))
-            addPart(SCNCapsule(capRadius: 0.072, height: 0.52), mat: bodyMat, pos: SCNVector3(sign * 0.13, -0.82, -0.01))
-            addPart(SCNSphere(radius: 0.068), mat: muscleMat, pos: SCNVector3(sign * 0.13, -0.74, -0.05), scale: SCNVector3(0.9, 1.4, 0.8))
+            addPart(SCNCapsule(capRadius: 0.098, height: 0.54), mat: muscleMat, pos: SCNVector3(sign * 0.13, -0.34, 0.02), scale: SCNVector3(thighScale, 1.0, thighScale))
+            addPart(SCNCapsule(capRadius: 0.072, height: 0.52), mat: bodyMat, pos: SCNVector3(sign * 0.13, -0.82, -0.01), scale: SCNVector3(calfScale, 1.0, calfScale))
+            addPart(SCNSphere(radius: 0.068), mat: muscleMat, pos: SCNVector3(sign * 0.13, -0.74, -0.05), scale: SCNVector3(0.9 * calfScale, 1.4, 0.8 * calfScale))
         }
+        bodyRoot.scale = SCNVector3(1.0, hScale, 1.0)
 
         // Core Abs
         addPart(SCNCapsule(capRadius: 0.075, height: 0.30), mat: muscleMat, pos: SCNVector3(0, 0.24, 0.115), scale: SCNVector3(1.15, 1.0, 0.45))

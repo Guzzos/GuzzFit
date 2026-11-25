@@ -72,6 +72,7 @@
       province: "san_luis",
       objective: "masa_etapas",
       ageYears: 17,
+      birthDate: "",
       waterMl: 0,
       sleepSessions: [], // { bedMs, wakeMs } — zero fake nights!
       activeSleepBedMs: null,
@@ -166,7 +167,19 @@
     };
   }
 
+  function getAgeYears(nowDate = new Date()) {
+    if (state.birthDate && /^\d{4}-\d{2}-\d{2}$/.test(state.birthDate)) {
+      const [y, m, d] = state.birthDate.split("-").map(Number);
+      let age = nowDate.getFullYear() - y;
+      const mDiff = (nowDate.getMonth() + 1) - m;
+      if (mDiff < 0 || (mDiff === 0 && nowDate.getDate() < d)) age -= 1;
+      return Math.min(100, Math.max(12, age));
+    }
+    return state.ageYears || 17;
+  }
+
   function deriveState() {
+    const age = getAgeYears();
     const wTrend = rolling7DayWeight();
     const wCalc = wTrend || 70.0;
     const hCm = latestEventValue("height");
@@ -198,22 +211,22 @@
     if (bodyComp) {
       if (state.objective === "masa_etapas") {
         const headroom = ceiling ? Math.max(0, ceiling.maxLbmKg - bodyComp.leanMassKg) : 8;
-        const stageGain = Math.min(3.0, Math.max(0.5, headroom));
-        surplus = state.ageYears < 19 ? 300 : 350;
+        let stageGain = Math.min(3.0, Math.max(0.5, headroom));
+        surplus = age < 19 ? 300 : 350;
         goalPlan = { stageGain, nextLeanKg: bodyComp.leanMassKg + stageGain, surplus, desc: `Etapa +${stageGain.toFixed(1)} kg magros · superávit +${surplus} kcal` };
       } else if (state.objective === "recomposicion") {
         surplus = 0;
         goalPlan = { stageGain: 1.5, nextLeanKg: bodyComp.leanMassKg + 1.5, surplus: 0, desc: "Recomposición calórica · proteína alta" };
       } else {
-        surplus = state.ageYears < 19 ? -200 : -350;
+        surplus = age < 19 ? -200 : -350;
         goalPlan = { stageGain: 0, nextLeanKg: bodyComp.leanMassKg, surplus, desc: "Recorte muy suave cuidando desarrollo" };
       }
     }
 
-    // Schofield/Henry < 19
-    const bmr = state.ageYears < 19
+    // Schofield/Henry < 19 -> Mifflin-St Jeor >= 19
+    const bmr = age < 19
       ? (state.sex === "male" ? 17.686 * wCalc + 658.2 : 13.384 * wCalc + 692.6)
-      : (10 * wCalc + 6.25 * hCalc - 5 * state.ageYears + (state.sex === "male" ? 5 : -161));
+      : (10 * wCalc + 6.25 * hCalc - 5 * age + (state.sex === "male" ? 5 : -161));
     const tdee = bmr * 1.55;
     const targetKcal = Math.max(1600, Math.round(tdee + surplus));
     const proteinG = Math.round(wCalc * 2.0);
@@ -235,11 +248,12 @@
     }
 
     // Sleep EWMA & Nap
+    const sleepTargetH = age < 19 ? 8.5 : 8.0;
     const nights = state.sleepSessions.filter((s) => s.wakeMs && !s.isNap).map((s) => (s.wakeMs - s.bedMs) / 3600000);
     let debt = 0;
     for (const nH of nights) {
       const eff = Math.min(nH, 10.0);
-      debt = Math.max(0, 0.30 * (8.5 - eff) + 0.70 * debt);
+      debt = Math.max(0, 0.30 * (sleepTargetH - eff) + 0.70 * debt);
     }
     const localHr = new Date().getHours();
     const cafHrsAgo = state.lastCaffeineAtMs ? (Date.now() - state.lastCaffeineAtMs) / 3600000 : 10;
@@ -270,7 +284,20 @@
     else if (napOK) actions.push({ title: "Siesta de 20 min recomendada hoy", reason: napMsg });
     else if (mealsTot.prot < proteinG * 0.75) actions.push({ title: `Sumá ${Math.round(proteinG - mealsTot.prot)} g de proteína hoy`, reason: "Clave para tu meta muscular sin subir azúcares añadidos." });
 
-    return { bodyComp, ceiling, goalPlan, targets: { tdee: Math.round(tdee), targetKcal, proteinG, carbsG, fatFloorG, fatG, waterTargetMl, fiberMinG: 30, addedSugarMaxG: 25 }, emphasis, napOK, napMsg, capabilities, actions: actions.slice(0, 2) };
+    return { ageYears: age, bodyComp, ceiling, goalPlan, targets: { tdee: Math.round(tdee), targetKcal, proteinG, carbsG, fatFloorG, fatG, waterTargetMl, fiberMinG: 30, addedSugarMaxG: 25 }, emphasis, napOK, napMsg, capabilities, actions: actions.slice(0, 2) };
+  }
+
+  function evaluateHeightPlausibility(newCm) {
+    if (newCm < 120 || newCm > 235) return { status: "reject", reason: "Altura fuera de rango fisiológico (120–235 cm)." };
+    const hs = state.measurementEvents.filter((e) => e.kind === "height");
+    if (!hs.length) return { status: "accept" };
+    const last = hs[hs.length - 1];
+    const delta = newCm - last.value;
+    if (delta < -1.0) return { status: "reject", reason: "La altura no puede disminuir > 1 cm. Revisá la cinta." };
+    const age = getAgeYears();
+    if (age >= 20 && delta > 1.5) return { status: "reject", reason: "Altura estable en edad adulta (≥20 años)." };
+    if (age < 20 && delta > 4.0) return { status: "confirm", reason: `Crecimiento de +${delta.toFixed(1)} cm a los ${age} años. ¿Confirmás?` };
+    return { status: "accept" };
   }
 
   function evaluateWeightPlausibility(newKg) {
@@ -441,6 +468,20 @@
   }
 
   // ================= HIDDEN FITIA PRO NUTRITION SCREEN =================
+  let proActiveTab = "meals";
+  function setProTab(tab) {
+    proActiveTab = tab;
+    const isMeals = tab === "meals";
+    document.getElementById("proPanelMeals").style.display = isMeals ? "block" : "none";
+    document.getElementById("proPanelTech").style.display = isMeals ? "none" : "block";
+    document.getElementById("btnProTabMeals").classList.toggle("active", isMeals);
+    document.getElementById("btnProTabTech").classList.toggle("active", !isMeals);
+    document.getElementById("btnProTabMeals").setAttribute("aria-selected", String(isMeals));
+    document.getElementById("btnProTabTech").setAttribute("aria-selected", String(!isMeals));
+  }
+  document.getElementById("btnProTabMeals").addEventListener("click", () => setProTab("meals"));
+  document.getElementById("btnProTabTech").addEventListener("click", () => setProTab("tech"));
+
   function openNutritionPro() {
     document.getElementById("viewNutritionPro").classList.add("open");
     renderNutritionPro();
@@ -457,12 +498,25 @@
     const t = d.targets;
     const tot = getMealTotals();
 
+    const kcalPct = Math.min(100, Math.round((tot.kcal / Math.max(1, t.targetKcal)) * 100));
+    const remKcal = Math.max(0, t.targetKcal - tot.kcal);
+    const ringC = 238.76;
+    const ringEl = document.getElementById("proKcalRing");
+    if (ringEl) ringEl.style.strokeDashoffset = String(ringC * (1 - kcalPct / 100));
+    const pctEl = document.getElementById("proKcalPct");
+    if (pctEl) pctEl.textContent = `${kcalPct}%`;
+    const remEl = document.getElementById("proKcalRemaining");
+    if (remEl) remEl.textContent = remKcal > 0 ? `Restan ${remKcal} kcal` : "Objetivo diario cubierto";
+
     document.getElementById("proKcalText").innerHTML = `${tot.kcal} <span>/ ${t.targetKcal} kcal</span>`;
-    document.getElementById("proKcalBar").style.width = `${Math.min(100, (tot.kcal / t.targetKcal) * 100)}%`;
+    document.getElementById("proKcalBar").style.width = `${kcalPct}%`;
     document.getElementById("proHydraText").textContent = `Agua: ${state.waterMl} / ${t.waterTargetMl} ml`;
     document.getElementById("proProtVal").textContent = `${tot.prot} / ${t.proteinG} g`;
     document.getElementById("proCarbVal").textContent = `${tot.carbs} / ${t.carbsG} g`;
     document.getElementById("proFatVal").textContent = `${tot.fat} / ${t.fatG} g`;
+    document.getElementById("proProtBar").style.width = `${Math.min(100, (tot.prot / Math.max(1, t.proteinG)) * 100)}%`;
+    document.getElementById("proCarbBar").style.width = `${Math.min(100, (tot.carbs / Math.max(1, t.carbsG)) * 100)}%`;
+    document.getElementById("proFatBar").style.width = `${Math.min(100, (tot.fat / Math.max(1, t.fatG)) * 100)}%`;
 
     document.getElementById("proCoverageBadge").textContent = `Cobertura ${tot.covPct}%`;
     document.getElementById("proAddedSugar").textContent = `${tot.addedSugar} / ${t.addedSugarMaxG} g máx`;
@@ -471,14 +525,49 @@
     document.getElementById("proFatBreakdown").textContent = `${tot.satF} / ${tot.monoF} / ${tot.polyF} g`;
     document.getElementById("proMicros").textContent = `${tot.zinc} mg · ${tot.mag} mg · ${tot.vitD} µg`;
 
-    const acneMsg = tot.addedSugar > t.addedSugarMaxG
-      ? `<strong style="color:var(--red)">Acné (Prioritario):</strong> Azúcar añadido estimado alto (${tot.addedSugar} g). Priorizá fruta entera y fibra; si persiste, consultá a un dermatólogo.`
-      : `<strong style="color:var(--green)">Acné (Óptimo):</strong> Carga de azúcares refinados controlada.`;
-    const testoMsg = tot.fat < t.fatFloorG
-      ? `<strong style="color:var(--yellow)">Hormonal (Ajustar):</strong> Faltan ${t.fatFloorG - tot.fat} g de grasas saludables hoy (piso ${t.fatFloorG} g sin suplementos).`
-      : `<strong style="color:var(--green)">Hormonal (Óptimo):</strong> Piso de grasas saludables cubierto.`;
-    document.getElementById("proAcneSignal").innerHTML = acneMsg;
-    document.getElementById("proTestoSignal").innerHTML = testoMsg;
+    const addedPct = Math.min(100, (tot.addedSugar / Math.max(1, t.addedSugarMaxG)) * 100);
+    const addedBar = document.getElementById("proAddedSugarBar");
+    addedBar.style.width = `${addedPct}%`;
+    addedBar.style.background = tot.addedSugar > t.addedSugarMaxG ? "var(--red)" : (addedPct > 75 ? "var(--yellow)" : "var(--green)");
+    document.getElementById("proNaturalSugarBar").style.width = `${Math.min(100, (tot.naturalSugar / 40) * 100)}%`;
+    document.getElementById("proFiberBar").style.width = `${Math.min(100, (tot.fiber / Math.max(1, t.fiberMinG)) * 100)}%`;
+
+    const lipidSum = tot.satF + tot.monoF + tot.polyF;
+    if (lipidSum > 0) {
+      document.getElementById("proLipidSat").style.width = `${(tot.satF / lipidSum) * 100}%`;
+      document.getElementById("proLipidMono").style.width = `${(tot.monoF / lipidSum) * 100}%`;
+      document.getElementById("proLipidPoly").style.width = `${(tot.polyF / lipidSum) * 100}%`;
+    } else {
+      document.getElementById("proLipidSat").style.width = "33.3%";
+      document.getElementById("proLipidMono").style.width = "33.3%";
+      document.getElementById("proLipidPoly").style.width = "33.4%";
+    }
+    document.getElementById("proSatVal").textContent = `${tot.satF}g`;
+    document.getElementById("proMonoVal").textContent = `${tot.monoF}g`;
+    document.getElementById("proPolyVal").textContent = `${tot.polyF}g`;
+    document.getElementById("proZincVal").textContent = `${tot.zinc} mg`;
+    document.getElementById("proMagVal").textContent = `${tot.mag} mg`;
+    document.getElementById("proVitDVal").textContent = `${tot.vitD} µg`;
+
+    const acneHigh = tot.addedSugar > t.addedSugarMaxG;
+    const acneCard = document.getElementById("proAcneCard");
+    const acnePill = document.getElementById("proAcnePill");
+    acneCard.className = `pro-signal-card ${acneHigh ? "alert" : "ok"}`;
+    acnePill.className = `pro-status-pill ${acneHigh ? "alert" : ""}`;
+    acnePill.textContent = acneHigh ? "Atención" : "Óptimo";
+    document.getElementById("proAcneSignal").textContent = acneHigh
+      ? `Azúcar añadido alto (${tot.addedSugar} g). Priorizá fruta entera y fibra.`
+      : "Carga de azúcares refinados controlada hoy.";
+
+    const fatLow = tot.fat < t.fatFloorG;
+    const testoCard = document.getElementById("proTestoCard");
+    const testoPill = document.getElementById("proTestoPill");
+    testoCard.className = `pro-signal-card ${fatLow ? "warn" : "ok"}`;
+    testoPill.className = `pro-status-pill ${fatLow ? "warn" : ""}`;
+    testoPill.textContent = fatLow ? "Ajustar" : "Óptimo";
+    document.getElementById("proTestoSignal").textContent = fatLow
+      ? `Faltan ${t.fatFloorG - tot.fat} g de grasas saludables (piso ${t.fatFloorG} g).`
+      : "Piso de grasas saludables cubierto sin suplementos.";
 
     const slotEl = document.getElementById("mealSlotTabs");
     slotEl.innerHTML = MEAL_SLOTS.map((s) => `<button class="mini-btn ${s === state.activeMealSlot ? "active" : ""}" data-slot="${s}">${s}</button>`).join("");
@@ -486,16 +575,19 @@
       state.activeMealSlot = b.dataset.slot; saveState(); renderNutritionPro();
     }));
 
+    const slotLabel = document.getElementById("proSlotLabel");
+    if (slotLabel) slotLabel.textContent = `${state.activeMealSlot} · Cargado`;
+
     const q = (document.getElementById("proFoodSearch").value || "").toLowerCase();
     const matches = FOODS.filter((f) => !q || f.name.toLowerCase().includes(q)).slice(0, 6);
     const resEl = document.getElementById("proFoodResults");
     resEl.innerHTML = matches.map((f) => `
-      <div class="ex-row" style="display:flex;justify-content:space-between;align-items:center;padding:8px 11px">
+      <div class="pro-food-item">
         <div>
           <div style="font-size:13.5px;font-weight:700">${f.name}</div>
           <div class="ex-sub mono">${Math.round(f.kcal * f.defG / 100)} kcal · P ${Math.round(f.p * f.defG / 100)}g · ${f.defG}g</div>
         </div>
-        <button class="mini-btn" data-pro-add="${f.id}">+ ${state.activeMealSlot}</button>
+        <button class="mini-btn" data-pro-add="${f.id}">+ Agregar</button>
       </div>
     `).join("");
     resEl.querySelectorAll("[data-pro-add]").forEach((b) => b.addEventListener("click", () => {
@@ -508,8 +600,8 @@
     const slotMeals = state.meals.map((m, idx) => ({ ...m, idx })).filter((m) => m.slot === state.activeMealSlot);
     const listEl = document.getElementById("proSlotMealsList");
     listEl.innerHTML = slotMeals.length
-      ? slotMeals.map((m) => `<div class="submacro-row"><span>${m.name} (${m.grams}g)</span><button class="mini-btn danger" data-del-m="${m.idx}">×</button></div>`).join("")
-      : `<div class="muted" style="font-size:12px">Sin alimentos en ${state.activeMealSlot} todavía.</div>`;
+      ? slotMeals.map((m) => `<div class="submacro-row"><span>${m.name} <small class="muted mono">(${m.grams}g)</small></span><button class="mini-btn danger" data-del-m="${m.idx}">×</button></div>`).join("")
+      : `<div class="muted" style="font-size:12px">Todavía no cargaste alimentos en ${state.activeMealSlot}.</div>`;
     listEl.querySelectorAll("[data-del-m]").forEach((b) => b.addEventListener("click", () => {
       state.meals.splice(Number(b.dataset.delM), 1); saveState(); renderHome(); renderNutritionPro();
     }));
@@ -1005,6 +1097,13 @@
     }
 
     // Inputs sync
+    const dobEl = document.getElementById("mBirthDate");
+    if (dobEl && state.birthDate && dobEl.value !== state.birthDate) dobEl.value = state.birthDate;
+    const ageBadge = document.getElementById("labAgeBadge");
+    if (ageBadge) {
+      const bmrMode = d.ageYears < 19 ? "Schofield" : "Mifflin";
+      ageBadge.textContent = `${d.ageYears} años · ${bmrMode}`;
+    }
     const pairs = [["mWeight", bm.weightKg], ["mHeight", bm.heightCm], ["mWaist", bm.waistCm], ["mNeck", bm.neckCm], ["mWrist", bm.wristCm], ["mAnkle", bm.ankleCm], ["mChest", bm.chestCm], ["mArm", bm.armCm], ["mThigh", bm.thighCm], ["mCalf", bm.calfCm]];
     for (const [id, v] of pairs) {
       const el = document.getElementById(id);
@@ -1044,10 +1143,17 @@
   document.getElementById("btnSexFemale").addEventListener("click", () => { state.sex = "female"; saveState(); renderLab(); renderHome(); if (window.reloadGuzzfit3DMesh) window.reloadGuzzfit3DMesh(); });
   document.querySelectorAll("[data-prov]").forEach((b) => b.addEventListener("click", () => { state.province = b.dataset.prov; saveState(); renderLab(); renderHome(); }));
   document.querySelectorAll("[data-obj]").forEach((b) => b.addEventListener("click", () => { state.objective = b.dataset.obj; saveState(); renderLab(); renderHome(); }));
+  document.getElementById("mBirthDate").addEventListener("change", (e) => {
+    state.birthDate = e.target.value || "";
+    state.ageYears = getAgeYears();
+    saveState(); renderLab(); renderHome();
+  });
 
   function commitMeasures(confirmOverride) {
     const pBox = document.getElementById("plausibilityBox");
     pBox.style.display = "none";
+    const dobVal = (document.getElementById("mBirthDate").value || "").trim();
+    if (dobVal) { state.birthDate = dobVal; state.ageYears = getAgeYears(); }
     const readNum = (id) => { const v = Number(document.getElementById(id).value); return v > 0 ? v : null; };
     const w = readNum("mWeight"), h = readNum("mHeight"), waist = readNum("mWaist"), neck = readNum("mNeck"), wrist = readNum("mWrist"), ankle = readNum("mAnkle");
     const chest = readNum("mChest"), arm = readNum("mArm"), thigh = readNum("mThigh"), calf = readNum("mCalf");
@@ -1061,6 +1167,19 @@
       if (verdict.status === "confirm") {
         pBox.className = "alert-box"; pBox.style.display = "block";
         pBox.innerHTML = `${verdict.reason}<div style="margin-top:8px"><button class="mini-btn" id="btnConfirmPlaus">Confirmar de todas formas</button></div>`;
+        pBox.querySelector("#btnConfirmPlaus").addEventListener("click", () => commitMeasures(true));
+        return;
+      }
+    }
+    if (h !== null && !confirmOverride) {
+      const hVerdict = evaluateHeightPlausibility(h);
+      if (hVerdict.status === "reject") {
+        pBox.className = "alert-box danger"; pBox.style.display = "block"; pBox.textContent = hVerdict.reason;
+        return;
+      }
+      if (hVerdict.status === "confirm") {
+        pBox.className = "alert-box"; pBox.style.display = "block";
+        pBox.innerHTML = `${hVerdict.reason}<div style="margin-top:8px"><button class="mini-btn" id="btnConfirmPlaus">Confirmar de todas formas</button></div>`;
         pBox.querySelector("#btnConfirmPlaus").addEventListener("click", () => commitMeasures(true));
         return;
       }

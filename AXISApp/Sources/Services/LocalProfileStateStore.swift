@@ -18,6 +18,7 @@ public struct DailyPersistentState: Codable, Sendable, Equatable {
     public var returnHoldOutStartDate: Date?
     public var baselineFingerTaps: Int
     public var latestFingerTapRatio: Double?
+    public var birthDateISO: String?
 
     public init(
         snapshot: DailySnapshot,
@@ -31,7 +32,8 @@ public struct DailyPersistentState: Codable, Sendable, Equatable {
         previousAdaptiveTDEE: Double? = nil,
         returnHoldOutStartDate: Date? = nil,
         baselineFingerTaps: Int = 62,
-        latestFingerTapRatio: Double? = nil
+        latestFingerTapRatio: Double? = nil,
+        birthDateISO: String? = nil
     ) {
         self.snapshot = snapshot
         self.lastSpineCheckInLogicalDate = lastSpineCheckInLogicalDate
@@ -45,6 +47,7 @@ public struct DailyPersistentState: Codable, Sendable, Equatable {
         self.returnHoldOutStartDate = returnHoldOutStartDate
         self.baselineFingerTaps = baselineFingerTaps
         self.latestFingerTapRatio = latestFingerTapRatio
+        self.birthDateISO = birthDateISO
     }
 }
 

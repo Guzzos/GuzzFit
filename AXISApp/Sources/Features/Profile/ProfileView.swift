@@ -15,6 +15,7 @@ public struct ProfileView: View {
 
     @State private var showCoachSheet: Bool = false
     @State private var showFFMIExplanation: Bool = false
+    @State private var showSleepShortcutGuide: Bool = false
     @State private var selectedAxisIndex: Int = 0
     @State private var selectedHistoryMetric: Int = 0
     @State private var plausibilityNotice: String?
@@ -62,6 +63,9 @@ public struct ProfileView: View {
             }
             .sheet(isPresented: $showFFMIExplanation) {
                 ffmiExplanationSheet
+            }
+            .sheet(isPresented: $showSleepShortcutGuide) {
+                sleepShortcutGuideSheet
             }
         }
     }
@@ -308,6 +312,25 @@ public struct ProfileView: View {
                 .pickerStyle(.segmented)
                 .onChange(of: store.athleteGoal.province) { _, _ in dailyStore.recomputeDerivedState() }
 
+                DatePicker(
+                    "Fecha de nacimiento",
+                    selection: Binding(
+                        get: {
+                            Self.parseISODate(dailyStore.birthDateISO)
+                                ?? Calendar.current.date(byAdding: .year, value: -dailyStore.snapshot.ageYears, to: Date())
+                                ?? Date()
+                        },
+                        set: { newDate in
+                            dailyStore.birthDateISO = Self.formatISODate(newDate)
+                            dailyStore.recomputeDerivedState()
+                            dailyStore.refreshPrescription()
+                        }
+                    ),
+                    in: ...Date(),
+                    displayedComponents: .date
+                )
+                .font(.caption.weight(.semibold))
+
                 Stepper("Peso: \(String(format: "%.1f", inputWeightKg)) kg", value: $inputWeightKg, in: 35...180, step: 0.5)
                     .font(.caption.weight(.semibold))
                 Stepper("Altura: \(Int(inputHeightCm)) cm", value: $inputHeightCm, in: 145...210, step: 1)
@@ -371,6 +394,23 @@ public struct ProfileView: View {
         }
     }
 
+    private static func parseISODate(_ iso: String?) -> Date? {
+        guard let iso, !iso.isEmpty else { return nil }
+        let df = DateFormatter()
+        df.calendar = Calendar(identifier: .gregorian)
+        df.timeZone = LogicalClock.buenosAiresTimeZone
+        df.dateFormat = "yyyy-MM-dd"
+        return df.date(from: iso)
+    }
+
+    private static func formatISODate(_ date: Date) -> String {
+        let df = DateFormatter()
+        df.calendar = Calendar(identifier: .gregorian)
+        df.timeZone = LogicalClock.buenosAiresTimeZone
+        df.dateFormat = "yyyy-MM-dd"
+        return df.string(from: date)
+    }
+
     private var block2PerformanceAndSleepCard: some View {
         let sleepRec = dailyStore.derivedState.sleep
         return AxisCard {
@@ -379,21 +419,54 @@ public struct ProfileView: View {
                     .font(AxisTypography.cardTitle)
                     .foregroundStyle(palette.textPrimary)
 
-                Button {
-                    dailyStore.toggleNightSleep()
-                } label: {
-                    Label(
-                        dailyStore.activeSleepBedMs != nil ? "Me desperté (guardar noche)" : "Me voy a dormir",
-                        systemImage: dailyStore.activeSleepBedMs != nil ? "sun.max.fill" : "moon.zzz.fill"
-                    )
+                HStack(spacing: 8) {
+                    Button {
+                        dailyStore.toggleNightSleep()
+                    } label: {
+                        Label(
+                            dailyStore.activeSleepBedMs != nil ? "Me desperté (guardar noche)" : "Me voy a dormir",
+                            systemImage: dailyStore.activeSleepBedMs != nil ? "sun.max.fill" : "moon.zzz.fill"
+                        )
+                        .font(.caption.weight(.bold))
+                        .frame(maxWidth: .infinity, minHeight: 42)
+                    }
+                    .buttonStyle(.borderedProminent)
+
+                    Button("Atajo iOS") {
+                        showSleepShortcutGuide = true
+                    }
+                    .buttonStyle(.bordered)
                     .font(.caption.weight(.bold))
-                    .frame(maxWidth: .infinity, minHeight: 42)
+                    .frame(minHeight: 42)
                 }
-                .buttonStyle(.borderedProminent)
 
                 Text("\(sleepRec.napTitle) · \(sleepRec.napReason)")
                     .font(AxisTypography.caption)
                     .foregroundStyle(sleepRec.napRecommended ? palette.trafficYellow : palette.textSecondary)
+            }
+        }
+    }
+
+    private var sleepShortcutGuideSheet: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Automatizar Sueño con Atajos iOS")
+                    .font(AxisTypography.sectionTitle)
+                Text("1. Abrí la app Atajos → Automatización → + → Modo Sueño.")
+                Text("2. Al activar 'Al acostarse': elegí la acción 'Iniciar sueño en Guzzfit' (`StartSleepIntent`).")
+                Text("3. Al activar 'Al despertar': elegí 'Finalizar sueño en Guzzfit' (`EndSleepIntent`).")
+                Text("Todo se guarda localmente sin abrir la app ni usar internet.")
+                    .font(AxisTypography.caption)
+                    .foregroundStyle(palette.textSecondary)
+                Spacer()
+            }
+            .padding()
+            .navigationTitle("Atajo iOS Sueño")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Cerrar") { showSleepShortcutGuide = false }
+                }
             }
         }
     }

@@ -16,6 +16,7 @@ public struct CoachView: View {
     @State private var inputText: String = ""
     @State private var isProcessing: Bool = false
     @State private var draftCard: CoachActionCardDraft?
+    @State private var volumetricParse: VolumetricCoachParseResult?
 
     // Editable fields inside CoachActionCard
     @State private var editablePainEnabled: Bool = false
@@ -36,6 +37,8 @@ public struct CoachView: View {
         let oilKcal: Double
         let foodSummary: String
         let caffeineHour: Int?
+        let volumetricItems: [VolumetricFoodItemEstimate]
+        let volumetricWaterMl: Double
     }
 
     public init() {}
@@ -50,13 +53,14 @@ public struct CoachView: View {
                     if let draft = draftCard {
                         CoachActionCard(
                             draft: draft,
+                            volumetricParse: volumetricParse,
                             painEnabled: $editablePainEnabled,
                             painScore: $editablePainScore,
                             oilKcal: $editableOilKcal,
                             foodSummary: $editableFoodSummary,
                             caffeineHour: $editableCaffeineHour,
                             onConfirm: { stage8SecondCommit() },
-                            onDiscard: { draftCard = nil }
+                            onDiscard: { draftCard = nil; volumetricParse = nil }
                         )
                     }
 
@@ -241,11 +245,19 @@ public struct CoachView: View {
             snapshot: dailyStore.snapshot,
             byokEnabled: false
         )
+        let vol = CoachNLPEngine.parseVolumetric(
+            text,
+            containers: dailyStore.userContainers,
+            province: dailyStore.athleteGoal.province
+        )
+        volumetricParse = (vol.totalVolumeCm3 > 0 || !vol.estimatedItems.isEmpty || vol.detectedWaterMl > 0) ? vol : nil
         draftCard = draft
         editablePainEnabled = (draft.nlpParse.detectedPainLevel != nil)
         editablePainScore = draft.nlpParse.detectedPainLevel ?? dailyStore.snapshot.latestPainScore
         editableOilKcal = draft.nlpParse.addedOilKcal
-        editableFoodSummary = draft.nlpParse.detectedFoods.joined(separator: ", ")
+        editableFoodSummary = !vol.estimatedItems.isEmpty
+            ? vol.estimatedItems.map { "\($0.foodName) (\(Int($0.estimatedGrams))g)" }.joined(separator: ", ")
+            : draft.nlpParse.detectedFoods.joined(separator: ", ")
         editableCaffeineHour = draft.nlpParse.detectedCaffeineHour
     }
 
@@ -264,9 +276,12 @@ public struct CoachView: View {
             painScore: painToSave,
             oilKcal: editableOilKcal,
             foodSummary: editableFoodSummary,
-            caffeineHour: editableCaffeineHour
+            caffeineHour: editableCaffeineHour,
+            volumetricItems: volumetricParse?.estimatedItems ?? [],
+            volumetricWaterMl: volumetricParse?.detectedWaterMl ?? 0
         )
         draftCard = nil
+        volumetricParse = nil
         undoDeadlineEpochMs = Int64(Date().timeIntervalSince1970 * 1000.0) + 8_000
 
         commitTask?.cancel()
@@ -314,6 +329,24 @@ public struct CoachView: View {
             )
             try? container.databaseManager.userDatabase?.logMealSnapshot(snap)
             dailyStore.notifyMealLogged()
+        }
+        if !commit.volumetricItems.isEmpty {
+            for item in commit.volumetricItems {
+                let g = max(1.0, item.estimatedGrams)
+                let snap = MealLogSnapshot(
+                    logicalDate: dailyStore.logicalDate,
+                    foodName: item.foodName,
+                    kcal100g: (item.kcal / g) * 100.0,
+                    protein100g: (item.proteinG / g) * 100.0,
+                    carbs100g: (item.carbsG / g) * 100.0,
+                    fat100g: (item.fatG / g) * 100.0,
+                    weightGrams: g,
+                    state: .cooked,
+                    trustBadge: .userCustom
+                )
+                try? container.databaseManager.userDatabase?.logMealSnapshot(snap)
+            }
+            dailyStore.notifyMealLogged()
         } else if !commit.foodSummary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             let snap = MealLogSnapshot(
                 logicalDate: dailyStore.logicalDate,
@@ -329,6 +362,9 @@ public struct CoachView: View {
             try? container.databaseManager.userDatabase?.logMealSnapshot(snap)
             dailyStore.notifyMealLogged()
         }
+        if commit.volumetricWaterMl > 0 {
+            dailyStore.addHydrationMl(commit.volumetricWaterMl)
+        }
         if let caf = commit.caffeineHour {
             dailyStore.lastCaffeineHour = caf
             dailyStore.persistState()
@@ -342,6 +378,7 @@ public struct CoachActionCard: View {
     @Environment(\.axisPalette) private var palette
 
     public let draft: CoachActionCardDraft
+    public let volumetricParse: VolumetricCoachParseResult?
     @Binding public var painEnabled: Bool
     @Binding public var painScore: Int
     @Binding public var oilKcal: Double
@@ -352,6 +389,7 @@ public struct CoachActionCard: View {
 
     public init(
         draft: CoachActionCardDraft,
+        volumetricParse: VolumetricCoachParseResult? = nil,
         painEnabled: Binding<Bool>,
         painScore: Binding<Int>,
         oilKcal: Binding<Double>,
@@ -361,6 +399,7 @@ public struct CoachActionCard: View {
         onDiscard: @escaping () -> Void
     ) {
         self.draft = draft
+        self.volumetricParse = volumetricParse
         self._painEnabled = painEnabled
         self._painScore = painScore
         self._oilKcal = oilKcal
@@ -401,6 +440,26 @@ public struct CoachActionCard: View {
 
                 TextField("Alimentos detectados", text: $foodSummary)
                     .textFieldStyle(.roundedBorder)
+
+                if let vol = volumetricParse, !vol.estimatedItems.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Estimación Volumétrica · \(vol.containerUsed) · \(Int(vol.totalVolumeCm3.rounded())) cm³ (±\(vol.errorMarginPct)%)")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(palette.accent)
+                        ForEach(vol.estimatedItems, id: \.foodName) { item in
+                            HStack {
+                                Text(item.foodName).font(.caption2)
+                                Spacer()
+                                Text("\(Int(item.estimatedGrams.rounded()))g · \(Int(item.kcal.rounded())) kcal")
+                                    .font(.caption2.monospacedDigit())
+                                    .foregroundStyle(palette.textSecondary)
+                            }
+                        }
+                    }
+                    .padding(8)
+                    .background(palette.surfaceElevated)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                }
 
                 if !draft.auditedExercises.isEmpty {
                     ForEach(draft.auditedExercises.keys.sorted(), id: \.self) { exId in

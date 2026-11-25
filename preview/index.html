@@ -238,6 +238,12 @@
               </div>
               <div id="goalStageSummary" class="muted" style="font-size:11.5px;margin-bottom:10px"></div>
 
+              <div class="eyebrow" style="margin-bottom:4px">Fecha de nacimiento (edad automática)</div>
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+                <input class="input-field mono" id="mBirthDate" type="date" style="height:35px;flex:1" />
+                <span class="cov-pill mono" id="labAgeBadge">17 años</span>
+              </div>
+
               <div class="eyebrow" style="margin-bottom:4px">Medidas (en ayunas, cinta sin apretar)</div>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px">
                 <div><label class="eyebrow" for="mWeight">Peso (kg)</label><input class="input-field mono" id="mWeight" type="number" step="0.5" placeholder="Ej: 70" style="height:35px;margin-top:2px" /></div>
@@ -310,55 +316,196 @@
 
       <!-- ================= HIDDEN FULL-SCREEN FITIA PRO VIEW (NO 4TH TAB!) ================= -->
       <section class="hidden-pro-view" id="viewNutritionPro" aria-label="Nutrición Detallada">
-        <div class="top-bar" style="padding-bottom:8px">
+        <div class="pro-topbar">
           <button class="btn-chip" id="btnCloseNutritionPro">← Volver</button>
-          <span class="card-title">Nutrición Detallada</span>
+          <span class="pro-title">Nutrición</span>
           <button class="btn-chip" id="btnOpenContainers">Recipientes</button>
         </div>
 
-        <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">
-            <span class="fitia-kcal mono" id="proKcalText" style="font-size:22px">0 <span>/ 2850 kcal</span></span>
-            <span class="mono" style="font-size:12px;color:var(--accent);font-weight:700" id="proHydraText">Agua: 0 / 2500 ml</span>
+        <!-- Hero Energy Ring + Hydration + Macro Bars -->
+        <div class="pro-hero-card">
+          <div class="pro-hero-top">
+            <div class="pro-ring-wrap">
+              <svg class="pro-ring-svg" viewBox="0 0 92 92" aria-hidden="true">
+                <defs>
+                  <linearGradient id="proKcalGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#30d158" />
+                    <stop offset="100%" stop-color="#3b82f6" />
+                  </linearGradient>
+                </defs>
+                <circle class="pro-ring-track" cx="46" cy="46" r="38" />
+                <circle class="pro-ring-fill" id="proKcalRing" cx="46" cy="46" r="38" stroke-dasharray="238.76" stroke-dashoffset="238.76" />
+              </svg>
+              <div class="pro-ring-center">
+                <div class="pro-ring-pct mono" id="proKcalPct">0%</div>
+                <div class="pro-ring-sub">del día</div>
+              </div>
+            </div>
+
+            <div class="pro-hero-stats">
+              <div class="eyebrow">Energía Hoy</div>
+              <div class="pro-kcal-main mono" id="proKcalText">0 <span>/ 2850 kcal</span></div>
+              <div class="pro-kcal-rem mono" id="proKcalRemaining">Restan 2850 kcal</div>
+              <div class="pro-hydra-pill mono" id="proHydraText">Agua: 0 / 2500 ml</div>
+            </div>
           </div>
-          <div class="kcal-track"><div class="kcal-fill" id="proKcalBar" style="width:0%"></div></div>
-          <div class="macro-grid">
-            <div class="macro-item"><div class="macro-lbl">Proteína</div><div class="macro-val mono" id="proProtVal">0 g</div></div>
-            <div class="macro-item"><div class="macro-lbl">Carbos</div><div class="macro-val mono" id="proCarbVal">0 g</div></div>
-            <div class="macro-item"><div class="macro-lbl">Grasas</div><div class="macro-val mono" id="proFatVal">0 g</div></div>
+
+          <div class="kcal-track" style="height:4px;margin:12px 0 12px;opacity:0.65"><div class="kcal-fill" id="proKcalBar" style="width:0%"></div></div>
+
+          <div class="pro-macro-grid">
+            <div class="pro-macro-tile">
+              <div class="pro-macro-head"><span class="pro-dot" style="background:var(--accent)"></span>Proteína</div>
+              <div class="pro-macro-val mono" id="proProtVal">0 / 150 g</div>
+              <div class="macro-bar"><div id="proProtBar" style="width:0%;background:var(--accent)"></div></div>
+            </div>
+            <div class="pro-macro-tile">
+              <div class="pro-macro-head"><span class="pro-dot" style="background:var(--green)"></span>Carbos</div>
+              <div class="pro-macro-val mono" id="proCarbVal">0 / 350 g</div>
+              <div class="macro-bar"><div id="proCarbBar" style="width:0%;background:var(--green)"></div></div>
+            </div>
+            <div class="pro-macro-tile">
+              <div class="pro-macro-head"><span class="pro-dot" style="background:#f59e0b"></span>Grasas</div>
+              <div class="pro-macro-val mono" id="proFatVal">0 / 75 g</div>
+              <div class="macro-bar"><div id="proFatBar" style="width:0%;background:#f59e0b"></div></div>
+            </div>
           </div>
         </div>
 
-        <!-- Sub-macros & Data Coverage -->
-        <div class="card">
-          <div class="card-head" style="margin-bottom:6px">
-            <span class="card-title">Sub-macros y Micronutrientes</span>
-            <span class="cov-pill mono" id="proCoverageBadge">Cobertura 0%</span>
-          </div>
-          <div class="submacro-row"><span>Azúcar añadido (estimado)</span><strong class="mono" id="proAddedSugar">0 / 25 g max</strong></div>
-          <div class="submacro-row"><span>Fructosa / natural (fruta entera)</span><strong class="mono" id="proNaturalSugar">0 g</strong></div>
-          <div class="submacro-row"><span>Fibra dietética</span><strong class="mono" id="proFiber">0 / 35 g mín</strong></div>
-          <div class="submacro-row"><span>Grasas Saturadas / Mono / Poli</span><strong class="mono" id="proFatBreakdown">0 / 0 / 0 g</strong></div>
-          <div class="submacro-row"><span>Zinc · Magnesio · Vit D (con cobertura)</span><strong class="mono" id="proMicros">0 mg · 0 mg · 0 µg</strong></div>
+        <!-- Clean 2-Mode Switcher to keep the screen airy and scannable -->
+        <div class="segmented pro-seg" role="tablist" aria-label="Vista de nutrición">
+          <button class="seg-btn active" id="btnProTabMeals" data-pro-tab="meals" role="tab" aria-selected="true">Comidas</button>
+          <button class="seg-btn" id="btnProTabTech" data-pro-tab="tech" role="tab" aria-selected="false">Perfil Técnico</button>
         </div>
 
-        <!-- Acne & Testosterone Guardrails -->
-        <div class="card">
-          <div class="eyebrow" style="margin-bottom:6px">Impacto Fisiológico Hoy</div>
-          <div id="proAcneSignal" class="muted" style="font-size:12.5px;margin-bottom:8px;line-height:1.45"></div>
-          <div id="proTestoSignal" class="muted" style="font-size:12.5px;line-height:1.45"></div>
+        <!-- PANEL 1: COMIDAS (Low-friction daily logging) -->
+        <div id="proPanelMeals">
+          <div class="pro-card">
+            <div class="pro-section-head">
+              <div>
+                <div class="eyebrow">Registro Diario</div>
+                <div class="card-title" style="margin-top:2px">Comidas del Día</div>
+              </div>
+              <button class="btn-chip pro-coach-btn" id="btnProCoach">Coach Volumétrico</button>
+            </div>
+
+            <div class="pill-tabs pro-slot-tabs" id="mealSlotTabs"></div>
+
+            <div class="pro-slot-box">
+              <div class="eyebrow" id="proSlotLabel" style="margin-bottom:6px">Cargado en este turno</div>
+              <div id="proSlotMealsList"></div>
+            </div>
+
+            <div class="pro-search-wrap">
+              <svg class="pro-search-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input class="input-field pro-search-input" id="proFoodSearch" placeholder="Buscar alimento (pollo, arroz, bife, fruta...)" />
+            </div>
+            <div id="proFoodResults" class="pro-food-results"></div>
+          </div>
         </div>
 
-        <!-- 4 Meal Slots + Search & Coach -->
-        <div class="card">
-          <div class="card-head" style="margin-bottom:8px">
-            <span class="card-title">Comidas del Día</span>
-            <button class="btn-chip" id="btnProCoach">Coach Volumétrico</button>
+        <!-- PANEL 2: PERFIL TÉCNICO (Visual sub-macros, lipids, micros & clinical signals) -->
+        <div id="proPanelTech" style="display:none">
+          <!-- Physiological Pulse Cards -->
+          <div class="pro-signal-grid">
+            <div class="pro-signal-card" id="proAcneCard">
+              <div class="pro-signal-head">
+                <span class="eyebrow">Piel y Acné</span>
+                <span class="pro-status-pill" id="proAcnePill">Óptimo</span>
+              </div>
+              <div id="proAcneSignal" class="pro-signal-body"></div>
+            </div>
+            <div class="pro-signal-card" id="proTestoCard">
+              <div class="pro-signal-head">
+                <span class="eyebrow">Entorno Hormonal</span>
+                <span class="pro-status-pill" id="proTestoPill">Óptimo</span>
+              </div>
+              <div id="proTestoSignal" class="pro-signal-body"></div>
+            </div>
           </div>
-          <div class="pill-tabs" id="mealSlotTabs"></div>
-          <input class="input-field" id="proFoodSearch" placeholder="Buscar alimento (pollo, arroz, bife, fruta...)" style="margin:8px 0" />
-          <div id="proFoodResults"></div>
-          <div id="proSlotMealsList" style="margin-top:10px"></div>
+
+          <!-- Sugars & Fiber Visual Bars -->
+          <div class="pro-card">
+            <div class="pro-section-head" style="margin-bottom:12px">
+              <div>
+                <div class="eyebrow">Calidad Glucémica</div>
+                <div class="card-title" style="margin-top:2px">Azúcares y Fibra</div>
+              </div>
+              <span class="cov-pill mono" id="proCoverageBadge">Cobertura 0%</span>
+            </div>
+
+            <div class="pro-meter">
+              <div class="pro-meter-top">
+                <span>Azúcar añadido <small class="muted">(estimado)</small></span>
+                <strong class="mono" id="proAddedSugar">0 / 25 g máx</strong>
+              </div>
+              <div class="pro-meter-track"><div class="pro-meter-fill" id="proAddedSugarBar" style="width:0%;background:var(--green)"></div></div>
+            </div>
+
+            <div class="pro-meter">
+              <div class="pro-meter-top">
+                <span>Fructosa natural <small class="muted">(fruta entera)</small></span>
+                <strong class="mono" id="proNaturalSugar">0 g</strong>
+              </div>
+              <div class="pro-meter-track"><div class="pro-meter-fill" id="proNaturalSugarBar" style="width:0%;background:#34d399"></div></div>
+            </div>
+
+            <div class="pro-meter" style="margin-bottom:0">
+              <div class="pro-meter-top">
+                <span>Fibra dietética</span>
+                <strong class="mono" id="proFiber">0 / 35 g mín</strong>
+              </div>
+              <div class="pro-meter-track"><div class="pro-meter-fill" id="proFiberBar" style="width:0%;background:var(--accent)"></div></div>
+            </div>
+          </div>
+
+          <!-- Lipid Profile Stacked Ratio Bar -->
+          <div class="pro-card">
+            <div class="pro-section-head" style="margin-bottom:10px">
+              <div>
+                <div class="eyebrow">Perfil Lipídico</div>
+                <div class="card-title" style="margin-top:2px">Calidad de Grasas</div>
+              </div>
+              <span class="mono muted" style="font-size:12px" id="proFatBreakdown">0 / 0 / 0 g</span>
+            </div>
+            <div class="pro-lipid-bar" aria-label="Distribución de grasas">
+              <div id="proLipidSat" style="width:33.3%;background:#f59e0b"></div>
+              <div id="proLipidMono" style="width:33.3%;background:#30d158"></div>
+              <div id="proLipidPoly" style="width:33.4%;background:#3b82f6"></div>
+            </div>
+            <div class="pro-lipid-legend">
+              <span><i style="background:#f59e0b"></i>Saturadas <b class="mono" id="proSatVal">0g</b></span>
+              <span><i style="background:#30d158"></i>Mono <b class="mono" id="proMonoVal">0g</b></span>
+              <span><i style="background:#3b82f6"></i>Poli <b class="mono" id="proPolyVal">0g</b></span>
+            </div>
+          </div>
+
+          <!-- Key Micronutrients Tiles -->
+          <div class="pro-card">
+            <div class="pro-section-head" style="margin-bottom:10px">
+              <div>
+                <div class="eyebrow">Micronutrientes</div>
+                <div class="card-title" style="margin-top:2px">Minerales y Vitamina D</div>
+              </div>
+              <span class="mono muted" style="font-size:11px;display:none" id="proMicros">0 mg · 0 mg · 0 µg</span>
+            </div>
+            <div class="pro-micro-grid">
+              <div class="pro-micro-tile">
+                <div class="eyebrow">Zinc</div>
+                <div class="pro-micro-val mono" id="proZincVal">0 mg</div>
+                <div class="pro-micro-sub">Meta 11 mg</div>
+              </div>
+              <div class="pro-micro-tile">
+                <div class="eyebrow">Magnesio</div>
+                <div class="pro-micro-val mono" id="proMagVal">0 mg</div>
+                <div class="pro-micro-sub">Meta 410 mg</div>
+              </div>
+              <div class="pro-micro-tile">
+                <div class="eyebrow" style="white-space:nowrap">Vit. D</div>
+                <div class="pro-micro-val mono" id="proVitDVal">0 µg</div>
+                <div class="pro-micro-sub">Meta 15 µg</div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 

@@ -70,6 +70,7 @@
       "targetKcal" : 3239,
       "tdeeKcal" : 2939
     },
+    "resolvedAgeYears" : 17,
     "sleep" : {
       "caffeineFractionRemaining" : 0,
       "ewmaDebtHours" : 0.29700000000000004,
@@ -162,6 +163,7 @@
       "targetKcal" : 3239,
       "tdeeKcal" : 2939
     },
+    "resolvedAgeYears" : 17,
     "sleep" : {
       "caffeineFractionRemaining" : 0,
       "ewmaDebtHours" : 0.29700000000000004,
@@ -261,6 +263,7 @@
       "targetKcal" : 3189,
       "tdeeKcal" : 2939
     },
+    "resolvedAgeYears" : 17,
     "sleep" : {
       "caffeineFractionRemaining" : 0,
       "ewmaDebtHours" : 0,

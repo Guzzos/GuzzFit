@@ -146,7 +146,8 @@ public struct InteractiveBodyMapView: View {
                     BodySceneKit3DView(
                         spineTrafficLight: dailyStore.prescription.spineTrafficLight,
                         isOutdoorHighContrast: palette.isOutdoorHighContrast,
-                        measurements: settingsStore.bodyMeasurements
+                        measurements: settingsStore.bodyMeasurements,
+                        sex: dailyStore.athleteGoal.sex
                     )
                     .frame(height: isExpanded ? 340 : 220)
                     #else
@@ -662,38 +663,180 @@ public enum BodyMapCatalog {
 
 
 #if canImport(SceneKit)
-/// Native 3D auto-rotating anatomical figure with sculpted organic muscle meshes
+/// Pure-Swift glTF 2.0 (`.glb`) loader for MakeHuman CC0 parametric body meshes with `SCNMorpher`.
+private enum GLBBodyMeshLoader {
+    struct LoadedMesh {
+        let geometry: SCNGeometry
+        let morpher: SCNMorpher?
+    }
+
+    static func loadMesh(named resourceName: String, material: SCNMaterial) -> LoadedMesh? {
+        guard let url = Bundle.main.url(forResource: resourceName, withExtension: "glb"),
+              let data = try? Data(contentsOf: url),
+              data.count >= 20 else {
+            return nil
+        }
+
+        let magic = readUInt32(data, at: 0)
+        guard magic == 0x46546C67 else { return nil } // "glTF"
+
+        var offset = 12
+        var jsonChunk: Data?
+        var binChunk: Data?
+
+        while offset + 8 <= data.count {
+            let chunkLen = Int(readUInt32(data, at: offset))
+            let chunkType = readUInt32(data, at: offset + 4)
+            offset += 8
+            guard offset + chunkLen <= data.count else { break }
+            let slice = data.subdata(in: offset..<(offset + chunkLen))
+            if chunkType == 0x4E4F534A { jsonChunk = slice }
+            else if chunkType == 0x004E4942 { binChunk = slice }
+            offset += chunkLen
+        }
+
+        guard let jsonData = jsonChunk,
+              let binData = binChunk,
+              let root = try? JSONSerialization.jsonObject(with: jsonData) as? [String: Any],
+              let accessors = root["accessors"] as? [[String: Any]],
+              let bufferViews = root["bufferViews"] as? [[String: Any]],
+              let meshes = root["meshes"] as? [[String: Any]],
+              let firstMesh = meshes.first,
+              let primitives = firstMesh["primitives"] as? [[String: Any]],
+              let prim = primitives.first,
+              let attrs = prim["attributes"] as? [String: Int],
+              let posAccIdx = attrs["POSITION"],
+              let idxAccIdx = prim["indices"] as? Int else {
+            return nil
+        }
+
+        func sliceForAccessor(_ idx: Int) -> (data: Data, count: Int)? {
+            guard idx >= 0, idx < accessors.count else { return nil }
+            let acc = accessors[idx]
+            guard let bvIdx = acc["bufferView"] as? Int,
+                  let count = acc["count"] as? Int,
+                  bvIdx >= 0, bvIdx < bufferViews.count else { return nil }
+            let bv = bufferViews[bvIdx]
+            let byteOffset = (bv["byteOffset"] as? Int ?? 0) + (acc["byteOffset"] as? Int ?? 0)
+            let byteLength = bv["byteLength"] as? Int ?? 0
+            guard byteOffset >= 0, byteOffset + byteLength <= binData.count else { return nil }
+            return (binData.subdata(in: byteOffset..<(byteOffset + byteLength)), count)
+        }
+
+        guard let posSlice = sliceForAccessor(posAccIdx),
+              let idxSlice = sliceForAccessor(idxAccIdx) else {
+            return nil
+        }
+
+        let posSource = SCNGeometrySource(
+            data: posSlice.data,
+            semantic: .vertex,
+            vectorCount: posSlice.count,
+            usesFloatComponents: true,
+            componentsPerVector: 3,
+            bytesPerComponent: 4,
+            dataOffset: 0,
+            dataStride: 12
+        )
+
+        var sources: [SCNGeometrySource] = [posSource]
+        if let normAccIdx = attrs["NORMAL"], let normSlice = sliceForAccessor(normAccIdx) {
+            sources.append(SCNGeometrySource(
+                data: normSlice.data,
+                semantic: .normal,
+                vectorCount: normSlice.count,
+                usesFloatComponents: true,
+                componentsPerVector: 3,
+                bytesPerComponent: 4,
+                dataOffset: 0,
+                dataStride: 12
+            ))
+        }
+
+        let element = SCNGeometryElement(
+            data: idxSlice.data,
+            primitiveType: .triangles,
+            primitiveCount: idxSlice.count / 3,
+            bytesPerIndex: 4
+        )
+        let geometry = SCNGeometry(sources: sources, elements: [element])
+        geometry.materials = [material]
+
+        var morpher: SCNMorpher?
+        if let targets = prim["targets"] as? [[String: Int]],
+           let extras = firstMesh["extras"] as? [String: Any],
+           let targetNames = extras["targetNames"] as? [String] {
+            let baseFloats = posSlice.data.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
+            var morphTargets: [SCNGeometry] = []
+            for (i, target) in targets.enumerated() where i < targetNames.count {
+                guard let dIdx = target["POSITION"], let dSlice = sliceForAccessor(dIdx) else { continue }
+                let deltaFloats = dSlice.data.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
+                guard deltaFloats.count == baseFloats.count else { continue }
+                var displaced = [Float](repeating: 0, count: baseFloats.count)
+                for j in 0..<baseFloats.count {
+                    displaced[j] = baseFloats[j] + deltaFloats[j]
+                }
+                let tData = displaced.withUnsafeBytes { Data($0) }
+                let tSource = SCNGeometrySource(
+                    data: tData,
+                    semantic: .vertex,
+                    vectorCount: posSlice.count,
+                    usesFloatComponents: true,
+                    componentsPerVector: 3,
+                    bytesPerComponent: 4,
+                    dataOffset: 0,
+                    dataStride: 12
+                )
+                let tGeo = SCNGeometry(sources: [tSource], elements: [])
+                tGeo.name = targetNames[i]
+                morphTargets.append(tGeo)
+            }
+            if !morphTargets.isEmpty {
+                let m = SCNMorpher()
+                m.targets = morphTargets
+                m.calculationMode = .additive
+                morpher = m
+            }
+        }
+
+        return LoadedMesh(geometry: geometry, morpher: morpher)
+    }
+
+    private static func readUInt32(_ data: Data, at offset: Int) -> UInt32 {
+        data.subdata(in: offset..<(offset + 4)).withUnsafeBytes {
+            UInt32(littleEndian: $0.load(as: UInt32.self))
+        }
+    }
+}
+
+/// Native 3D auto-rotating anatomical figure using MakeHuman CC0 `.glb` meshes + `SCNMorpher`
 /// and an integrated glowing lumbar spine (`L1–S1`) mounted on a minimalist podium.
 private struct BodySceneKit3DView: View {
     let spineTrafficLight: SpineTrafficLight
     let isOutdoorHighContrast: Bool
     let measurements: SettingsStore.BodyMeasurementsProfile
+    let sex: AthleteSex
 
     @State private var cachedScene: SCNScene?
+    @State private var loadedSex: AthleteSex = .male
 
     private func buildInitialScene() -> SCNScene {
         let s = SCNScene()
         s.background.contents = isOutdoorHighContrast ? UIColor(white: 0.96, alpha: 1.0) : UIColor.black
 
-        let hScale: Float = measurements.isCustom ? Float(max(0.85, min(1.20, measurements.heightCm / 175.0))) : 1.0
-        let chestScale: Float = measurements.isCustom ? Float(max(0.82, min(1.30, measurements.chestCm / 96.0))) : 1.0
-        let waistScale: Float = measurements.isCustom ? Float(max(0.80, min(1.30, measurements.waistCm / 78.0))) : 1.0
-        let armScale: Float = measurements.isCustom ? Float(max(0.80, min(1.35, measurements.armCm / 33.0))) : 1.0
-        let thighScale: Float = measurements.isCustom ? Float(max(0.82, min(1.32, measurements.thighCm / 54.0))) : 1.0
-        let calfScale: Float = measurements.isCustom ? Float(max(0.82, min(1.32, measurements.calfCm / 36.0))) : 1.0
-
         // Camera
         let cameraNode = SCNNode()
         cameraNode.camera = SCNCamera()
-        cameraNode.camera?.fieldOfView = 38
-        cameraNode.position = SCNVector3(0, 0.15, 3.6)
+        cameraNode.camera?.fieldOfView = 36
+        cameraNode.position = SCNVector3(0, 0.92, 3.05)
+        cameraNode.look(at: SCNVector3(0, 0.88, 0))
         s.rootNode.addChildNode(cameraNode)
 
         // Studio 3-point lighting
         let keyLight = SCNNode()
         keyLight.light = SCNLight()
         keyLight.light?.type = .omni
-        keyLight.light?.intensity = 950
+        keyLight.light?.intensity = 1050
         keyLight.position = SCNVector3(2.2, 3.0, 3.2)
         s.rootNode.addChildNode(keyLight)
 
@@ -701,38 +844,52 @@ private struct BodySceneKit3DView: View {
         rimLight.light = SCNLight()
         rimLight.light?.type = .omni
         rimLight.light?.color = UIColor(red: 0.35, green: 0.65, blue: 1.0, alpha: 1.0)
-        rimLight.light?.intensity = 650
+        rimLight.light?.intensity = 700
         rimLight.position = SCNVector3(-2.5, 1.5, -2.5)
         s.rootNode.addChildNode(rimLight)
 
         let ambient = SCNNode()
         ambient.light = SCNLight()
         ambient.light?.type = .ambient
-        ambient.light?.intensity = 280
+        ambient.light?.intensity = 320
         s.rootNode.addChildNode(ambient)
 
         // Podium ring
-        let podiumGeo = SCNTorus(ringRadius: 0.72, pipeRadius: 0.012)
+        let podiumGeo = SCNTorus(ringRadius: 0.56, pipeRadius: 0.010)
         let podiumMat = SCNMaterial()
-        podiumMat.diffuse.contents = UIColor(red: 0.22, green: 0.56, blue: 1.0, alpha: 0.75)
+        podiumMat.diffuse.contents = UIColor(red: 0.22, green: 0.56, blue: 1.0, alpha: 0.80)
         podiumMat.emission.contents = UIColor(red: 0.12, green: 0.42, blue: 0.95, alpha: 0.65)
         podiumGeo.materials = [podiumMat]
         let podiumNode = SCNNode(geometry: podiumGeo)
-        podiumNode.position = SCNVector3(0, -1.12, 0)
+        podiumNode.position = SCNVector3(0, 0.0, 0)
         s.rootNode.addChildNode(podiumNode)
 
-        // Root figure container (auto-rotates smoothly on Y axis)
+        // Root figure container
         let bodyRoot = SCNNode()
+        bodyRoot.name = "BodyRoot"
+
         let bodyMat = SCNMaterial()
-        bodyMat.diffuse.contents = UIColor(red: 0.14, green: 0.15, blue: 0.18, alpha: 1.0)
+        bodyMat.diffuse.contents = UIColor(red: 0.27, green: 0.30, blue: 0.36, alpha: 1.0)
         bodyMat.specular.contents = UIColor(white: 0.55, alpha: 1.0)
         bodyMat.shininess = 0.45
 
-        let muscleMat = SCNMaterial()
-        muscleMat.diffuse.contents = UIColor(red: 0.19, green: 0.82, blue: 0.35, alpha: 0.92)
-        muscleMat.specular.contents = UIColor(white: 0.7, alpha: 1.0)
-        muscleMat.shininess = 0.6
+        let meshName = (sex == .female) ? "guzzfit_body_female" : "guzzfit_body_male"
+        if let loaded = GLBBodyMeshLoader.loadMesh(named: meshName, material: bodyMat) {
+            let meshNode = SCNNode(geometry: loaded.geometry)
+            meshNode.name = "MeshNode"
+            meshNode.morpher = loaded.morpher
+            bodyRoot.addChildNode(meshNode)
+            applyMorphWeights(to: bodyRoot, measurements: measurements)
+        } else {
+            // Minimal fallback silhouette if bundle resource is absent in unit test environment
+            let fallbackGeo = SCNCapsule(capRadius: 0.20, height: 1.45)
+            fallbackGeo.materials = [bodyMat]
+            let fallbackNode = SCNNode(geometry: fallbackGeo)
+            fallbackNode.position = SCNVector3(0, 0.90, 0)
+            bodyRoot.addChildNode(fallbackNode)
+        }
 
+        // Integrated Glowing 3D Lumbar Spine (L1–S1) on posterior axis
         let spineColor: UIColor = {
             switch spineTrafficLight {
             case .green: return UIColor(red: 0.19, green: 0.82, blue: 0.35, alpha: 1.0)
@@ -743,52 +900,43 @@ private struct BodySceneKit3DView: View {
         let spineMat = SCNMaterial()
         spineMat.diffuse.contents = spineColor
         spineMat.emission.contents = spineColor.withAlphaComponent(0.75)
-
-        func addPart(_ geo: SCNGeometry, mat: SCNMaterial, pos: SCNVector3, scale: SCNVector3 = SCNVector3(1, 1, 1), rotZ: Float = 0) {
-            geo.materials = [mat]
-            let node = SCNNode(geometry: geo)
-            node.position = pos
-            node.scale = scale
-            node.eulerAngles = SCNVector3(0, 0, rotZ)
-            bodyRoot.addChildNode(node)
-        }
-
-        // Head & Neck
-        addPart(SCNSphere(radius: 0.15), mat: bodyMat, pos: SCNVector3(0, 0.94, 0), scale: SCNVector3(0.92, 1.12, 0.98))
-        addPart(SCNCapsule(capRadius: 0.065, height: 0.22), mat: bodyMat, pos: SCNVector3(0, 0.74, 0))
-
-        // Sculpted Torso & Pelvis (male athletic V-taper + calibrated scales)
-        addPart(SCNCapsule(capRadius: 0.22, height: 0.62), mat: bodyMat, pos: SCNVector3(0, 0.38, 0), scale: SCNVector3(1.18 * chestScale, 1.0, 0.68 * chestScale))
-        addPart(SCNCapsule(capRadius: 0.16, height: 0.36), mat: bodyMat, pos: SCNVector3(0, 0.02, 0), scale: SCNVector3(0.92 * waistScale, 1.0, 0.64 * waistScale))
-
-        // Sculpted Muscle Groups (Pecs, Delts, Abs, Lats, Quads, Calves)
-        for sign: Float in [-1, 1] {
-            addPart(SCNSphere(radius: 0.105), mat: muscleMat, pos: SCNVector3(sign * 0.11 * chestScale, 0.50, 0.10), scale: SCNVector3(1.12 * chestScale, 0.72, 0.62 * chestScale))
-            addPart(SCNSphere(radius: 0.088), mat: muscleMat, pos: SCNVector3(sign * 0.31 * chestScale, 0.56, 0.0), scale: SCNVector3(0.98 * armScale, 1.05, 0.94 * armScale))
-            addPart(SCNCapsule(capRadius: 0.064, height: 0.36), mat: bodyMat, pos: SCNVector3(sign * 0.35 * chestScale, 0.32, 0.0), scale: SCNVector3(armScale, 1.0, armScale), rotZ: sign * 0.12)
-            addPart(SCNCapsule(capRadius: 0.052, height: 0.34), mat: bodyMat, pos: SCNVector3(sign * 0.40 * chestScale, 0.02, 0.02), scale: SCNVector3(armScale, 1.0, armScale), rotZ: sign * 0.08)
-            addPart(SCNSphere(radius: 0.095), mat: muscleMat, pos: SCNVector3(sign * 0.14 * chestScale, 0.36, -0.10), scale: SCNVector3(1.04 * chestScale, 1.45, 0.55))
-            // Legs: Quads, Hamstrings, Calves
-            addPart(SCNCapsule(capRadius: 0.098, height: 0.54), mat: muscleMat, pos: SCNVector3(sign * 0.13, -0.34, 0.02), scale: SCNVector3(thighScale, 1.0, thighScale))
-            addPart(SCNCapsule(capRadius: 0.072, height: 0.52), mat: bodyMat, pos: SCNVector3(sign * 0.13, -0.82, -0.01), scale: SCNVector3(calfScale, 1.0, calfScale))
-            addPart(SCNSphere(radius: 0.068), mat: muscleMat, pos: SCNVector3(sign * 0.13, -0.74, -0.05), scale: SCNVector3(0.9 * calfScale, 1.4, 0.8 * calfScale))
-        }
-        bodyRoot.scale = SCNVector3(1.0, hScale, 1.0)
-
-        // Core Abs
-        addPart(SCNCapsule(capRadius: 0.075, height: 0.30), mat: muscleMat, pos: SCNVector3(0, 0.24, 0.115), scale: SCNVector3(1.15, 1.0, 0.45))
-
-        // Integrated Glowing 3D Lumbar Spine (L1–S1) on posterior axis
         for i in 0..<5 {
-            let yPos: Float = 0.26 - Float(i) * 0.065
-            addPart(SCNSphere(radius: 0.028), mat: spineMat, pos: SCNVector3(0, yPos, -0.145), scale: SCNVector3(1.2, 0.85, 0.85))
+            let sphere = SCNSphere(radius: 0.016)
+            sphere.materials = [spineMat]
+            let vNode = SCNNode(geometry: sphere)
+            vNode.position = SCNVector3(0, 1.06 - Float(i) * 0.036, -0.095)
+            bodyRoot.addChildNode(vNode)
         }
 
         let spin = SCNAction.repeatForever(SCNAction.rotateBy(x: 0, y: CGFloat.pi * 2, z: 0, duration: 16.0))
-        bodyRoot.name = "BodyRoot"
         bodyRoot.runAction(spin)
         s.rootNode.addChildNode(bodyRoot)
         return s
+    }
+
+    private func applyMorphWeights(to bodyRoot: SCNNode, measurements m: SettingsStore.BodyMeasurementsProfile) {
+        let hScale = m.isCustom ? Float(max(0.84, min(1.18, m.heightCm / 172.0))) : 1.0
+        bodyRoot.scale = SCNVector3(1.0, hScale, 1.0)
+
+        guard let meshNode = bodyRoot.childNode(withName: "MeshNode", recursively: false),
+              let morpher = meshNode.morpher else { return }
+
+        let clampW: (Double) -> CGFloat = { v in CGFloat(max(-0.4, min(1.5, v))) }
+        let weights: [String: CGFloat] = m.isCustom ? [
+            "chest": clampW((m.chestCm - 94.0) / 14.0),
+            "waist": clampW((m.waistCm - 76.0) / 14.0),
+            "arm": clampW((m.armCm - 33.0) / 8.0),
+            "thigh": clampW((m.thighCm - 53.0) / 10.0),
+            "calf": clampW((m.calfCm - 35.0) / 6.0),
+            "shoulders": clampW((m.chestCm - 94.0) / 18.0),
+            "muscle": clampW(((m.chestCm - 94.0) + (m.armCm - 33.0) * 1.5) / 22.0),
+        ] : [:]
+
+        for target in morpher.targets {
+            if let name = target.name {
+                morpher.setWeight(weights[name] ?? 0.0, forTargetNamed: name)
+            }
+        }
     }
 
     var body: some View {
@@ -798,14 +946,19 @@ private struct BodySceneKit3DView: View {
         )
         .onAppear {
             if cachedScene == nil {
+                loadedSex = sex
+                cachedScene = buildInitialScene()
+            }
+        }
+        .onChange(of: sex) { _, newSex in
+            if newSex != loadedSex {
+                loadedSex = newSex
                 cachedScene = buildInitialScene()
             }
         }
         .onChange(of: measurements) { _, newM in
             guard let root = cachedScene?.rootNode.childNode(withName: "BodyRoot", recursively: false) else { return }
-            let hScale: Float = newM.isCustom ? Float(max(0.85, min(1.20, newM.heightCm / 175.0))) : 1.0
-            let wScale: Float = newM.isCustom ? Float(max(0.84, min(1.26, newM.chestCm / 96.0))) : 1.0
-            root.scale = SCNVector3(wScale, hScale, wScale)
+            applyMorphWeights(to: root, measurements: newM)
         }
     }
 }

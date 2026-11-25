@@ -37,6 +37,7 @@ public final class DailyStore {
     public private(set) var userContainers: [UserContainerSpec] = UserContainerSpec.defaultArgentineContainers
     public var athleteGoal: AthleteGoalInput = AthleteGoalInput()
     public var activeSleepBedMs: Int64?
+    public var birthDateISO: String?
     public private(set) var derivedState: DerivedState = DerivedStateEngine.derive(
         profile: AthleteBaselineProfile(),
         events: DerivedEventLog()
@@ -70,6 +71,7 @@ public final class DailyStore {
             self.returnHoldOutStartDate = saved.returnHoldOutStartDate
             self.baselineFingerTaps = saved.baselineFingerTaps
             self.latestFingerTapRatio = saved.latestFingerTapRatio
+            self.birthDateISO = saved.birthDateISO
             self.waterIntakeMlToday = saved.waterByLogicalDate[todayLogical] ?? 0.0
             self.latestFastedWeightKg = saved.fastedWeightsByLogicalDate[todayLogical] ?? restored.massKg
             self.prescription = PrescriptionEngine.evaluate(snapshot: restored, now: now)
@@ -95,7 +97,8 @@ public final class DailyStore {
             previousAdaptiveTDEE: previousAdaptiveTDEE,
             returnHoldOutStartDate: returnHoldOutStartDate,
             baselineFingerTaps: baselineFingerTaps,
-            latestFingerTapRatio: latestFingerTapRatio
+            latestFingerTapRatio: latestFingerTapRatio,
+            birthDateISO: birthDateISO
         )
         stateStore.save(state)
     }
@@ -159,6 +162,7 @@ public final class DailyStore {
 
         let profile = AthleteBaselineProfile(
             ageYears: snapshot.ageYears,
+            birthDateISO: birthDateISO,
             spinePhase: snapshot.phase,
             clearance: snapshot.clearance,
             latestLumbarPain: snapshot.latestPainScore,
@@ -176,7 +180,9 @@ public final class DailyStore {
             loggedSetsToday: todayWorkouts.count,
             enduranceMinutes7d: 0.0
         )
-        derivedState = DerivedStateEngine.derive(profile: profile, events: events, now: now)
+        let nextDerived = DerivedStateEngine.derive(profile: profile, events: events, now: now)
+        derivedState = nextDerived
+        snapshot.ageYears = nextDerived.resolvedAgeYears
     }
 
     @discardableResult
@@ -188,10 +194,15 @@ public final class DailyStore {
         confirmOverride: Bool = false,
         now: Date = Date()
     ) -> PlausibilityVerdict {
+        let resolvedAge = DerivedStateEngine.computeAgeYears(
+            birthDateISO: birthDateISO,
+            fallbackAgeYears: snapshot.ageYears,
+            now: now
+        )
         let verdict = PlausibilityEngine.evaluateMeasurement(
             kind: kind,
             value: value,
-            ageYears: snapshot.ageYears,
+            ageYears: resolvedAge,
             at: now,
             history: measurementEvents
         )

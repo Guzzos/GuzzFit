@@ -98,4 +98,25 @@ final class PlausibilityAndDerivedTests: XCTestCase {
         XCTAssertEqual(try db.fetchSleepSessions().count, 1)
         XCTAssertEqual(try db.fetchUserContainers().first?.volumeMl, 300)
     }
+
+    func testDynamicAgeFromBirthDateTransitionsAtBirthday() {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = LogicalClock.buenosAiresTimeZone
+        let dayBefore19 = cal.date(from: DateComponents(year: 2024, month: 5, day: 14, hour: 12))!
+        let on19thBirthday = cal.date(from: DateComponents(year: 2024, month: 5, day: 15, hour: 12))!
+
+        let profile = AthleteBaselineProfile(ageYears: 17, birthDateISO: "2005-05-15")
+        let events = DerivedEventLog(sleepNightsHours: [8.0])
+
+        let before = DerivedStateEngine.derive(profile: profile, events: events, now: dayBefore19)
+        let after = DerivedStateEngine.derive(profile: profile, events: events, now: on19thBirthday)
+
+        XCTAssertEqual(before.resolvedAgeYears, 18)
+        XCTAssertEqual(after.resolvedAgeYears, 19)
+        // Before 19: target sleep is 8.5h -> 8.0h night leaves 0.15h EWMA debt; at 19: target is 8.0h -> 0.0h debt
+        XCTAssertGreaterThan(before.sleep.ewmaDebtHours, 0.1)
+        XCTAssertEqual(after.sleep.ewmaDebtHours, 0.0, accuracy: 0.001)
+        // BMR method switches from Schofield/Henry (< 19) to Mifflin-St Jeor (>= 19)
+        XCTAssertNotEqual(before.nutritionTargets.tdeeKcal, after.nutritionTargets.tdeeKcal)
+    }
 }

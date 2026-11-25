@@ -369,6 +369,17 @@ public struct TrainHubView: View {
                         .font(.caption2)
                         .foregroundStyle(palette.textSecondary)
                 }
+                if let def,
+                   let bonus = def.muscleWeights.keys.compactMap({ dailyStore.derivedState.trainingEmphasisSets[$0] }).max(),
+                   bonus > 0 {
+                    Text("+\(bonus) obj.")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(palette.accent)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(palette.accent.opacity(0.14))
+                        .clipShape(Capsule())
+                }
                 Spacer()
                 if isEditingRoutine {
                     HStack(spacing: 6) {

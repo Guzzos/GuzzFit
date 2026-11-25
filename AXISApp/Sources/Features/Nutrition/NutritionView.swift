@@ -15,6 +15,15 @@ public struct NutritionView: View {
     @Environment(DailyStore.self) private var dailyStore
     @Environment(SettingsStore.self) private var settingsStore
 
+    private enum NutritionSubTab: String, CaseIterable, Identifiable {
+        case meals = "Comidas"
+        case tech = "Perfil Técnico"
+        var id: String { rawValue }
+    }
+
+    @State private var activeSubTab: NutritionSubTab = .meals
+    @State private var activeMealSlot: String = "Almuerzo"
+    @State private var showContainersSheet: Bool = false
     @State private var searchText: String = ""
     @State private var searchResults: [FoodItem] = []
     @State private var selectedFood: FoodItem?
@@ -77,13 +86,26 @@ public struct NutritionView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: layout.cardSpacing) {
                     dailyMacroSummaryCard
-                    fitiaProSignalsCard
-                    quickActionsBarCard
-                    searchAndBarcodeCard
-                    combosAndRecipesCard
-                    adaptiveTDEETrendCard
-                    micronutrientCoverageCard
-                    todayMealsLogCard
+
+                    Picker("Vista de nutrición", selection: $activeSubTab) {
+                        ForEach(NutritionSubTab.allCases) { tab in
+                            Text(tab.rawValue).tag(tab)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+
+                    if activeSubTab == .meals {
+                        mealSlotSelectorCard
+                        quickActionsBarCard
+                        searchAndBarcodeCard
+                        combosAndRecipesCard
+                        todayMealsLogCard
+                    } else {
+                        fitiaProSignalsCard
+                        lipidAndMicrosVisualCard
+                        adaptiveTDEETrendCard
+                        micronutrientCoverageCard
+                    }
                 }
                 .padding(.horizontal, layout.horizontalPadding)
                 .padding(.vertical, 10)
@@ -91,8 +113,19 @@ public struct NutritionView: View {
             .background(palette.canvas)
             .navigationTitle("Nutrición")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Recipientes") {
+                        showContainersSheet = true
+                    }
+                    .font(.caption.weight(.semibold))
+                }
+            }
             .onAppear {
                 reloadNutritionContext()
+            }
+            .sheet(isPresented: $showContainersSheet) {
+                containersCalibrationSheet
             }
             .sheet(item: $selectedFood) { food in
                 foodPortionSheet(food)
@@ -118,31 +151,71 @@ public struct NutritionView: View {
 
     private var dailyMacroSummaryCard: some View {
         let targets = dailyStore.derivedState.nutritionTargets
+        let kcalToday = dailyStore.totalCaloriesToday
+        let targetKcal = max(1.0, targets.targetKcal)
+        let pct = min(1.0, max(0.0, kcalToday / targetKcal))
+        let remKcal = max(0, Int((targetKcal - kcalToday).rounded()))
         let proteinToday = dailyStore.totalProteinTodayG
         let carbsToday = dailyStore.todayMeals.reduce(0.0) { $0 + $1.totalCarbsG }
         let fatToday = dailyStore.todayMeals.reduce(0.0) { $0 + $1.totalFatG }
 
         return AxisCard {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    AxisMetricReadout(
-                        label: "Calorías Hoy",
-                        value: "\(Int(dailyStore.totalCaloriesToday.rounded()))",
-                        unit: "/ \(Int(targets.targetKcal.rounded())) kcal",
-                        formula: FormulaCatalog.adaptiveTDEE
-                    )
-                    Spacer()
-                    AxisMetricReadout(
-                        label: "Hidratación",
-                        value: "\(Int(dailyStore.waterIntakeMlToday.rounded()))",
-                        unit: "/ \(Int(targets.hydrationTargetMl.rounded())) ml",
-                        formula: FormulaCatalog.heatIndexHydration
-                    )
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 16) {
+                    ZStack {
+                        Circle()
+                            .stroke(palette.surfaceElevated, lineWidth: 7)
+                        Circle()
+                            .trim(from: 0, to: pct)
+                            .stroke(
+                                LinearGradient(
+                                    colors: [palette.trafficGreen, palette.accent],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ),
+                                style: StrokeStyle(lineWidth: 7, lineCap: .round)
+                            )
+                            .rotationEffect(.degrees(-90))
+                        VStack(spacing: 1) {
+                            Text("\(Int((pct * 100).rounded()))%")
+                                .font(.headline.weight(.black).monospacedDigit())
+                                .foregroundStyle(palette.textPrimary)
+                            Text("del día")
+                                .font(.caption2)
+                                .foregroundStyle(palette.textSecondary)
+                        }
+                    }
+                    .frame(width: 82, height: 82)
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("ENERGÍA HOY")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(palette.textSecondary)
+                        HStack(alignment: .firstTextBaseline, spacing: 4) {
+                            Text("\(Int(kcalToday.rounded()))")
+                                .font(.title2.weight(.black).monospacedDigit())
+                                .foregroundStyle(palette.textPrimary)
+                            Text("/ \(Int(targetKcal.rounded())) kcal")
+                                .font(.caption.weight(.semibold).monospacedDigit())
+                                .foregroundStyle(palette.textSecondary)
+                        }
+                        Text(remKcal > 0 ? "Restan \(remKcal) kcal" : "Objetivo diario cubierto")
+                            .font(.caption)
+                            .foregroundStyle(palette.textSecondary)
+                        Text("Agua: \(Int(dailyStore.waterIntakeMlToday.rounded())) / \(Int(targets.hydrationTargetMl.rounded())) ml")
+                            .font(.caption2.weight(.bold).monospacedDigit())
+                            .foregroundStyle(palette.accent)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 4)
+                            .background(palette.accent.opacity(0.14))
+                            .clipShape(Capsule())
+                    }
+                    Spacer(minLength: 0)
                 }
 
-                HStack(spacing: 12) {
-                    macroChip("Prot", current: proteinToday, target: targets.proteinG, tint: palette.trafficGreen)
-                    macroChip("Carbs", current: carbsToday, target: targets.carbsG, tint: palette.accent)
+                HStack(spacing: 10) {
+                    macroChip("Proteína", current: proteinToday, target: targets.proteinG, tint: palette.accent)
+                    macroChip("Carbos", current: carbsToday, target: targets.carbsG, tint: palette.trafficGreen)
                     macroChip("Grasas", current: fatToday, target: targets.fatTargetG, tint: palette.trafficYellow)
                 }
 
@@ -159,11 +232,62 @@ public struct NutritionView: View {
         }
     }
 
+    private var mealSlotSelectorCard: some View {
+        let slots = ["Desayuno", "Almuerzo", "Merienda", "Cena"]
+        let slotMeals = dailyStore.todayMeals.filter { ($0.mealSlot ?? "Almuerzo") == activeMealSlot }
+        return AxisCard {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text("Turnos del Día")
+                        .font(AxisTypography.cardTitle)
+                        .foregroundStyle(palette.textPrimary)
+                    Spacer()
+                    Text("\(slotMeals.count) items")
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(palette.textSecondary)
+                }
+                HStack(spacing: 6) {
+                    ForEach(slots, id: \.self) { slot in
+                        Button {
+                            activeMealSlot = slot
+                        } label: {
+                            Text(slot)
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(activeMealSlot == slot ? Color.white : palette.textPrimary)
+                                .frame(maxWidth: .infinity, minHeight: 34)
+                                .background(activeMealSlot == slot ? palette.accent : palette.surfaceElevated)
+                                .clipShape(RoundedRectangle(cornerRadius: 10))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                if slotMeals.isEmpty {
+                    Text("Todavía no cargaste alimentos en \(activeMealSlot).")
+                        .font(.caption)
+                        .foregroundStyle(palette.textSecondary)
+                } else {
+                    ForEach(slotMeals) { meal in
+                        HStack {
+                            Text(meal.foodName)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(palette.textPrimary)
+                            Spacer()
+                            Text("\(Int(meal.weightGrams))g · \(Int(meal.totalKcal)) kcal")
+                                .font(.caption2.monospacedDigit())
+                                .foregroundStyle(palette.textSecondary)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private var fitiaProSignalsCard: some View {
         let targets = dailyStore.derivedState.nutritionTargets
         let fatToday = dailyStore.todayMeals.reduce(0.0) { $0 + $1.totalFatG }
         let fiberToday = dailyStore.todayMeals.reduce(0.0) { $0 + (($1.fiber100g ?? 0.0) * $1.weightGrams / 100.0) }
         let addedSugar = dailyStore.todayMeals.reduce(0.0) { $0 + ($1.sugarClass == "added" ? (($1.sugars100g ?? 0.0) * $1.weightGrams / 100.0) : 0.0) }
+        let naturalSugar = dailyStore.todayMeals.reduce(0.0) { $0 + ($1.sugarClass != "added" ? (($1.sugars100g ?? 0.0) * $1.weightGrams / 100.0) : 0.0) }
         let totalKcal = max(1.0, dailyStore.totalCaloriesToday)
         let sugarReportedKcal = dailyStore.todayMeals.filter { $0.sugars100g != nil }.reduce(0.0) { $0 + $1.totalKcal }
         let coveragePct = dailyStore.todayMeals.isEmpty ? 0.0 : (sugarReportedKcal / totalKcal) * 100.0
@@ -177,31 +301,181 @@ public struct NutritionView: View {
             sleepHours: dailyStore.derivedState.sleep.lastNightHours
         )
 
-        return AxisCard {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text("Fitia Pro · Sub-macros y Salud")
+        return VStack(spacing: layout.cardSpacing) {
+            HStack(spacing: 10) {
+                signalPulseCard(
+                    title: "Piel y Acné",
+                    verdict: signals.acneVerdict,
+                    note: signals.acneNote
+                )
+                signalPulseCard(
+                    title: "Entorno Hormonal",
+                    verdict: signals.testosteroneVerdict,
+                    note: signals.testosteroneNote
+                )
+            }
+
+            AxisCard {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Text("Azúcares y Fibra")
+                            .font(AxisTypography.cardTitle)
+                            .foregroundStyle(palette.textPrimary)
+                        Spacer()
+                        Text("Cobertura \(Int(coveragePct.rounded()))%")
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(palette.textSecondary)
+                    }
+                    meterRow("Azúcar añadido (est.)", value: addedSugar, target: targets.addedSugarMaxG, unit: "g máx", tint: addedSugar > targets.addedSugarMaxG ? palette.trafficRed : palette.trafficGreen)
+                    meterRow("Fructosa natural", value: naturalSugar, target: 40.0, unit: "g", tint: palette.trafficGreen)
+                    meterRow("Fibra dietética", value: fiberToday, target: targets.fiberMinG, unit: "g mín", tint: palette.accent)
+                }
+            }
+        }
+    }
+
+    private var lipidAndMicrosVisualCard: some View {
+        let sat = dailyStore.todayMeals.reduce(0.0) { $0 + (($1.satFat100g ?? 0.0) * $1.weightGrams / 100.0) }
+        let mono = dailyStore.todayMeals.reduce(0.0) { $0 + (($1.monoFat100g ?? 0.0) * $1.weightGrams / 100.0) }
+        let poly = dailyStore.todayMeals.reduce(0.0) { $0 + (($1.polyFat100g ?? 0.0) * $1.weightGrams / 100.0) }
+        let sum = max(0.01, sat + mono + poly)
+        let zinc = dailyStore.todayMeals.reduce(0.0) { $0 + (($1.zincMg100g ?? 0.0) * $1.weightGrams / 100.0) }
+        let mag = dailyStore.todayMeals.reduce(0.0) { $0 + (($1.magnesiumMg100g ?? 0.0) * $1.weightGrams / 100.0) }
+        let vitD = dailyStore.todayMeals.reduce(0.0) { $0 + (($1.vitDUg100g ?? 0.0) * $1.weightGrams / 100.0) }
+
+        return VStack(spacing: layout.cardSpacing) {
+            AxisCard {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Perfil Lipídico")
                         .font(AxisTypography.cardTitle)
                         .foregroundStyle(palette.textPrimary)
-                    Spacer()
-                    Text("Cobertura \(Int(coveragePct.rounded()))%")
-                        .font(.caption2.monospacedDigit())
+                    GeometryReader { geo in
+                        HStack(spacing: 2) {
+                            Rectangle().fill(palette.trafficYellow).frame(width: max(4, geo.size.width * CGFloat(sat / sum)))
+                            Rectangle().fill(palette.trafficGreen).frame(width: max(4, geo.size.width * CGFloat(mono / sum)))
+                            Rectangle().fill(palette.accent).frame(maxWidth: .infinity)
+                        }
+                        .clipShape(Capsule())
+                    }
+                    .frame(height: 10)
+                    HStack {
+                        Text("Sat: \(Int(sat.rounded()))g").foregroundStyle(palette.trafficYellow)
+                        Spacer()
+                        Text("Mono: \(Int(mono.rounded()))g").foregroundStyle(palette.trafficGreen)
+                        Spacer()
+                        Text("Poli: \(Int(poly.rounded()))g").foregroundStyle(palette.accent)
+                    }
+                    .font(.caption2.weight(.semibold).monospacedDigit())
+                }
+            }
+
+            AxisCard {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Minerales y Vitamina D")
+                        .font(AxisTypography.cardTitle)
+                        .foregroundStyle(palette.textPrimary)
+                    HStack(spacing: 8) {
+                        microTile("Zinc", value: String(format: "%.1f mg", zinc), meta: "Meta 11 mg")
+                        microTile("Magnesio", value: String(format: "%.0f mg", mag), meta: "Meta 410 mg")
+                        microTile("Vitamina D", value: String(format: "%.1f µg", vitD), meta: "Meta 15 µg")
+                    }
+                }
+            }
+        }
+    }
+
+    private func signalPulseCard(title: String, verdict: HormoneAndAcneVerdict, note: String) -> some View {
+        let tint: Color = switch verdict {
+        case .optimal: palette.trafficGreen
+        case .watch: palette.trafficYellow
+        case .alert: palette.trafficRed
+        }
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(title)
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(palette.textSecondary)
+                Spacer()
+                Text(verdict.rawValue)
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(tint)
+            }
+            Text(note)
+                .font(.caption2)
+                .foregroundStyle(palette.textSecondary)
+                .lineLimit(4)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(palette.surface)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(tint.opacity(0.35), lineWidth: 1))
+    }
+
+    private func meterRow(_ label: String, value: Double, target: Double, unit: String, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(label).font(.caption).foregroundStyle(palette.textSecondary)
+                Spacer()
+                Text("\(Int(value.rounded())) / \(Int(target.rounded())) \(unit)")
+                    .font(.caption.weight(.bold).monospacedDigit())
+                    .foregroundStyle(palette.textPrimary)
+            }
+            ProgressView(value: min(1.0, max(0.0, value / max(1.0, target))))
+                .tint(tint)
+        }
+    }
+
+    private func microTile(_ name: String, value: String, meta: String) -> some View {
+        VStack(spacing: 3) {
+            Text(name).font(.caption2.weight(.bold)).foregroundStyle(palette.textSecondary)
+            Text(value).font(.subheadline.weight(.black).monospacedDigit()).foregroundStyle(palette.textPrimary)
+            Text(meta).font(.caption2).foregroundStyle(palette.textSecondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 10)
+        .background(palette.surfaceElevated)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+
+    private var containersCalibrationSheet: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Text("Medí una vez tu vaso o taper con agua de una botella con etiqueta (ml) o regla (cm) para registrar sin balanza.")
+                        .font(.caption)
                         .foregroundStyle(palette.textSecondary)
                 }
-
-                HStack(spacing: 10) {
-                    AxisMetricReadout(label: "Fibra", value: "\(Int(fiberToday.rounded()))", unit: "/ \(Int(targets.fiberMinG)) g")
-                    AxisMetricReadout(label: "Azúcar añ. (est.)", value: "\(Int(addedSugar.rounded()))", unit: "/ \(Int(targets.addedSugarMaxG)) g")
-                    AxisMetricReadout(label: "Piso Grasas", value: "\(Int(fatToday.rounded()))", unit: "/ \(Int(targets.fatMinFloorG)) g")
+                ForEach(dailyStore.userContainers, id: \.id) { containerSpec in
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(containerSpec.name).font(.subheadline.weight(.semibold))
+                            Text(containerSpec.calibrated ? "Calibrado · ±12%" : "Referencia · ±22%")
+                                .font(.caption2)
+                                .foregroundStyle(containerSpec.calibrated ? palette.trafficGreen : palette.textSecondary)
+                        }
+                        Spacer()
+                        HStack(spacing: 8) {
+                            Button("-25") {
+                                dailyStore.saveCalibratedContainer(id: containerSpec.id, name: containerSpec.name, volumeMl: max(50, containerSpec.volumeMl - 25))
+                            }
+                            .buttonStyle(.bordered)
+                            Text("\(Int(containerSpec.volumeMl)) ml")
+                                .font(.subheadline.weight(.bold).monospacedDigit())
+                            Button("+25") {
+                                dailyStore.saveCalibratedContainer(id: containerSpec.id, name: containerSpec.name, volumeMl: containerSpec.volumeMl + 25)
+                            }
+                            .buttonStyle(.bordered)
+                        }
+                    }
                 }
-
-                Text("Acné (\(signals.acneVerdict.rawValue)): \(signals.acneNote)")
-                    .font(AxisTypography.caption)
-                    .foregroundStyle(palette.textSecondary)
-
-                Text("Hormonal (\(signals.testosteroneVerdict.rawValue)): \(signals.testosteroneNote)")
-                    .font(AxisTypography.caption)
-                    .foregroundStyle(palette.textSecondary)
+            }
+            .navigationTitle("Mis Recipientes")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Listo") { showContainersSheet = false }
+                }
             }
         }
     }
@@ -913,6 +1187,7 @@ public struct NutritionView: View {
             protein100g: protein100g,
             carbs100g: carbs100g,
             fat100g: fat100g,
+            mealSlot: activeMealSlot,
             weightGrams: grams,
             state: .unknown,
             trustBadge: badge

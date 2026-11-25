@@ -43,6 +43,7 @@ public struct DailyAction: Codable, Sendable, Equatable, Identifiable {
 
 public struct DerivedState: Codable, Sendable, Equatable {
     public var engineVersion: Int
+    public var resolvedAgeYears: Int
     public var bodyComposition: BodyCompositionEstimate?
     public var naturalCeiling: CaseyButtCeiling?
     public var goalPlan: GoalStagePlan?
@@ -56,6 +57,7 @@ public struct DerivedState: Codable, Sendable, Equatable {
 
 public struct AthleteBaselineProfile: Codable, Sendable, Equatable {
     public var ageYears: Int
+    public var birthDateISO: String?
     public var spinePhase: TrainingPhase
     public var clearance: SpineClearance
     public var latestLumbarPain: Int
@@ -64,6 +66,7 @@ public struct AthleteBaselineProfile: Codable, Sendable, Equatable {
 
     public init(
         ageYears: Int = 17,
+        birthDateISO: String? = nil,
         spinePhase: TrainingPhase = .phase1,
         clearance: SpineClearance = SpineClearance(),
         latestLumbarPain: Int = 0,
@@ -71,6 +74,7 @@ public struct AthleteBaselineProfile: Codable, Sendable, Equatable {
         goal: AthleteGoalInput = AthleteGoalInput()
     ) {
         self.ageYears = ageYears
+        self.birthDateISO = birthDateISO
         self.spinePhase = spinePhase
         self.clearance = clearance
         self.latestLumbarPain = latestLumbarPain
@@ -121,6 +125,33 @@ public struct DerivedEventLog: Sendable, Equatable {
 public enum DerivedStateEngine: Sendable {
     public static let currentEngineVersion = 1
 
+    /// Computes exact completed age in Buenos Aires timezone from `YYYY-MM-DD`,
+    /// falling back to `fallbackAgeYears` when `birthDateISO` is nil or malformed.
+    public static func computeAgeYears(
+        birthDateISO: String?,
+        fallbackAgeYears: Int = 17,
+        now: Date = Date()
+    ) -> Int {
+        guard let iso = birthDateISO?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !iso.isEmpty else {
+            return fallbackAgeYears
+        }
+        let parts = iso.split(separator: "-")
+        guard parts.count == 3,
+              let year = Int(parts[0]),
+              let month = Int(parts[1]),
+              let day = Int(parts[2]) else {
+            return fallbackAgeYears
+        }
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = LogicalClock.buenosAiresTimeZone
+        guard let dob = cal.date(from: DateComponents(year: year, month: month, day: day, hour: 0, minute: 0)),
+              let years = cal.dateComponents([.year], from: dob, to: now).year else {
+            return fallbackAgeYears
+        }
+        return min(100, max(12, years))
+    }
+
     public static func derive(
         profile: AthleteBaselineProfile,
         events: DerivedEventLog,
@@ -129,6 +160,11 @@ public enum DerivedStateEngine: Sendable {
         isIndoor: Bool = false,
         now: Date = Date()
     ) -> DerivedState {
+        let resolvedAge = computeAgeYears(
+            birthDateISO: profile.birthDateISO,
+            fallbackAgeYears: profile.ageYears,
+            now: now
+        )
         func latestValue(_ kind: MeasurementKind) -> Double? {
             events.measurements
                 .filter { $0.kind == kind }
@@ -198,13 +234,13 @@ public enum DerivedStateEngine: Sendable {
             bodyFatPct: composition?.bodyFatPct,
             ceiling: ceiling,
             goal: profile.goal,
-            ageYears: profile.ageYears
+            ageYears: resolvedAge
         )
 
         let targets = GoalEngine.nutritionTargets(
             weightKg: weightForCalc,
             heightCm: heightForCalc,
-            ageYears: profile.ageYears,
+            ageYears: resolvedAge,
             sex: profile.goal.sex,
             province: profile.goal.province,
             stagePlan: stagePlan,
@@ -240,7 +276,7 @@ public enum DerivedStateEngine: Sendable {
         }
 
         // Sleep debt & nap decision
-        let targetSleep = profile.ageYears < 19 ? 8.5 : 8.0
+        let targetSleep = resolvedAge < 19 ? 8.5 : 8.0
         let debt = SleepEngine.ewmaSleepDebtHours(nightsHours: events.sleepNightsHours, targetHours: targetSleep)
         let cafRem = events.lastCaffeineHoursAgo.map { SleepEngine.caffeineRemainingFraction(hoursSinceLastDose: $0) } ?? 0.0
         var baCalendar = Calendar(identifier: .gregorian)
@@ -301,9 +337,10 @@ public enum DerivedStateEngine: Sendable {
 
         let jumpScore: CapabilityScore = {
             if let j = cmj {
-                // Published adolescent male CMJ reference median ~35–42 cm (Taylor et al.)
+                // Published adolescent/adult male CMJ reference median ~35–42 cm (Taylor et al.)
                 let pct = min(100.0, max(15.0, (j / 55.0) * 100.0))
-                return CapabilityScore(axis: .jump, scorePct: pct, measuredLabel: "\(String(format: "%.1f", j)) cm", referenceBasis: "vs norma pub. 17 años (Taylor)")
+                let refLabel = resolvedAge < 19 ? "vs norma pub. \(resolvedAge) años (Taylor)" : "vs norma adulta (\(resolvedAge) años)"
+                return CapabilityScore(axis: .jump, scorePct: pct, measuredLabel: "\(String(format: "%.1f", j)) cm", referenceBasis: refLabel)
             }
             return CapabilityScore(axis: .jump, scorePct: nil, measuredLabel: "Sin evaluar", referenceBasis: "Requiere test CMJ o Sargent")
         }()
@@ -352,6 +389,7 @@ public enum DerivedStateEngine: Sendable {
 
         return DerivedState(
             engineVersion: currentEngineVersion,
+            resolvedAgeYears: resolvedAge,
             bodyComposition: composition,
             naturalCeiling: ceiling,
             goalPlan: stagePlan,

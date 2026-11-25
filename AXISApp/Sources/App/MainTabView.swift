@@ -4,13 +4,12 @@ import AxisCore
 public enum AxisTab: Int, CaseIterable, Sendable {
     case home = 0
     case train = 1
-    case nutrition = 2
-    case profile = 3
+    case lab = 2
 }
 
-/// 5-slot Instagram-OLED shell (`Home`, `Entrenar`, center `[+]` `QuickActionSheet`, `Nutrición`, `Perfil`)
-/// with a persistent monotonic `ActiveSessionBar` pinned above the tab bar and `.interactiveDismissDisabled`
-/// on active workout/run sheets so accidental swipe-down never drops live telemetry (`FM-UX-02`).
+/// 3-tab floating capsule shell (`Home`, `Train`, `Lab`) with `.safeAreaInset(edge: .bottom)` (`PM-UI-06`),
+/// a persistent monotonic `ActiveSessionBar` shown ONLY during active workout/run sessions,
+/// and `.interactiveDismissDisabled` on active sheets (`FM-UX-02`).
 public struct MainTabView: View {
     @Environment(\.axisPalette) private var palette
     @Environment(AppContainer.self) private var container
@@ -20,6 +19,7 @@ public struct MainTabView: View {
 
     @State private var selectedTab: AxisTab = .home
     @State private var showQuickActionSheet: Bool = false
+    @State private var showNutritionSheet: Bool = false
     @State private var activeQuickModal: QuickActionDestination?
     @State private var pushBackupsRoute: Bool = false
 
@@ -37,20 +37,26 @@ public struct MainTabView: View {
                 Group {
                     switch selectedTab {
                     case .home:
-                        HomeFeedView { targetTab in
-                            selectedTab = targetTab
-                        }
+                        HomeFeedView(
+                            onSelectTab: { targetTab in
+                                selectedTab = targetTab
+                            },
+                            onOpenNutrition: {
+                                showNutritionSheet = true
+                            },
+                            onOpenCoach: {
+                                activeQuickModal = .coachVoiceText
+                            }
+                        )
                     case .train:
                         TrainHubView()
-                    case .nutrition:
-                        NutritionView()
-                    case .profile:
+                    case .lab:
                         ProfileView(pushBackupsRoute: $pushBackupsRoute)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    VStack(spacing: 0) {
+                    VStack(spacing: 8) {
                         if hasOngoingSession {
                             ActiveSessionBar(
                                 onResumeWorkout: {
@@ -60,9 +66,11 @@ public struct MainTabView: View {
                                     activeRunStore.isPresentingRunSheet = true
                                 }
                             )
+                            .padding(.horizontal, 16)
                         }
-                        tabBarChrome
+                        floatingTabBarChrome
                     }
+                    .padding(.bottom, 6)
                 }
             }
             .environment(\.axisLayout, AxisLayoutMetrics(viewportWidth: geo.size.width))
@@ -71,12 +79,15 @@ public struct MainTabView: View {
             QuickActionSheet { destination in
                 showQuickActionSheet = false
                 if destination == .logMeal {
-                    selectedTab = .nutrition
+                    showNutritionSheet = true
                 } else if destination != .hydration {
                     activeQuickModal = destination
                 }
             }
             .presentationDetents([.medium])
+        }
+        .sheet(isPresented: $showNutritionSheet) {
+            NutritionView()
         }
         .sheet(item: $activeQuickModal) { dest in
             QuickActionFeatureModal(destination: dest)
@@ -91,40 +102,27 @@ public struct MainTabView: View {
         }
         .onChange(of: container.deepLinkRouter.pendingRoute) { _, route in
             if route == .backups {
-                selectedTab = .profile
+                selectedTab = .lab
                 pushBackupsRoute = true
                 container.deepLinkRouter.pendingRoute = nil
             }
         }
     }
 
-    private var tabBarChrome: some View {
-        HStack(spacing: 0) {
+    private var floatingTabBarChrome: some View {
+        HStack(spacing: 4) {
             tabButton(.home, label: "Home", icon: "house.fill")
-            tabButton(.train, label: "Entrenar", icon: "figure.strengthtraining.traditional")
-
-            Button {
-                showQuickActionSheet = true
-            } label: {
-                Image(systemName: "plus.circle.fill")
-                    .font(.system(size: 30, weight: .semibold))
-                    .foregroundStyle(palette.accent)
-                    .frame(maxWidth: .infinity, minHeight: 52)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Acción rápida")
-
-            tabButton(.nutrition, label: "Nutrición", icon: "fork.knife")
-            tabButton(.profile, label: "Perfil", icon: "person.crop.circle")
+            tabButton(.train, label: "Train", icon: "figure.strengthtraining.traditional")
+            tabButton(.lab, label: "Lab", icon: "waveform.path.ecg")
         }
-        .padding(.top, 4)
-        .padding(.bottom, 6)
-        .background(palette.surface)
-        .overlay(alignment: .top) {
-            Rectangle()
-                .fill(palette.hairline)
-                .frame(height: 1)
-        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(.ultraThinMaterial, in: Capsule())
+        .overlay(
+            Capsule().stroke(palette.hairline, lineWidth: 0.75)
+        )
+        .padding(.horizontal, 36)
+        .shadow(color: .black.opacity(0.45), radius: 14, y: 6)
     }
 
     private func tabButton(_ tab: AxisTab, label: String, icon: String) -> some View {
@@ -132,14 +130,23 @@ public struct MainTabView: View {
         return Button {
             selectedTab = tab
         } label: {
-            VStack(spacing: 3) {
+            HStack(spacing: 6) {
                 Image(systemName: icon)
-                    .font(.system(size: 19, weight: isSelected ? .bold : .regular))
+                    .font(.system(size: 15, weight: isSelected ? .bold : .medium))
                 Text(label)
-                    .font(.system(size: 10, weight: isSelected ? .bold : .medium))
+                    .font(.system(size: 12, weight: isSelected ? .bold : .semibold))
             }
-            .foregroundStyle(isSelected ? palette.textPrimary : palette.textSecondary)
-            .frame(maxWidth: .infinity, minHeight: 48)
+            .foregroundStyle(isSelected ? (palette.isOutdoorHighContrast ? Color.white : Color.black) : palette.textSecondary)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(
+                Group {
+                    if isSelected {
+                        Capsule().fill(palette.isOutdoorHighContrast ? Color.black : Color.white)
+                    } else {
+                        Color.clear
+                    }
+                }
+            )
         }
         .buttonStyle(.plain)
     }

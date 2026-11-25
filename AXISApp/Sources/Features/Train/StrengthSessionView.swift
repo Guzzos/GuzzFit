@@ -552,6 +552,12 @@ public struct PlateLoaderSheet: View {
                                 .font(AxisTypography.cardTitle)
                                 .foregroundStyle(palette.textPrimary)
 
+                            VisualPlateLoaderBar(
+                                loadKg: currentLoadKg,
+                                mode: loadMode,
+                                barKg: profile.barbellKg
+                            )
+
                             if reachable.isEmpty {
                                 Text("Sin cargas alcanzables en este modo para \(profile.name).")
                                     .font(AxisTypography.caption)
@@ -623,5 +629,66 @@ public struct PlateLoaderSheet: View {
 
     private func nextHigherLoad(after load: Double) -> Double {
         reachable.first(where: { $0 > load + 0.01 }) ?? (load + 10.0)
+    }
+}
+
+/// Adaptive vector bar & plate diagram supporting Barbell, Dumbbells, and Loose Plate modes (`PM-UI-07`).
+private struct VisualPlateLoaderBar: View {
+    @Environment(\.axisPalette) private var palette
+    let loadKg: Double
+    let mode: LoadMode
+    let barKg: Double
+
+    private var platesPerSide: [Double] {
+        let base = mode == .barbell ? barKg : (mode == .loosePlate ? 0.0 : 2.0)
+        var rem = max(0.0, (loadKg - base) / (mode == .loosePlate ? 1.0 : 2.0))
+        var out: [Double] = []
+        for denom in [20.0, 10.0, 5.0, 2.5, 1.25] {
+            while rem + 0.01 >= denom {
+                out.append(denom)
+                rem -= denom
+            }
+        }
+        return out
+    }
+
+    var body: some View {
+        HStack(spacing: 4) {
+            if mode == .loosePlate {
+                Spacer()
+                Circle()
+                    .fill(loadKg >= 10.0 ? palette.trafficGreen : palette.accent)
+                    .frame(width: 48, height: 48)
+                    .overlay(Text("\(Int(loadKg))").font(.caption.bold()).foregroundStyle(.black))
+                Spacer()
+            } else {
+                Spacer()
+                HStack(spacing: 2) {
+                    ForEach(Array(platesPerSide.reversed().enumerated()), id: \.offset) { _, p in
+                        plateRect(kg: p)
+                    }
+                }
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(palette.textSecondary.opacity(0.6))
+                    .frame(width: mode == .barbell ? 96 : 44, height: 8)
+                HStack(spacing: 2) {
+                    ForEach(Array(platesPerSide.enumerated()), id: \.offset) { _, p in
+                        plateRect(kg: p)
+                    }
+                }
+                Spacer()
+            }
+        }
+        .frame(height: 54)
+        .background(palette.surfaceElevated)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+
+    private func plateRect(kg: Double) -> some View {
+        let h: CGFloat = kg >= 20 ? 44 : (kg >= 10 ? 38 : (kg >= 5 ? 30 : 22))
+        let color: Color = kg >= 20 ? palette.accent : (kg >= 10 ? palette.trafficGreen : Color.white)
+        return RoundedRectangle(cornerRadius: 3)
+            .fill(color)
+            .frame(width: 10, height: h)
     }
 }

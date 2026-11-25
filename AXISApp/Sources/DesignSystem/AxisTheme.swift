@@ -21,17 +21,17 @@ public struct AxisPalette: Sendable, Equatable {
     public static let oledDark = AxisPalette(
         isOutdoorHighContrast: false,
         canvas: Color(hex: "000000"),          // Pure OLED Black (Color.black)
-        surface: Color(hex: "121212"),
-        surfaceElevated: Color(hex: "1C1C1E"),
-        hairline: Color(hex: "262626"),
+        surface: Color(hex: "101013"),
+        surfaceElevated: Color(hex: "1A1A1F"),
+        hairline: Color.white.opacity(0.09),
         textPrimary: Color(hex: "FFFFFF"),     // Color.white
-        textSecondary: Color(hex: "A8A8A8"),
+        textSecondary: Color(hex: "9898A0"),
         accent: Color(hex: "0A84FF"),
         trafficGreen: Color(hex: "30D158"),
         trafficYellow: Color(hex: "FFD60A"),
         trafficYellowInk: Color.black,
         trafficRed: Color(hex: "FF453A"),
-        cardStrokeWidth: 1.0
+        cardStrokeWidth: 0.5
     )
 
     public static let outdoorHighContrast = AxisPalette(

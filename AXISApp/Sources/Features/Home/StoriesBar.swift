@@ -13,6 +13,8 @@ public struct StoriesBar: View {
 
     @State private var showLumbarSheet: Bool = false
     @State private var showSleepSheet: Bool = false
+    @State private var showWaterUndo: Bool = false
+    @State private var waterUndoTask: Task<Void, Never>?
 
     public init(
         onOpenSession: @escaping () -> Void,
@@ -79,9 +81,17 @@ public struct StoriesBar: View {
                     systemImage: "drop.fill",
                     ringColor: completion.nutrition ? palette.trafficGreen : palette.accent,
                     isDone: completion.nutrition,
-                    unlockBadge: week1Day < 2 ? "Día 2+" : nil
+                    unlockBadge: nil
                 ) {
-                    onOpenNutrition()
+                    dailyStore.addHydrationMl(250)
+                    showWaterUndo = true
+                    waterUndoTask?.cancel()
+                    waterUndoTask = Task { @MainActor in
+                        try? await Task.sleep(nanoseconds: 4_000_000_000)
+                        if !Task.isCancelled {
+                            showWaterUndo = false
+                        }
+                    }
                 }
 
                 storyRingButton(
@@ -97,6 +107,27 @@ public struct StoriesBar: View {
             }
             .padding(.horizontal, layout.horizontalPadding)
             .frame(maxWidth: .infinity)
+
+            if showWaterUndo {
+                HStack(spacing: 10) {
+                    Text("+250 ml sumados")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(palette.textPrimary)
+                    Spacer()
+                    Button("Deshacer") {
+                        waterUndoTask?.cancel()
+                        dailyStore.addHydrationMl(-250)
+                        showWaterUndo = false
+                    }
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(palette.accent)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(palette.surfaceElevated)
+                .clipShape(Capsule())
+                .padding(.horizontal, layout.horizontalPadding)
+            }
         }
         .sheet(isPresented: $showLumbarSheet) {
             LumbarQuickCheckInSheet()

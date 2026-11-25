@@ -107,6 +107,7 @@ public struct InteractiveBodyMapView: View {
     @Binding public var isExpanded: Bool
 
     @State private var facingSide: BodyFacingSide = .front
+    @State private var podiumRotationDeg: Double = 0.0
     @State private var zoomRegion: BodyRegionZoom = .todo
     @State private var overlayMode: BodyOverlayMode = .fatigue
     @State private var selectedZoneId: String?
@@ -131,7 +132,16 @@ public struct InteractiveBodyMapView: View {
 
                 GeometryReader { geo in
                     let canvasSize = geo.size
-                    ZStack {
+                    ZStack(alignment: .bottom) {
+                        // Subtle 3D podium base ring
+                        Ellipse()
+                            .stroke(
+                                palette.accent.opacity(0.45),
+                                style: StrokeStyle(lineWidth: 2, dash: [6, 4])
+                            )
+                            .frame(width: min(canvasSize.width * 0.56, 170), height: 22)
+                            .padding(.bottom, 10)
+
                         BodyMapCanvasView(
                             dataVersion: dataVersion,
                             facingSide: facingSide,
@@ -143,8 +153,18 @@ public struct InteractiveBodyMapView: View {
                             zones: visibleZones
                         )
                         .equatable()
+                        .rotation3DEffect(.degrees(podiumRotationDeg), axis: (x: 0, y: 1, z: 0), perspective: 0.45)
                         .contentShape(Rectangle())
                         .gesture(
+                            DragGesture(minimumDistance: 20)
+                                .onEnded { value in
+                                    // Strict horizontal filter so vertical scroll is never hijacked (PM-UI-01)
+                                    if abs(value.translation.width) > 1.5 * abs(value.translation.height) {
+                                        rotatePodium3D()
+                                    }
+                                }
+                        )
+                        .simultaneousGesture(
                             SpatialTapGesture()
                                 .onEnded { value in
                                     handleTap(at: value.location, in: canvasSize)
@@ -185,12 +205,12 @@ public struct InteractiveBodyMapView: View {
             }
             Spacer()
             Button {
-                // Flipping Front/Back explicitly preserves overlayMode and zoomRegion
-                facingSide = (facingSide == .front) ? .back : .front
+                // 3D Podium rotation preserving overlayMode and zoomRegion without L/R mirroring
+                rotatePodium3D()
             } label: {
                 Label(
-                    facingSide == .front ? "Frente" : "Espalda",
-                    systemImage: "arrow.triangle.2.circlepath"
+                    "↻ 360°",
+                    systemImage: "rotate.3d"
                 )
                 .font(.caption.weight(.bold))
                 .foregroundStyle(palette.accent)
@@ -201,6 +221,7 @@ public struct InteractiveBodyMapView: View {
                 .clipShape(Capsule())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Girar podio 3D entre Frente y Espalda")
 
             Button {
                 isExpanded.toggle()
@@ -262,6 +283,19 @@ public struct InteractiveBodyMapView: View {
         case .volume: return "MEV/MRV"
         case .symmetry: return "Simetría"
         case .spinalFocus: return "Espinal"
+        }
+    }
+
+    private func rotatePodium3D() {
+        withAnimation(.easeIn(duration: 0.16)) {
+            podiumRotationDeg = 90.0
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
+            facingSide = (facingSide == .front) ? .back : .front
+            podiumRotationDeg = -90.0
+            withAnimation(.easeOut(duration: 0.18)) {
+                podiumRotationDeg = 0.0
+            }
         }
     }
 

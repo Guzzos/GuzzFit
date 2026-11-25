@@ -24,10 +24,9 @@ public struct SettingsView: View {
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: layout.cardSpacing) {
-                clockAndDisplayCard
+                languageAndDisplayCard
                 byokGeminiCard
-                creatineAndHoldOutCard
-                onboardingAndCalibrationCard
+                onboardingAndLockedEngineCard
             }
             .padding(.horizontal, layout.horizontalPadding)
             .padding(.vertical, 10)
@@ -40,28 +39,18 @@ public struct SettingsView: View {
         }
     }
 
-    private var clockAndDisplayCard: some View {
+    private var languageAndDisplayCard: some View {
         AxisCard {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Reloj Lógico y Pantalla")
+                Text("Idioma y Apariencia")
                     .font(AxisTypography.cardTitle)
                     .foregroundStyle(palette.textPrimary)
 
-                Stepper(
-                    value: Binding(
-                        get: { settingsStore.logicalCutoffHour },
-                        set: { container.syncLogicalCutoffHour($0) }
-                    ),
-                    in: 0...8
-                ) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(String(format: "Corte de día lógico: %02d:00 AM (UTC-3)", settingsStore.logicalCutoffHour))
-                            .font(.subheadline.weight(.semibold).monospacedDigit())
-                        Text("Configurable (04:00 AM por defecto). Comidas/series entre 00:00 y el cutoff pertenecen al día anterior.")
-                            .font(AxisTypography.caption)
-                            .foregroundStyle(palette.textSecondary)
-                    }
+                Picker("Idioma", selection: Bindable(settingsStore).appLanguage) {
+                    Text("Español (AR)").tag("es-AR")
+                    Text("English").tag("en")
                 }
+                .pickerStyle(.segmented)
 
                 Toggle("Modo Exterior Alto Contraste (#FFFFFF / #000000)", isOn: Bindable(settingsStore).isOutdoorHighContrast)
             }
@@ -122,53 +111,22 @@ public struct SettingsView: View {
         }
     }
 
-    private var creatineAndHoldOutCard: some View {
+    private var onboardingAndLockedEngineCard: some View {
         AxisCard {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Creatina (14–28d) & Hold-Out TDEE")
-                    .font(AxisTypography.cardTitle)
-                    .foregroundStyle(palette.textPrimary)
-
-                Toggle(
-                    "Carga / Saturación de Creatina (+375 ml días 1–28)",
-                    isOn: Binding(
-                        get: { settingsStore.creatineStartDate != nil },
-                        set: { enabled in
-                            settingsStore.creatineStartDate = enabled ? Date() : nil
-                            container.syncCreatineSaturationDay()
-                            dailyStore.refreshPrescription()
-                        }
-                    )
-                )
-
-                if let day = dailyStore.snapshot.creatineSaturationDay {
-                    Text("Día \(day)/28 de ventana creatina (+375 ml activo).")
-                        .font(AxisTypography.caption)
+                HStack(spacing: 6) {
+                    Image(systemName: "lock.shield.fill")
                         .foregroundStyle(palette.trafficGreen)
+                    Text("Motor Científico Blindado (Solo Lectura)")
+                        .font(AxisTypography.cardTitle)
+                        .foregroundStyle(palette.textPrimary)
                 }
 
-                Toggle(
-                    "Pausa TDEE Adaptativo (Hold-Out retorno 14d)",
-                    isOn: Binding(
-                        get: { dailyStore.returnHoldOutStartDate != nil },
-                        set: { enabled in
-                            dailyStore.returnHoldOutStartDate = enabled ? Date() : nil
-                            dailyStore.persistState()
-                        }
-                    )
-                )
-            }
-        }
-    }
+                Text("Las fórmulas y constantes (corte 04:00 AM, Schofield/Henry, Minetti NET, Banister τ, Kouri 6.3, Vermeulen y compuertas L1–S1) están bloqueadas para evitar errores de cálculo.")
+                    .font(AxisTypography.caption)
+                    .foregroundStyle(palette.textSecondary)
 
-    private var onboardingAndCalibrationCard: some View {
-        AxisCard {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Calibración y Onboarding")
-                    .font(AxisTypography.cardTitle)
-                    .foregroundStyle(palette.textPrimary)
-
-                Text("TDEE en 21d · Tendencia en 28d · \(StringsESAR.calibratingBaselineBanner(day: calibrationDay)) · Fase \(dailyStore.snapshot.phase.rawValue) (plyometricsCleared: \(dailyStore.snapshot.clearance.plyometricsCleared ? "true" : "false")).")
+                Text("TDEE en 21d · Tendencia en 28d · \(StringsESAR.calibratingBaselineBanner(day: calibrationDay)) · Fase \(dailyStore.snapshot.phase.rawValue)")
                     .font(AxisTypography.caption)
                     .foregroundStyle(palette.textSecondary)
 

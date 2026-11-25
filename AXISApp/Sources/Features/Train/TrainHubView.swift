@@ -41,6 +41,13 @@ public struct TrainHubView: View {
     @Environment(ActiveRunStore.self) private var activeRunStore
     @Environment(SettingsStore.self) private var settingsStore
 
+    public enum TrainSegment: String, CaseIterable, Identifiable, Sendable {
+        case strength = "Fuerza"
+        case run = "Correr"
+        public var id: String { rawValue }
+    }
+
+    @State private var selectedSegment: TrainSegment = .strength
     @State private var selectedTemplate: TrainTemplateKind = .etapa1Dia1
     @State private var activeSlotIds: [ExerciseID] = TrainTemplateKind.etapa1Dia1.exerciseIds
     @State private var showWarmupSheet: Bool = false
@@ -62,16 +69,25 @@ public struct TrainHubView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: layout.cardSpacing) {
-                    spineCheckInAndRampCard
-                    weeklyPEAndRunLaunchCard
-                    athleticsLabEntryCard
-                    routineAuditCard
+                    Picker("Modo", selection: $selectedSegment) {
+                        ForEach(TrainSegment.allCases) { seg in
+                            Text(seg.rawValue).tag(seg)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+
+                    if selectedSegment == .strength {
+                        spineCheckInAndRampCard
+                        routineAuditCard
+                    } else {
+                        weeklyPEAndRunLaunchCard
+                    }
                 }
                 .padding(.horizontal, layout.horizontalPadding)
                 .padding(.vertical, 10)
             }
             .background(palette.canvas)
-            .navigationTitle("Entrenar")
+            .navigationTitle("Train")
             .navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $showWarmupSheet) {
                 SpinalWarmupView {

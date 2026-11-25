@@ -51,7 +51,7 @@ public struct ProfileView: View {
                 .padding(.vertical, 10)
             }
             .background(palette.canvas)
-            .navigationTitle("Perfil y Estudios")
+            .navigationTitle("Lab")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(isPresented: $pushBackupsRoute) {
                 BackupsView()
@@ -183,6 +183,20 @@ public struct ProfileView: View {
     private var navigationSectionsCard: some View {
         AxisCard {
             VStack(spacing: 4) {
+                NavigationLink {
+                    AthleticsLabView()
+                } label: {
+                    navRow(
+                        title: "Athletics Lab · 240 fps & SNC",
+                        subtitle: "MyJump 2 · Sargent · MySprint · Finger-Tap 10s",
+                        systemImage: "video.badge.waveform.fill",
+                        tint: palette.accent
+                    )
+                }
+                .buttonStyle(.plain)
+
+                Divider().background(palette.hairline)
+
                 NavigationLink {
                     StudiesView()
                 } label: {

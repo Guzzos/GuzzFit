@@ -14,12 +14,12 @@ public struct AxisCard<Content: View>: View {
 
     public var body: some View {
         content
-            .padding(layout.isCompactWidth ? 12 : 16)
+            .padding(layout.isCompactWidth ? 14 : 18)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(palette.surface)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
                     .stroke(palette.hairline, lineWidth: palette.cardStrokeWidth)
             )
     }
@@ -142,12 +142,12 @@ public struct AxisPrimaryButton: View {
                     Image(systemName: systemImage)
                 }
                 Text(title)
-                    .font(palette.isOutdoorHighContrast ? .title3.weight(.bold) : .headline)
+                    .font(palette.isOutdoorHighContrast ? .title3.weight(.bold) : .headline.weight(.bold))
             }
-            .foregroundStyle(Color.white)
+            .foregroundStyle(palette.isOutdoorHighContrast ? Color.white : Color.black)
             .frame(maxWidth: .infinity, minHeight: max(layout.minTapTarget, 52))
-            .background(palette.isOutdoorHighContrast ? Color.black : palette.accent)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(palette.isOutdoorHighContrast ? Color.black : Color.white)
+            .clipShape(Capsule())
         }
         .buttonStyle(.plain)
     }

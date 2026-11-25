@@ -13,13 +13,21 @@ public struct HomeFeedView: View {
     @Environment(SettingsStore.self) private var settingsStore
 
     public let onSelectTab: (AxisTab) -> Void
+    public let onOpenNutrition: () -> Void
+    public let onOpenCoach: () -> Void
 
-    @State private var isBodyMapExpanded: Bool = false
+    @State private var isBodyMapExpanded: Bool = true
     @State private var showWarmupSheet: Bool = false
     @State private var showLumbarCheckIn: Bool = false
 
-    public init(onSelectTab: @escaping (AxisTab) -> Void = { _ in }) {
+    public init(
+        onSelectTab: @escaping (AxisTab) -> Void = { _ in },
+        onOpenNutrition: @escaping () -> Void = {},
+        onOpenCoach: @escaping () -> Void = {}
+    ) {
         self.onSelectTab = onSelectTab
+        self.onOpenNutrition = onOpenNutrition
+        self.onOpenCoach = onOpenCoach
     }
 
     private var calibrationDay: Int {
@@ -44,20 +52,20 @@ public struct HomeFeedView: View {
                         }
                     },
                     onOpenNutrition: {
-                        onSelectTab(.nutrition)
+                        onOpenNutrition()
                     }
                 )
 
                 sessionDeHoyCard
                     .padding(.horizontal, layout.horizontalPadding)
 
+                compactEnergyStripCard
+                    .padding(.horizontal, layout.horizontalPadding)
+
                 InteractiveBodyMapView(isExpanded: $isBodyMapExpanded)
                     .padding(.horizontal, layout.horizontalPadding)
 
                 weeklyConsistencyCard
-                    .padding(.horizontal, layout.horizontalPadding)
-
-                calibrationAndPillarSummaryCard
                     .padding(.horizontal, layout.horizontalPadding)
             }
             .padding(.vertical, 10)
@@ -75,17 +83,24 @@ public struct HomeFeedView: View {
 
     private var compactHeaderBar: some View {
         HStack(spacing: 8) {
-            Text("AXIS")
+            Text("GUASO")
                 .font(.system(size: 22, weight: .black, design: .rounded))
                 .foregroundStyle(palette.textPrimary)
 
-            AxisPillBadge(
-                "Fase \(dailyStore.snapshot.phase.rawValue)",
-                systemImage: "shield.checkmark.fill",
-                tint: palette.trafficGreen
-            )
-
             Spacer()
+
+            Button {
+                onOpenCoach()
+            } label: {
+                Image(systemName: "mic.fill")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(palette.accent)
+                    .frame(minWidth: layout.minTapTarget, minHeight: layout.minTapTarget)
+                    .background(palette.surfaceElevated)
+                    .clipShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Abrir Guaso Coach por voz")
 
             Button {
                 settingsStore.isOutdoorHighContrast.toggle()
@@ -103,6 +118,79 @@ public struct HomeFeedView: View {
             AxisTrafficBadge(trafficLight: dailyStore.prescription.spineTrafficLight)
         }
         .padding(.horizontal, layout.horizontalPadding)
+    }
+
+    private var compactEnergyStripCard: some View {
+        let rx = dailyStore.prescription
+        return AxisCard {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text("Energía Hoy")
+                        .font(AxisTypography.cardTitle)
+                        .foregroundStyle(palette.textPrimary)
+                    Spacer()
+                    Button("Buscar") {
+                        onOpenNutrition()
+                    }
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(palette.accent)
+                }
+
+                HStack(spacing: 12) {
+                    AxisMetricReadout(
+                        label: "Calorías",
+                        value: "\(Int(dailyStore.totalCaloriesToday))/\(Int(rx.calorieTarget))",
+                        unit: "kcal",
+                        formula: FormulaCatalog.adaptiveTDEE
+                    )
+                    AxisMetricReadout(
+                        label: "Proteína",
+                        value: "\(Int(dailyStore.totalProteinTodayG))/\(Int(rx.proteinTargetG))",
+                        unit: "g"
+                    )
+                }
+
+                HStack(spacing: 6) {
+                    Button("+1 cda aceite") {
+                        let snap = MealLogSnapshot(
+                            logicalDate: dailyStore.logicalDate,
+                            foodName: "+1 cda aceite",
+                            kcal100g: 900.0,
+                            protein100g: 0.0,
+                            carbs100g: 0.0,
+                            fat100g: 100.0,
+                            weightGrams: 10.0,
+                            state: .unknown,
+                            trustBadge: .userCustom
+                        )
+                        try? container.databaseManager.userDatabase?.logMealSnapshot(snap)
+                        dailyStore.notifyMealLogged()
+                    }
+                    .font(.caption2.weight(.bold))
+                    .frame(maxWidth: .infinity, minHeight: 38)
+                    .buttonStyle(.bordered)
+
+                    Button("Comida Social") {
+                        let snap = MealLogSnapshot(
+                            logicalDate: dailyStore.logicalDate,
+                            foodName: "Comida Social",
+                            kcal100g: 250.0,
+                            protein100g: 12.6,
+                            carbs100g: 25.0,
+                            fat100g: 10.0,
+                            weightGrams: 300.0,
+                            state: .unknown,
+                            trustBadge: .userCustom
+                        )
+                        try? container.databaseManager.userDatabase?.logMealSnapshot(snap)
+                        dailyStore.notifyMealLogged()
+                    }
+                    .font(.caption2.weight(.bold))
+                    .frame(maxWidth: .infinity, minHeight: 38)
+                    .buttonStyle(.bordered)
+                }
+            }
+        }
     }
 
     private var sessionDeHoyCard: some View {
@@ -266,7 +354,7 @@ public struct HomeFeedView: View {
                 }
 
                 Button {
-                    onSelectTab(.profile)
+                    onSelectTab(.lab)
                 } label: {
                     HStack {
                         Image(systemName: "cross.case.fill")

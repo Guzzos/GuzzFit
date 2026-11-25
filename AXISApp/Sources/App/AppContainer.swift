@@ -538,6 +538,11 @@ public final class SettingsStore {
         static let geminiModelId = "axis.settings.gemini_model_id"
         static let lastSideStoreRefreshEpoch = "axis.settings.sidestore_refresh_epoch"
         static let creatineStartEpoch = "axis.settings.creatine_start_epoch"
+        static let appLanguage = "axis.settings.app_language"
+    }
+
+    public var appLanguage: String {
+        didSet { UserDefaults.standard.set(appLanguage, forKey: Keys.appLanguage) }
     }
 
     public var hasCompletedOnboarding: Bool {
@@ -625,6 +630,7 @@ public final class SettingsStore {
 
         let creatineEpoch = defaults.double(forKey: Keys.creatineStartEpoch)
         self.creatineStartDate = creatineEpoch > 0 ? Date(timeIntervalSince1970: creatineEpoch) : nil
+        self.appLanguage = defaults.string(forKey: Keys.appLanguage) ?? "es-AR"
     }
 
     public func profile(forId id: String) -> EquipmentProfile {

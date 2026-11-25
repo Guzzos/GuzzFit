@@ -14,6 +14,7 @@ public struct ProfileView: View {
     @Binding public var pushBackupsRoute: Bool
 
     @State private var showCoachSheet: Bool = false
+    @State private var selectedAxisIndex: Int = 0
 
     public init(pushBackupsRoute: Binding<Bool> = .constant(false)) {
         self._pushBackupsRoute = pushBackupsRoute
@@ -102,27 +103,42 @@ public struct ProfileView: View {
     private var fourPillarRadarCard: some View {
         let rx = dailyStore.prescription
         let spineScore = rx.spineTrafficLight == .green ? 0.90 : (rx.spineTrafficLight == .yellow ? 0.60 : 0.25)
-        let strengthScore = min(1.0, max(0.35, 0.55 + Double(dailyStore.todayWorkouts.count) * 0.08))
+        let strengthScore = min(1.0, max(0.35, 0.62 + Double(dailyStore.todayWorkouts.count) * 0.08))
+        let muscleScore = min(1.0, max(0.40, ffmi.ffmiNormalized / 25.0))
         let speedScore = rx.sprintsAllowed ? 0.85 : 0.45
-        let hypertrophyScore = min(1.0, max(0.35, rx.weeklyConsistencyPct / 100.0))
+        let jumpScore = rx.plyometricsAllowed ? 0.82 : 0.42
+        let enduranceScore = min(1.0, max(0.35, rx.weeklyConsistencyPct / 100.0))
 
-        let pillars: [(label: String, value: Double)] = [
-            ("Fuerza", strengthScore),
-            ("Velocidad", speedScore),
-            ("Hipertrofia", hypertrophyScore),
-            ("Columna", spineScore),
+        let axes: [(label: String, value: Double, detail: String)] = [
+            ("Fuerza", strengthScore, "Fuerza relativa (e1RM) y progresión semanal"),
+            ("Músculo", muscleScore, "Masa magra (FFMI \(String(format: "%.1f", ffmi.ffmiNormalized)) / límite natural)"),
+            ("Velocidad", speedScore, rx.sprintsAllowed ? "Sprint 20m y Vmax desbloqueados" : "Base aeróbica · Sprints en Fase 2"),
+            ("Salto", jumpScore, rx.plyometricsAllowed ? "Potencia vertical CMJ (240 fps)" : "Fuerza base · Pliometría en Fase 2"),
+            ("Resistencia", enduranceScore, "Capacidad aeróbica y consistencia semanal"),
+            ("Columna", spineScore, "Estabilidad y tolerancia lumbar L1–S1"),
         ]
 
+        let activeAxis = axes[min(max(0, selectedAxisIndex), axes.count - 1)]
+
         return AxisCard {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Radar 4 Pilares")
-                    .font(AxisTypography.cardTitle)
-                    .foregroundStyle(palette.textPrimary)
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text("Perfil de Capacidades")
+                        .font(AxisTypography.cardTitle)
+                        .foregroundStyle(palette.textPrimary)
+                    Spacer()
+                    Text("\(Int((activeAxis.value * 100).rounded()))%")
+                        .font(.subheadline.weight(.bold).monospacedDigit())
+                        .foregroundStyle(palette.accent)
+                }
 
                 Canvas { context, size in
                     let center = CGPoint(x: size.width * 0.5, y: size.height * 0.5)
-                    let radius = min(size.width, size.height) * 0.36
-                    let angles: [Double] = [-Double.pi / 2, 0, Double.pi / 2, Double.pi]
+                    let radius = min(size.width, size.height) * 0.34
+                    let count = axes.count
+                    let angles: [Double] = (0..<count).map { i in
+                        -Double.pi / 2.0 + (Double(i) * 2.0 * Double.pi / Double(count))
+                    }
 
                     for ring in [0.25, 0.5, 0.75, 1.0] {
                         var ringPath = Path()
@@ -148,7 +164,7 @@ public struct ProfileView: View {
                     }
 
                     var dataPath = Path()
-                    for (idx, item) in pillars.enumerated() {
+                    for (idx, item) in axes.enumerated() {
                         let angle = angles[idx]
                         let r = radius * CGFloat(item.value)
                         let pt = CGPoint(
@@ -158,24 +174,55 @@ public struct ProfileView: View {
                         if idx == 0 { dataPath.move(to: pt) } else { dataPath.addLine(to: pt) }
                     }
                     dataPath.closeSubpath()
-                    context.fill(dataPath, with: .color(palette.accent.opacity(0.28)))
-                    context.stroke(dataPath, with: .color(palette.accent), lineWidth: 2.5)
-                }
-                .frame(height: 170)
+                    context.fill(dataPath, with: .color(palette.accent.opacity(0.24)))
+                    context.stroke(dataPath, with: .color(palette.accent), lineWidth: 2.2)
 
-                HStack {
-                    ForEach(pillars, id: \.label) { p in
-                        VStack(spacing: 2) {
-                            Text(p.label)
-                                .font(.caption2.weight(.semibold))
-                                .foregroundStyle(palette.textSecondary)
-                            Text("\(Int((p.value * 100).rounded()))%")
-                                .font(.caption.weight(.bold).monospacedDigit())
-                                .foregroundStyle(palette.textPrimary)
-                        }
-                        .frame(maxWidth: .infinity)
+                    for (idx, item) in axes.enumerated() {
+                        let angle = angles[idx]
+                        let r = radius * CGFloat(item.value)
+                        let pt = CGPoint(
+                            x: center.x + CGFloat(cos(angle)) * r,
+                            y: center.y + CGFloat(sin(angle)) * r
+                        )
+                        let dotRect = CGRect(x: pt.x - 4, y: pt.y - 4, width: 8, height: 8)
+                        context.fill(
+                            Path(ellipseIn: dotRect),
+                            with: .color(idx == selectedAxisIndex ? Color.white : palette.accent)
+                        )
                     }
                 }
+                .frame(height: 195)
+
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                    ForEach(Array(axes.enumerated()), id: \.offset) { idx, item in
+                        Button {
+                            selectedAxisIndex = idx
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(item.label)
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(idx == selectedAxisIndex ? palette.textPrimary : palette.textSecondary)
+                                Text("\(Int((item.value * 100).rounded()))%")
+                                    .font(.caption.weight(.bold).monospacedDigit())
+                                    .foregroundStyle(idx == selectedAxisIndex ? palette.accent : palette.textPrimary)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 8)
+                            .background(idx == selectedAxisIndex ? palette.surfaceElevated : palette.canvas.opacity(0.6))
+                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .stroke(idx == selectedAxisIndex ? palette.accent.opacity(0.6) : palette.hairline, lineWidth: 1)
+                            )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+
+                Text("\(activeAxis.label): \(activeAxis.detail)")
+                    .font(AxisTypography.caption)
+                    .foregroundStyle(palette.textSecondary)
             }
         }
     }

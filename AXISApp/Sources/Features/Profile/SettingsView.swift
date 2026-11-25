@@ -61,7 +61,7 @@ public struct SettingsView: View {
         AxisCard {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text("AXIS Coach · BYOK Gemini (Opcional)")
+                    Text("Kinet Coach · BYOK Gemini (Opcional)")
                         .font(AxisTypography.cardTitle)
                         .foregroundStyle(palette.textPrimary)
                     Spacer()

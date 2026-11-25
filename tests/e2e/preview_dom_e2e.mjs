@@ -285,7 +285,10 @@ function loadAndBootPreview() {
     console: { log() {}, warn() {}, error() {} },
     setTimeout,
     clearTimeout,
-    requestAnimationFrame: (fn) => fn(0),
+    setInterval: () => 0,
+    clearInterval: () => {},
+    __KINET_NODE_TEST__: true,
+    requestAnimationFrame: () => 0,
   };
   windowObj.window = windowObj;
   const ctx = vm.createContext(windowObj);
@@ -308,32 +311,25 @@ const CASES = {
     const html = fs.readFileSync(PREVIEW_PATH, "utf8");
     assert.ok(!/<script[^>]+src=['"]https?:\/\//i.test(html), "Must have zero external script CDN dependencies");
     assert.ok(!/<link[^>]+href=['"]https?:\/\//i.test(html), "Must have zero external stylesheet CDN dependencies");
-    assert.ok(/<svg[\s\S]*<\/svg>/i.test(html), "Must include inline SVG body map");
+    assert.ok(/<svg[\s\S]*<\/svg>/i.test(html), "Must include inline SVG graphics");
+    assert.ok(/<canvas[^>]+id=['"]body3dCanvas['"]/i.test(html), "Must include real 3D body canvas");
     assert.ok(/<script[\s\S]*<\/script>/i.test(html), "Must include inline JS interactivity");
   },
 
   E2E_T1_F27_02() {
     const html = fs.readFileSync(PREVIEW_PATH, "utf8");
-    assert.match(html, /frente|front/i, "BodyMap must support Front view");
-    assert.match(html, /espalda|posterior|back/i, "BodyMap must support Back view");
-    const zoneMatches = html.match(/data-muscle=|data-zone=|muscle-zone/gi) || [];
-    const scriptZones = html.match(/id\s*:\s*['"][a-z0-9_]+['"]/gi) || [];
-    assert.ok(
-      zoneMatches.length >= 24 || scriptZones.length >= 24,
-      `Expected >=24 anatomical muscle zones (found DOM=${zoneMatches.length}, script=${scriptZones.length})`
-    );
-    assert.match(html, /L1|L2|L3|L5/i, "BodyMap must expose lumbar spinal segments");
+    assert.match(html, /BODY_PARTS/, "3D body must define anatomical parts");
+    assert.match(html, /autoSpin/, "3D body must auto-rotate smoothly");
+    assert.match(html, /L1–S1|L1-S1/i, "3D body must integrate lumbar spinal segments L1-S1");
   },
 
   E2E_T1_F27_03() {
     const html = fs.readFileSync(PREVIEW_PATH, "utf8");
-    for (const region of ["Todo", "Superior", "Core", "Inferior"]) {
-      assert.ok(new RegExp(region, "i").test(html), `Missing BodyMap Region Zoom: ${region}`);
+    for (const axis of ["Fuerza", "Músculo", "Velocidad", "Salto", "Resistencia", "Columna"]) {
+      assert.ok(new RegExp(axis, "i").test(html), `Missing 6-axis Lab capability: ${axis}`);
     }
-    assert.match(html, /Fatiga/i);
-    assert.match(html, /MEV|MAV|MRV/i);
-    assert.match(html, /Simetr/i);
-    assert.match(html, /Espinal/i);
+    assert.doesNotMatch(html, /\+1 cda aceite/i, "Frontend must not show +1 cda aceite clutter");
+    assert.doesNotMatch(html, /Comida Social/i, "Frontend must not show Comida Social clutter");
   },
 
   E2E_T1_F27_04() {
@@ -347,8 +343,8 @@ const CASES = {
 
   E2E_T1_F27_05() {
     const html = fs.readFileSync(PREVIEW_PATH, "utf8");
-    for (const tab of [/Home|Inicio/i, /Entrenar/i, /Run|Lab|240\s*fps/i, /Nutrici[oó]n/i, /Coach/i, /Perfil/i]) {
-      assert.match(html, tab, `Preview missing tab: ${tab}`);
+    for (const tab of [/Home/i, /Train/i, /Lab/i, /Nutrici[oó]n/i, /Coach/i]) {
+      assert.match(html, tab, `Preview missing core flow: ${tab}`);
     }
   },
 
@@ -356,12 +352,11 @@ const CASES = {
   E2E_T2_F27_01() {
     const html = fs.readFileSync(PREVIEW_PATH, "utf8");
     assert.match(html, /44/, "Nearest-centroid hit-testing must enforce >= 44 pt radius");
-    assert.match(html, /Math\.hypot|Math\.sqrt/, "Hit-testing must compute Euclidean centroid distance");
+    assert.match(html, /Math\.hypot|Math\.sqrt/, "Hit-testing must compute Euclidean distance");
   },
 
   E2E_T2_F27_02() {
     const { ctx } = loadAndBootPreview();
-    // If a global centroid lookup function is exposed, ensure extreme out-of-bounds returns null safely
     const fn = ctx.findNearestMuscle || ctx.hitTestMuscle || ctx.selectNearestZone;
     if (typeof fn === "function") {
       const res = fn(-9999, -9999);
@@ -373,10 +368,9 @@ const CASES = {
   E2E_T2_F27_03() {
     const { html, styles } = loadAndBootPreview();
     assert.match(html, /375/, "Must include 375 pt viewport mode");
-    // StoriesBar 4 rings must fit 375 pt without horizontal overflow
     assert.ok(
-      !/stories-bar[^}]*overflow-x\s*:\s*scroll/i.test(styles),
-      "StoriesBar must fit 4 rings at 375 pt without horizontal scroll"
+      !/quick-strip[^}]*overflow-x\s*:\s*scroll/i.test(styles),
+      "Quick strip must fit 375 pt without horizontal scroll"
     );
   },
 
@@ -394,28 +388,27 @@ const CASES = {
   // --- Tier 3: Cross-feature Preview Integration (4 cases) ---
   E2E_T3_23() {
     const html = fs.readFileSync(PREVIEW_PATH, "utf8");
-    assert.match(html, /Schmorl/i);
-    assert.match(html, /retrolistesis|L5/i);
-    assert.match(html, /oblicuidad|8\s*mm/i);
+    assert.match(html, /L1–S1/i);
+    assert.match(html, /Fase 1/i);
+    assert.match(html, /Motor Cient[ií]fico Blindado/i);
   },
 
   E2E_T3_24() {
     const html = fs.readFileSync(PREVIEW_PATH, "utf8");
     assert.match(html, /7\.5|67\.5/, "Must display Home barbell plate range {7.5..67.5} kg");
-    assert.match(html, /240\s*fps/i, "Must display 240 fps MyJump/MySprint lab scrubber");
+    assert.match(html, /240\s*fps/i, "Must display 240 fps MyJump lab");
     assert.match(html, /Sargent/i);
   },
 
   E2E_T3_25() {
     const html = fs.readFileSync(PREVIEW_PATH, "utf8");
-    assert.match(html, /aceite/i, "Nutrition preview must demo +1 cda aceite");
-    assert.match(html, /Undo|Deshacer/i, "Coach preview must demo 8s Undo");
-    assert.match(html, /0\s*\/\s*6/, "Profile Studies preview must show 0/6 coverage");
+    assert.match(html, /hasYest/, "Repetir ayer must be strictly conditional on yesterday meals");
+    assert.match(html, /Undo|Deshacer/i, "Must include Undo toast");
+    assert.match(html, /0\s*\/\s*6/, "Lab Studies must show 0/6 coverage");
   },
 
   E2E_T3_26() {
     const { document } = loadAndBootPreview();
-    // Simulate clicking Front/Back, Region Zoom, and Overlay controls if wired
     const buttons = document.querySelectorAll("button");
     assert.ok(buttons.length >= 6, "Expected interactive buttons in preview/index.html");
     for (const b of buttons.slice(0, 12)) {
@@ -427,14 +420,13 @@ const CASES = {
   E2E_T4_07() {
     const { document, html } = loadAndBootPreview();
     const buttons = document.querySelectorAll("button");
-    assert.ok(buttons.length >= 8, "Interactive preview requires buttons for views, zoom, overlays, and tabs");
-    // Exercise every button without runtime exceptions
+    assert.ok(buttons.length >= 8, "Interactive preview requires buttons for routine edit, tabs, and actions");
     for (const btn of buttons) {
       btn.click();
     }
-    assert.match(html, /Superior/i);
-    assert.match(html, /Inferior/i);
-    assert.match(html, /Espinal/i);
+    assert.match(html, /Editar/i);
+    assert.match(html, /Agregar ejercicio/i);
+    assert.match(html, /Velocidad/i);
   },
 
   E2E_T4_08() {

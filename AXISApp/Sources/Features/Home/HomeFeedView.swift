@@ -82,9 +82,10 @@ public struct HomeFeedView: View {
     }
 
     private var compactHeaderBar: some View {
-        HStack(spacing: 8) {
-            Text("GUASO")
-                .font(.system(size: 22, weight: .black, design: .rounded))
+        HStack(spacing: 10) {
+            Text("KINET")
+                .font(.system(size: 23, weight: .black, design: .rounded))
+                .tracking(1.2)
                 .foregroundStyle(palette.textPrimary)
 
             Spacer()
@@ -94,103 +95,56 @@ public struct HomeFeedView: View {
             } label: {
                 Image(systemName: "mic.fill")
                     .font(.subheadline.weight(.bold))
-                    .foregroundStyle(palette.accent)
-                    .frame(minWidth: layout.minTapTarget, minHeight: layout.minTapTarget)
-                    .background(palette.surfaceElevated)
-                    .clipShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Abrir Guaso Coach por voz")
-
-            Button {
-                settingsStore.isOutdoorHighContrast.toggle()
-            } label: {
-                Image(systemName: settingsStore.isOutdoorHighContrast ? "sun.max.fill" : "moon.fill")
-                    .font(.subheadline.weight(.bold))
                     .foregroundStyle(palette.textPrimary)
                     .frame(minWidth: layout.minTapTarget, minHeight: layout.minTapTarget)
                     .background(palette.surfaceElevated)
                     .clipShape(Circle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Alternar modo exterior alto contraste")
-
-            AxisTrafficBadge(trafficLight: dailyStore.prescription.spineTrafficLight)
+            .accessibilityLabel("Abrir Kinet Coach por voz")
         }
         .padding(.horizontal, layout.horizontalPadding)
     }
 
     private var compactEnergyStripCard: some View {
         let rx = dailyStore.prescription
-        return AxisCard {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Text("Energía Hoy")
-                        .font(AxisTypography.cardTitle)
-                        .foregroundStyle(palette.textPrimary)
-                    Spacer()
-                    Button("Buscar") {
-                        onOpenNutrition()
-                    }
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(palette.accent)
-                }
-
+        return Button {
+            onOpenNutrition()
+        } label: {
+            AxisCard {
                 HStack(spacing: 12) {
-                    AxisMetricReadout(
-                        label: "Calorías",
-                        value: "\(Int(dailyStore.totalCaloriesToday))/\(Int(rx.calorieTarget))",
-                        unit: "kcal",
-                        formula: FormulaCatalog.adaptiveTDEE
-                    )
-                    AxisMetricReadout(
-                        label: "Proteína",
-                        value: "\(Int(dailyStore.totalProteinTodayG))/\(Int(rx.proteinTargetG))",
-                        unit: "g"
-                    )
-                }
-
-                HStack(spacing: 6) {
-                    Button("+1 cda aceite") {
-                        let snap = MealLogSnapshot(
-                            logicalDate: dailyStore.logicalDate,
-                            foodName: "+1 cda aceite",
-                            kcal100g: 900.0,
-                            protein100g: 0.0,
-                            carbs100g: 0.0,
-                            fat100g: 100.0,
-                            weightGrams: 10.0,
-                            state: .unknown,
-                            trustBadge: .userCustom
-                        )
-                        try? container.databaseManager.userDatabase?.logMealSnapshot(snap)
-                        dailyStore.notifyMealLogged()
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Nutrición")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(palette.textSecondary)
+                        HStack(alignment: .firstTextBaseline, spacing: 4) {
+                            Text("\(Int(dailyStore.totalCaloriesToday.rounded()))")
+                                .font(.title3.weight(.bold).monospacedDigit())
+                                .foregroundStyle(palette.textPrimary)
+                            Text("/ \(Int(rx.calorieTarget.rounded())) kcal")
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(palette.textSecondary)
+                        }
                     }
-                    .font(.caption2.weight(.bold))
-                    .frame(maxWidth: .infinity, minHeight: 38)
-                    .buttonStyle(.bordered)
 
-                    Button("Comida Social") {
-                        let snap = MealLogSnapshot(
-                            logicalDate: dailyStore.logicalDate,
-                            foodName: "Comida Social",
-                            kcal100g: 250.0,
-                            protein100g: 12.6,
-                            carbs100g: 25.0,
-                            fat100g: 10.0,
-                            weightGrams: 300.0,
-                            state: .unknown,
-                            trustBadge: .userCustom
-                        )
-                        try? container.databaseManager.userDatabase?.logMealSnapshot(snap)
-                        dailyStore.notifyMealLogged()
+                    Spacer()
+
+                    VStack(alignment: .trailing, spacing: 4) {
+                        Text("Proteína")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(palette.textSecondary)
+                        Text("\(Int(dailyStore.totalProteinTodayG.rounded())) / \(Int(rx.proteinTargetG.rounded())) g")
+                            .font(.subheadline.weight(.bold).monospacedDigit())
+                            .foregroundStyle(palette.trafficGreen)
                     }
-                    .font(.caption2.weight(.bold))
-                    .frame(maxWidth: .infinity, minHeight: 38)
-                    .buttonStyle(.bordered)
+
+                    Image(systemName: "plus.circle.fill")
+                        .font(.title3)
+                        .foregroundStyle(palette.textPrimary)
                 }
             }
         }
+        .buttonStyle(.plain)
     }
 
     private var sessionDeHoyCard: some View {

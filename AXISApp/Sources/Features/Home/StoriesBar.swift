@@ -39,49 +39,14 @@ public struct StoriesBar: View {
 
     public var body: some View {
         let completion = dailyStore.storyCompletionTuple
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text("Semana 1 · Desbloqueo progresivo (Día \(week1Day)/7)")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(palette.textSecondary)
-                Spacer()
-                Text(dailyStore.hasCheckedInSpineToday ? "Check-in hoy ✓" : "Check-in listo")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(spineRingColor)
-            }
-            .padding(.horizontal, layout.horizontalPadding)
-
-            // Non-scrolling 4-ring HStack calibrated for 375 pt compact viewport
-            HStack(spacing: layout.isCompactWidth ? 8 : 12) {
-                storyRingButton(
-                    title: "Columna",
-                    subtitle: dailyStore.prescription.spineTrafficLight == .green ? "0–1" : (dailyStore.prescription.spineTrafficLight == .yellow ? "2–3" : "≥4"),
-                    systemImage: "figure.stand",
-                    ringColor: spineRingColor,
-                    isDone: completion.spine,
-                    unlockBadge: nil
-                ) {
-                    showLumbarSheet = true
-                }
-
-                storyRingButton(
-                    title: "Sesión",
-                    subtitle: completion.session ? "Hecha" : "Hoy",
-                    systemImage: "dumbbell.fill",
-                    ringColor: completion.session ? palette.trafficGreen : palette.accent,
-                    isDone: completion.session,
-                    unlockBadge: nil
-                ) {
-                    onOpenSession()
-                }
-
-                storyRingButton(
-                    title: "Nutri/Agua",
-                    subtitle: "\(Int(dailyStore.waterIntakeMlToday)) ml",
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                quickPillButton(
+                    title: "Agua",
+                    value: dailyStore.waterIntakeMlToday > 0 ? "\(Int(dailyStore.waterIntakeMlToday)) ml" : "0 / \(Int(dailyStore.prescription.hydrationTargetMl))",
                     systemImage: "drop.fill",
-                    ringColor: completion.nutrition ? palette.trafficGreen : palette.accent,
-                    isDone: completion.nutrition,
-                    unlockBadge: nil
+                    tint: palette.accent,
+                    isDone: completion.nutrition
                 ) {
                     dailyStore.addHydrationMl(250)
                     showWaterUndo = true
@@ -94,23 +59,31 @@ public struct StoriesBar: View {
                     }
                 }
 
-                storyRingButton(
-                    title: "Sueño/SNC",
-                    subtitle: dailyStore.recentSleepNightsHours.last.flatMap { $0 }.map { String(format: "%.1fh", $0) } ?? "8.0h",
-                    systemImage: "moon.stars.fill",
-                    ringColor: completion.sleep ? palette.trafficGreen : palette.trafficYellow,
-                    isDone: completion.sleep,
-                    unlockBadge: week1Day < 4 ? "Día 4+" : nil
+                quickPillButton(
+                    title: "Sueño",
+                    value: dailyStore.recentSleepNightsHours.last.flatMap { $0 }.map { String(format: "%.1fh", $0) } ?? "Registrar",
+                    systemImage: "moon.fill",
+                    tint: completion.sleep ? palette.trafficGreen : palette.trafficYellow,
+                    isDone: completion.sleep
                 ) {
                     showSleepSheet = true
                 }
+
+                quickPillButton(
+                    title: "Sesión",
+                    value: completion.session ? "Hecha" : "Hoy",
+                    systemImage: "flame.fill",
+                    tint: completion.session ? palette.trafficGreen : palette.textPrimary,
+                    isDone: completion.session
+                ) {
+                    onOpenSession()
+                }
             }
             .padding(.horizontal, layout.horizontalPadding)
-            .frame(maxWidth: .infinity)
 
             if showWaterUndo {
                 HStack(spacing: 10) {
-                    Text("+250 ml sumados")
+                    Text("+250 ml de agua")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(palette.textPrimary)
                     Spacer()
@@ -122,8 +95,8 @@ public struct StoriesBar: View {
                     .font(.caption.weight(.bold))
                     .foregroundStyle(palette.accent)
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
                 .background(palette.surfaceElevated)
                 .clipShape(Capsule())
                 .padding(.horizontal, layout.horizontalPadding)
@@ -135,6 +108,43 @@ public struct StoriesBar: View {
         .sheet(isPresented: $showSleepSheet) {
             SleepWakeConfirmSheet()
         }
+    }
+
+    private func quickPillButton(
+        title: String,
+        value: String,
+        systemImage: String,
+        tint: Color,
+        isDone: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 5) {
+                    Image(systemName: systemImage)
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(tint)
+                    Text(title)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(palette.textSecondary)
+                }
+                Text(value)
+                    .font(.caption.weight(.bold).monospacedDigit())
+                    .foregroundStyle(palette.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(palette.surface)
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(isDone ? tint.opacity(0.45) : palette.hairline, lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
     }
 
     private func storyRingButton(

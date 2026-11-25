@@ -54,6 +54,9 @@ public struct TrainHubView: View {
     @State private var showLumbarCheckIn: Bool = false
     @State private var showAthleticsLab: Bool = false
     @State private var selectedWeekRamp: Int = 1
+    @State private var isEditingRoutine: Bool = false
+    @State private var showAddExerciseSheet: Bool = false
+    @State private var exerciseSearchText: String = ""
 
     public init() {}
 
@@ -97,6 +100,9 @@ public struct TrainHubView: View {
             }
             .sheet(isPresented: $showLumbarCheckIn) {
                 LumbarQuickCheckInSheet()
+            }
+            .sheet(isPresented: $showAddExerciseSheet) {
+                addExercisePickerSheet
             }
             .navigationDestination(isPresented: $showAthleticsLab) {
                 AthleticsLabView()
@@ -234,10 +240,27 @@ public struct TrainHubView: View {
         let profile = settingsStore.selectedEquipmentProfile
         let rx = dailyStore.prescription
         return AxisCard {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Plantillas Auditadas (Etapa 1 / PPL 1005–1030)")
-                    .font(AxisTypography.cardTitle)
-                    .foregroundStyle(palette.textPrimary)
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text("Tu Rutina")
+                        .font(AxisTypography.cardTitle)
+                        .foregroundStyle(palette.textPrimary)
+                    Spacer()
+                    Button {
+                        withAnimation(.snappy) {
+                            isEditingRoutine.toggle()
+                        }
+                    } label: {
+                        Text(isEditingRoutine ? "Listo" : "Editar")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(isEditingRoutine ? palette.trafficGreen : palette.accent)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(palette.surfaceElevated)
+                            .clipShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
 
                 Picker("Plantilla", selection: $selectedTemplate) {
                     ForEach(TrainTemplateKind.allCases) { kind in
@@ -262,11 +285,67 @@ public struct TrainHubView: View {
                     exerciseAuditRow(index: idx, exerciseId: exId, definition: def, audit: audit)
                 }
 
+                if isEditingRoutine {
+                    Button {
+                        showAddExerciseSheet = true
+                    } label: {
+                        Label("Agregar ejercicio", systemImage: "plus.circle.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.bordered)
+                }
+
                 AxisPrimaryButton(
-                    activeWorkoutStore.isActive ? "Reanudar Sesión de Fuerza" : "Iniciar Sesión de Fuerza",
-                    systemImage: "dumbbell.fill"
+                    activeWorkoutStore.isActive ? "Reanudar entrenamiento" : "Iniciar entrenamiento",
+                    systemImage: "play.fill"
                 ) {
                     activeWorkoutStore.startSession(exerciseId: firstSafeExerciseId())
+                }
+            }
+        }
+    }
+
+    private var addExercisePickerSheet: some View {
+        let profile = settingsStore.selectedEquipmentProfile
+        let rx = dailyStore.prescription
+        let filtered = ExerciseCatalog.allExercises.filter { ex in
+            !ex.isSprint && (exerciseSearchText.isEmpty || ex.displayName.localizedCaseInsensitiveContains(exerciseSearchText))
+        }
+        return NavigationStack {
+            List {
+                ForEach(filtered) { ex in
+                    let audit = SpineEngine.auditExercise(
+                        ex.id,
+                        phase: dailyStore.snapshot.phase,
+                        clearance: dailyStore.snapshot.clearance,
+                        trafficLight: rx.spineTrafficLight,
+                        hasBearings: profile.hasBearings,
+                        hasRack: profile.hasRack
+                    )
+                    Button {
+                        if case let .substitute(safeId, _) = audit {
+                            activeSlotIds.append(safeId)
+                        } else if case .allowed = audit {
+                            activeSlotIds.append(ex.id)
+                        }
+                        showAddExerciseSheet = false
+                    } label: {
+                        HStack {
+                            Text(ex.displayName)
+                                .foregroundStyle(palette.textPrimary)
+                            Spacer()
+                            auditBadge(audit)
+                        }
+                    }
+                }
+            }
+            .searchable(text: $exerciseSearchText, prompt: "Buscar ejercicio")
+            .navigationTitle("Agregar ejercicio")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Cerrar") { showAddExerciseSheet = false }
                 }
             }
         }
@@ -281,31 +360,61 @@ public struct TrainHubView: View {
     ) -> some View {
         let name = definition?.displayName ?? exerciseId
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
+            HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(name)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(palette.textPrimary)
-                    if let vectors = definition?.vectors {
-                        Text("Vectores L1–S1 · Axial \(vectors.axial) · Ext \(vectors.extensionFacet) · Psoas \(vectors.psoasL2Traction) · Flex/Rot \(vectors.flexionTorsion)")
-                            .font(.caption2)
-                            .foregroundStyle(palette.textSecondary)
-                    }
+                    Text("3 series · 8–12 reps")
+                        .font(.caption2)
+                        .foregroundStyle(palette.textSecondary)
                 }
                 Spacer()
-                auditBadge(audit)
+                if isEditingRoutine {
+                    HStack(spacing: 6) {
+                        if index > 0 {
+                            Button {
+                                activeSlotIds.swapAt(index, index - 1)
+                            } label: {
+                                Image(systemName: "arrow.up")
+                                    .font(.caption.weight(.bold))
+                                    .frame(width: 28, height: 28)
+                                    .background(palette.surfaceElevated)
+                                    .clipShape(Circle())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        if activeSlotIds.count > 1 {
+                            Button {
+                                activeSlotIds.remove(at: index)
+                            } label: {
+                                Image(systemName: "trash")
+                                    .font(.caption.weight(.bold))
+                                    .foregroundStyle(palette.trafficRed)
+                                    .frame(width: 28, height: 28)
+                                    .background(palette.surfaceElevated)
+                                    .clipShape(Circle())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                } else {
+                    auditBadge(audit)
+                }
             }
 
             switch audit {
             case .allowed:
-                Button {
-                    activeWorkoutStore.startSession(exerciseId: exerciseId)
-                } label: {
-                    Text("Entrenar 1-tap")
-                        .font(.caption.weight(.bold))
-                        .frame(maxWidth: .infinity, minHeight: 40)
+                if !isEditingRoutine {
+                    Button {
+                        activeWorkoutStore.startSession(exerciseId: exerciseId)
+                    } label: {
+                        Text("Empezar")
+                            .font(.caption.weight(.bold))
+                            .frame(maxWidth: .infinity, minHeight: 38)
+                    }
+                    .buttonStyle(.bordered)
                 }
-                .buttonStyle(.bordered)
 
             case let .substitute(safeId, reason):
                 let safeName = ExerciseCatalog.lookup(safeId)?.displayName ?? safeId

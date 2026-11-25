@@ -168,60 +168,42 @@ public struct NutritionView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    private var hasYesterdayMeals: Bool {
+        ((try? container.databaseManager.userDatabase?.fetchMeals(logicalDate: yesterdayLogicalDate)) ?? []).isEmpty == false
+    }
+
     private var quickActionsBarCard: some View {
         AxisCard {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Registro 1-Tap & Modificadores")
-                    .font(AxisTypography.cardTitle)
-                    .foregroundStyle(palette.textPrimary)
-
                 HStack(spacing: 8) {
                     Button {
-                        logOneTablespoonOil()
+                        showQuick4Sheet = true
                     } label: {
-                        Text("+1 cda aceite")
+                        Label("Carga rápida", systemImage: "plus.circle.fill")
                             .font(.caption.weight(.bold))
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(.borderedProminent)
 
                     Button {
-                        repeatYesterdayMeals()
-                    } label: {
-                        Text("Repetir ayer")
-                            .font(.caption.weight(.bold))
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .buttonStyle(.bordered)
-
-                    Button {
-                        logSocialMeal()
-                    } label: {
-                        Text("Comida Social")
-                            .font(.caption.weight(.bold))
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .buttonStyle(.bordered)
-                }
-
-                HStack(spacing: 8) {
-                    Button {
-                        showQuick4Sheet = true
-                    } label: {
-                        Label("Quick-4 Macros", systemImage: "square.grid.2x2")
-                            .font(.caption.weight(.semibold))
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .buttonStyle(.bordered)
-
-                    Button {
                         dailyStore.addHydrationMl(500)
                     } label: {
-                        Label("+500 ml Agua", systemImage: "drop.fill")
-                            .font(.caption.weight(.semibold))
+                        Label("+500 ml", systemImage: "drop.fill")
+                            .font(.caption.weight(.bold))
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(.bordered)
+
+                    if hasYesterdayMeals {
+                        Button {
+                            repeatYesterdayMeals()
+                        } label: {
+                            Label("Repetir ayer", systemImage: "arrow.uturn.backward")
+                                .font(.caption.weight(.bold))
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                        }
+                        .buttonStyle(.bordered)
+                    }
                 }
             }
         }
@@ -230,7 +212,7 @@ public struct NutritionView: View {
     private var searchAndBarcodeCard: some View {
         AxisCard {
             VStack(alignment: .leading, spacing: 10) {
-                Text("ARGENFOODS FTS5 · Código EAN-779 · OCR")
+                Text("Buscar alimento")
                     .font(AxisTypography.cardTitle)
                     .foregroundStyle(palette.textPrimary)
 

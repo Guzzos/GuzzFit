@@ -1,5 +1,8 @@
 import SwiftUI
 import AxisCore
+#if canImport(SceneKit)
+import SceneKit
+#endif
 
 public enum BodyFacingSide: String, CaseIterable, Sendable, Equatable {
     case front = "Frente"
@@ -111,6 +114,7 @@ public struct InteractiveBodyMapView: View {
     @State private var zoomRegion: BodyRegionZoom = .todo
     @State private var overlayMode: BodyOverlayMode = .fatigue
     @State private var selectedZoneId: String?
+    @State private var showSpineCheckIn: Bool = false
     @State private var cachedVersion: Int = -1
     @State private var cachedMetrics: [String: BodyZoneRenderMetric] = [:]
 
@@ -122,26 +126,30 @@ public struct InteractiveBodyMapView: View {
         self._isExpanded = isExpanded
     }
 
+    private var spineStatusColor: Color {
+        switch dailyStore.prescription.spineTrafficLight {
+        case .green: return palette.trafficGreen
+        case .yellow: return palette.trafficYellow
+        case .redStop: return palette.trafficRed
+        }
+    }
+
     public var body: some View {
         let dataVersion = dailyStore.bodyMapDataVersion
         AxisCard {
             VStack(alignment: .leading, spacing: 10) {
                 headerRow
 
-                controlsBar
-
-                GeometryReader { geo in
-                    let canvasSize = geo.size
-                    ZStack(alignment: .bottom) {
-                        // Subtle 3D podium base ring
-                        Ellipse()
-                            .stroke(
-                                palette.accent.opacity(0.45),
-                                style: StrokeStyle(lineWidth: 2, dash: [6, 4])
-                            )
-                            .frame(width: min(canvasSize.width * 0.56, 170), height: 22)
-                            .padding(.bottom, 10)
-
+                ZStack(alignment: .bottom) {
+                    #if canImport(SceneKit)
+                    BodySceneKit3DView(
+                        spineTrafficLight: dailyStore.prescription.spineTrafficLight,
+                        isOutdoorHighContrast: palette.isOutdoorHighContrast
+                    )
+                    .frame(height: isExpanded ? 340 : 220)
+                    #else
+                    GeometryReader { geo in
+                        let canvasSize = geo.size
                         BodyMapCanvasView(
                             dataVersion: dataVersion,
                             facingSide: facingSide,
@@ -155,15 +163,6 @@ public struct InteractiveBodyMapView: View {
                         .equatable()
                         .rotation3DEffect(.degrees(podiumRotationDeg), axis: (x: 0, y: 1, z: 0), perspective: 0.45)
                         .contentShape(Rectangle())
-                        .gesture(
-                            DragGesture(minimumDistance: 20)
-                                .onEnded { value in
-                                    // Strict horizontal filter so vertical scroll is never hijacked (PM-UI-01)
-                                    if abs(value.translation.width) > 1.5 * abs(value.translation.height) {
-                                        rotatePodium3D()
-                                    }
-                                }
-                        )
                         .simultaneousGesture(
                             SpatialTapGesture()
                                 .onEnded { value in
@@ -171,19 +170,23 @@ public struct InteractiveBodyMapView: View {
                                 }
                         )
                     }
-                    .frame(width: canvasSize.width, height: canvasSize.height)
-                    .clipped()
+                    .frame(height: isExpanded ? 340 : 220)
+                    #endif
                 }
-                .frame(height: isExpanded ? 340 : 165)
-                .background(palette.canvas.opacity(palette.isOutdoorHighContrast ? 0.04 : 0.7))
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(palette.canvas.opacity(palette.isOutdoorHighContrast ? 0.04 : 0.85))
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
                         .stroke(palette.hairline, lineWidth: 1)
                 )
 
-                selectedZoneDetailStrip
+                if selectedZoneId != nil {
+                    selectedZoneDetailStrip
+                }
             }
+        }
+        .sheet(isPresented: $showSpineCheckIn) {
+            LumbarQuickCheckInSheet()
         }
         .onAppear {
             recomputeMetricsIfNeeded(for: dataVersion)
@@ -195,47 +198,30 @@ public struct InteractiveBodyMapView: View {
 
     private var headerRow: some View {
         HStack(spacing: 8) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Mapa Anatómico")
-                    .font(AxisTypography.cardTitle)
-                    .foregroundStyle(palette.textPrimary)
-                Text("\(BodyMapCatalog.allZones.count) zonas · \(overlayMode.rawValue)")
-                    .font(AxisTypography.caption)
-                    .foregroundStyle(palette.textSecondary)
-            }
+            Text("Tu Cuerpo")
+                .font(AxisTypography.cardTitle)
+                .foregroundStyle(palette.textPrimary)
+
             Spacer()
+
             Button {
-                // 3D Podium rotation preserving overlayMode and zoomRegion without L/R mirroring
-                rotatePodium3D()
+                showSpineCheckIn = true
             } label: {
-                Label(
-                    "↻ 360°",
-                    systemImage: "rotate.3d"
-                )
-                .font(.caption.weight(.bold))
-                .foregroundStyle(palette.accent)
-                .padding(.horizontal, 10)
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(spineStatusColor)
+                        .frame(width: 8, height: 8)
+                    Text("Columna")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(palette.textPrimary)
+                }
+                .padding(.horizontal, 12)
                 .padding(.vertical, 6)
-                .frame(minHeight: layout.minTapTarget)
                 .background(palette.surfaceElevated)
                 .clipShape(Capsule())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Girar podio 3D entre Frente y Espalda")
-
-            Button {
-                isExpanded.toggle()
-            } label: {
-                Text(isExpanded ? "Contraer" : "Expandir")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(palette.textPrimary)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .frame(minHeight: layout.minTapTarget)
-                    .background(palette.surfaceElevated)
-                    .clipShape(Capsule())
-            }
-            .buttonStyle(.plain)
+            .accessibilityLabel("Check-in de columna lumbar")
         }
     }
 
@@ -664,3 +650,131 @@ public enum BodyMapCatalog {
         BodyMuscleZone(id: "calves_right", catalogKey: "calves", nameEs: "Gemelo Derecho", side: .back, region: .inferior, laterality: .right, centroid: CGPoint(x: 188, y: 428), normalizedPolygon: box(cx: 188, cy: 428, rx: 11, ry: 30), t90Hours: 14, mev: 6, mav: 12, mrv: 16, isLowerBody: true),
     ]
 }
+
+
+#if canImport(SceneKit)
+/// Native 3D auto-rotating anatomical figure with sculpted organic muscle meshes
+/// and an integrated glowing lumbar spine (`L1–S1`) mounted on a minimalist podium.
+private struct BodySceneKit3DView: View {
+    let spineTrafficLight: SpineTrafficLight
+    let isOutdoorHighContrast: Bool
+
+    private var scene: SCNScene {
+        let s = SCNScene()
+        s.background.contents = isOutdoorHighContrast ? UIColor(white: 0.96, alpha: 1.0) : UIColor.black
+
+        // Camera
+        let cameraNode = SCNNode()
+        cameraNode.camera = SCNCamera()
+        cameraNode.camera?.fieldOfView = 38
+        cameraNode.position = SCNVector3(0, 0.15, 3.6)
+        s.rootNode.addChildNode(cameraNode)
+
+        // Studio 3-point lighting
+        let keyLight = SCNNode()
+        keyLight.light = SCNLight()
+        keyLight.light?.type = .omni
+        keyLight.light?.intensity = 950
+        keyLight.position = SCNVector3(2.2, 3.0, 3.2)
+        s.rootNode.addChildNode(keyLight)
+
+        let rimLight = SCNNode()
+        rimLight.light = SCNLight()
+        rimLight.light?.type = .omni
+        rimLight.light?.color = UIColor(red: 0.35, green: 0.65, blue: 1.0, alpha: 1.0)
+        rimLight.light?.intensity = 650
+        rimLight.position = SCNVector3(-2.5, 1.5, -2.5)
+        s.rootNode.addChildNode(rimLight)
+
+        let ambient = SCNNode()
+        ambient.light = SCNLight()
+        ambient.light?.type = .ambient
+        ambient.light?.intensity = 280
+        s.rootNode.addChildNode(ambient)
+
+        // Podium ring
+        let podiumGeo = SCNTorus(ringRadius: 0.72, pipeRadius: 0.012)
+        let podiumMat = SCNMaterial()
+        podiumMat.diffuse.contents = UIColor(red: 0.22, green: 0.56, blue: 1.0, alpha: 0.75)
+        podiumMat.emission.contents = UIColor(red: 0.12, green: 0.42, blue: 0.95, alpha: 0.65)
+        podiumGeo.materials = [podiumMat]
+        let podiumNode = SCNNode(geometry: podiumGeo)
+        podiumNode.position = SCNVector3(0, -1.12, 0)
+        s.rootNode.addChildNode(podiumNode)
+
+        // Root figure container (auto-rotates smoothly on Y axis)
+        let bodyRoot = SCNNode()
+        let bodyMat = SCNMaterial()
+        bodyMat.diffuse.contents = UIColor(red: 0.14, green: 0.15, blue: 0.18, alpha: 1.0)
+        bodyMat.specular.contents = UIColor(white: 0.55, alpha: 1.0)
+        bodyMat.shininess = 0.45
+
+        let muscleMat = SCNMaterial()
+        muscleMat.diffuse.contents = UIColor(red: 0.19, green: 0.82, blue: 0.35, alpha: 0.92)
+        muscleMat.specular.contents = UIColor(white: 0.7, alpha: 1.0)
+        muscleMat.shininess = 0.6
+
+        let spineColor: UIColor = {
+            switch spineTrafficLight {
+            case .green: return UIColor(red: 0.19, green: 0.82, blue: 0.35, alpha: 1.0)
+            case .yellow: return UIColor(red: 1.0, green: 0.84, blue: 0.04, alpha: 1.0)
+            case .redStop: return UIColor(red: 1.0, green: 0.27, blue: 0.23, alpha: 1.0)
+            }
+        }()
+        let spineMat = SCNMaterial()
+        spineMat.diffuse.contents = spineColor
+        spineMat.emission.contents = spineColor.withAlphaComponent(0.75)
+
+        func addPart(_ geo: SCNGeometry, mat: SCNMaterial, pos: SCNVector3, scale: SCNVector3 = SCNVector3(1, 1, 1), rotZ: Float = 0) {
+            geo.materials = [mat]
+            let node = SCNNode(geometry: geo)
+            node.position = pos
+            node.scale = scale
+            node.eulerAngles = SCNVector3(0, 0, rotZ)
+            bodyRoot.addChildNode(node)
+        }
+
+        // Head & Neck
+        addPart(SCNSphere(radius: 0.15), mat: bodyMat, pos: SCNVector3(0, 0.94, 0), scale: SCNVector3(0.92, 1.12, 0.98))
+        addPart(SCNCapsule(capRadius: 0.065, height: 0.22), mat: bodyMat, pos: SCNVector3(0, 0.74, 0))
+
+        // Sculpted Torso & Pelvis
+        addPart(SCNCapsule(capRadius: 0.22, height: 0.62), mat: bodyMat, pos: SCNVector3(0, 0.38, 0), scale: SCNVector3(1.12, 1.0, 0.68))
+        addPart(SCNCapsule(capRadius: 0.18, height: 0.36), mat: bodyMat, pos: SCNVector3(0, 0.02, 0), scale: SCNVector3(1.04, 1.0, 0.66))
+
+        // Sculpted Muscle Groups (Pecs, Delts, Abs, Lats, Quads, Calves)
+        for sign: Float in [-1, 1] {
+            addPart(SCNSphere(radius: 0.105), mat: muscleMat, pos: SCNVector3(sign * 0.11, 0.50, 0.10), scale: SCNVector3(1.1, 0.72, 0.6))
+            addPart(SCNSphere(radius: 0.085), mat: muscleMat, pos: SCNVector3(sign * 0.30, 0.56, 0.0), scale: SCNVector3(0.95, 1.05, 0.92))
+            addPart(SCNCapsule(capRadius: 0.062, height: 0.36), mat: bodyMat, pos: SCNVector3(sign * 0.34, 0.32, 0.0), rotZ: sign * 0.12)
+            addPart(SCNCapsule(capRadius: 0.052, height: 0.34), mat: bodyMat, pos: SCNVector3(sign * 0.39, 0.02, 0.02), rotZ: sign * 0.08)
+            addPart(SCNSphere(radius: 0.095), mat: muscleMat, pos: SCNVector3(sign * 0.14, 0.36, -0.10), scale: SCNVector3(1.0, 1.45, 0.55))
+            // Legs: Quads, Hamstrings, Calves
+            addPart(SCNCapsule(capRadius: 0.098, height: 0.54), mat: muscleMat, pos: SCNVector3(sign * 0.13, -0.34, 0.02), scale: SCNVector3(1.0, 1.0, 0.95))
+            addPart(SCNCapsule(capRadius: 0.072, height: 0.52), mat: bodyMat, pos: SCNVector3(sign * 0.13, -0.82, -0.01))
+            addPart(SCNSphere(radius: 0.068), mat: muscleMat, pos: SCNVector3(sign * 0.13, -0.74, -0.05), scale: SCNVector3(0.9, 1.4, 0.8))
+        }
+
+        // Core Abs
+        addPart(SCNCapsule(capRadius: 0.075, height: 0.30), mat: muscleMat, pos: SCNVector3(0, 0.24, 0.115), scale: SCNVector3(1.15, 1.0, 0.45))
+
+        // Integrated Glowing 3D Lumbar Spine (L1–S1) on posterior axis
+        for i in 0..<5 {
+            let yPos: Float = 0.26 - Float(i) * 0.065
+            addPart(SCNSphere(radius: 0.028), mat: spineMat, pos: SCNVector3(0, yPos, -0.145), scale: SCNVector3(1.2, 0.85, 0.85))
+        }
+
+        let spin = SCNAction.repeatForever(SCNAction.rotateBy(x: 0, y: CGFloat.pi * 2, z: 0, duration: 16.0))
+        bodyRoot.runAction(spin)
+        s.rootNode.addChildNode(bodyRoot)
+        return s
+    }
+
+    var body: some View {
+        SceneView(
+            scene: scene,
+            options: [.allowsCameraControl, .autoenablesDefaultLighting]
+        )
+    }
+}
+#endif

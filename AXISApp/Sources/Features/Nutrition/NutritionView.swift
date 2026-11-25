@@ -204,13 +204,19 @@ public struct NutritionView: View {
                         Text(remKcal > 0 ? "Restan \(remKcal) kcal" : "Objetivo diario cubierto")
                             .font(.caption)
                             .foregroundStyle(palette.textSecondary)
-                        Text("Agua: \(Int(dailyStore.waterIntakeMlToday.rounded())) / \(Int(targets.hydrationTargetMl.rounded())) ml")
-                            .font(.caption2.weight(.bold).monospacedDigit())
-                            .foregroundStyle(palette.accent)
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 4)
-                            .background(palette.accent.opacity(0.14))
-                            .clipShape(Capsule())
+                        Button {
+                            dailyStore.addHydrationMl(250)
+                            statusBanner = "+250 ml de agua agregados."
+                        } label: {
+                            Text("Agua: \(Int(dailyStore.waterIntakeMlToday.rounded())) / \(Int(targets.hydrationTargetMl.rounded())) ml +")
+                                .font(.caption2.weight(.bold).monospacedDigit())
+                                .foregroundStyle(palette.accent)
+                                .padding(.horizontal, 9)
+                                .padding(.vertical, 5)
+                                .background(palette.accent.opacity(0.14))
+                                .clipShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
                     }
                     Spacer(minLength: 0)
                 }
@@ -286,91 +292,168 @@ public struct NutritionView: View {
 
     private var fitiaProSignalsCard: some View {
         let targets = dailyStore.derivedState.nutritionTargets
-        let t = todayTotals
-        let totalKcal = max(1.0, t.kcal)
-        let coveragePct = dailyStore.todayMeals.isEmpty ? 0.0 : (t.sugarReportedKcal / totalKcal) * 100.0
-        let signals = GoalEngine.evaluateClinicalSignals(
-            loggedFatG: t.fat,
-            fatMinFloorG: targets.fatMinFloorG,
-            loggedAddedSugarG: t.addedSugar,
-            addedSugarMaxG: targets.addedSugarMaxG,
-            loggedFiberG: t.fiber,
-            sugarDataCoveragePct: coveragePct,
-            sleepHours: dailyStore.derivedState.sleep.lastNightHours
+        let intake = todayIntake
+        let coveragePct = intake.coveragePct(for: "sugars")
+        let todayCardioMin = dailyStore.recentRunMinutesByLogicalDate[dailyStore.logicalDate] ?? 0.0
+        let microT = MicronutrientEngine.targets(
+            ageYears: dailyStore.derivedState.resolvedAgeYears,
+            sex: dailyStore.athleteGoal.sex,
+            weightKg: dailyStore.snapshot.massKg,
+            cardioMinutesToday: todayCardioMin
+        )
+        let signals = MicronutrientEngine.evaluatePhysiologicalSignals(
+            intake: intake,
+            targets: microT,
+            macroTargets: targets,
+            waterMl: dailyStore.waterIntakeMlToday,
+            sleepHours: dailyStore.derivedState.sleep.lastNightHours,
+            lastCaffeineHoursAgo: dailyStore.derivedState.sleep.caffeineFractionRemaining > 0.5 ? 2.0 : 10.0,
+            cardioMinutesToday: todayCardioMin
         )
 
         return VStack(spacing: layout.cardSpacing) {
-            HStack(spacing: 10) {
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                 signalPulseCard(
-                    title: "Piel y Acné",
-                    verdict: signals.acneVerdict,
-                    note: signals.acneNote
+                    title: "Recuperación",
+                    verdict: signals.muscleRecoveryVerdict,
+                    note: signals.muscleRecoveryNote
                 )
                 signalPulseCard(
-                    title: "Entorno Hormonal",
-                    verdict: signals.testosteroneVerdict,
-                    note: signals.testosteroneNote
+                    title: "Sueño y SNC",
+                    verdict: signals.sleepCnsVerdict,
+                    note: signals.sleepCnsNote
+                )
+                signalPulseCard(
+                    title: "Hormonal",
+                    verdict: signals.hormonalVerdict,
+                    note: signals.hormonalNote
+                )
+                signalPulseCard(
+                    title: "Piel y Electrolitos",
+                    verdict: signals.electrolyteSkinVerdict,
+                    note: signals.electrolyteSkinNote
                 )
             }
 
             AxisCard {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
-                        Text("Azúcares y Fibra")
+                        Text("Azúcares, Carbos y Fibra")
                             .font(AxisTypography.cardTitle)
                             .foregroundStyle(palette.textPrimary)
                         Spacer()
-                        Text("Cobertura \(Int(coveragePct.rounded()))%")
+                        Text("Cobertura DB \(Int(coveragePct.rounded()))%")
                             .font(.caption2.monospacedDigit())
                             .foregroundStyle(palette.textSecondary)
                     }
-                    meterRow("Azúcar añadido (est.)", value: t.addedSugar, target: targets.addedSugarMaxG, unit: "g máx", tint: t.addedSugar > targets.addedSugarMaxG ? palette.trafficRed : palette.trafficGreen)
-                    meterRow("Fructosa natural", value: t.naturalSugar, target: 40.0, unit: "g", tint: palette.trafficGreen)
-                    meterRow("Fibra dietética", value: t.fiber, target: targets.fiberMinG, unit: "g mín", tint: palette.accent)
+                    meterRow("Azúcar añadido (est.)", value: intake.addedSugarG, target: targets.addedSugarMaxG, unit: "g máx", tint: intake.addedSugarG > targets.addedSugarMaxG ? palette.trafficRed : palette.trafficGreen)
+                    meterRow("Fructosa natural", value: intake.naturalSugarG, target: 40.0, unit: "g", tint: palette.trafficGreen)
+                    meterRow("Fibra dietética", value: intake.fiberG, target: targets.fiberMinG, unit: "g mín", tint: palette.accent)
+                    HStack {
+                        Text("Carbos netos: \(Int(intake.netCarbsG.rounded())) g")
+                        Spacer()
+                        Text("Leucina est.: \(String(format: "%.1f", intake.leucineEstG)) / \(Int(microT.leucineDailyG)) g")
+                    }
+                    .font(.caption2.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(palette.textSecondary)
                 }
             }
         }
     }
 
     private var lipidAndMicrosVisualCard: some View {
-        let t = todayTotals
-        let sum = max(0.01, t.satF + t.monoF + t.polyF)
+        let intake = todayIntake
+        let todayCardioMin = dailyStore.recentRunMinutesByLogicalDate[dailyStore.logicalDate] ?? 0.0
+        let microT = MicronutrientEngine.targets(
+            ageYears: dailyStore.derivedState.resolvedAgeYears,
+            sex: dailyStore.athleteGoal.sex,
+            weightKg: dailyStore.snapshot.massKg,
+            cardioMinutesToday: todayCardioMin
+        )
+        let sum = max(0.01, intake.satFatG + intake.monoFatG + intake.polyFatG)
 
         return VStack(spacing: layout.cardSpacing) {
             AxisCard {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Perfil Lipídico")
-                        .font(AxisTypography.cardTitle)
-                        .foregroundStyle(palette.textPrimary)
+                    HStack {
+                        Text("Perfil Lipídico y Omega-3")
+                            .font(AxisTypography.cardTitle)
+                            .foregroundStyle(palette.textPrimary)
+                        Spacer()
+                        Text("Colesterol \(Int(intake.cholesterolMg.rounded())) mg")
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(palette.textSecondary)
+                    }
                     GeometryReader { geo in
                         HStack(spacing: 2) {
-                            Rectangle().fill(palette.trafficYellow).frame(width: max(4, geo.size.width * CGFloat(t.satF / sum)))
-                            Rectangle().fill(palette.trafficGreen).frame(width: max(4, geo.size.width * CGFloat(t.monoF / sum)))
+                            Rectangle().fill(palette.trafficYellow).frame(width: max(4, geo.size.width * CGFloat(intake.satFatG / sum)))
+                            Rectangle().fill(palette.trafficGreen).frame(width: max(4, geo.size.width * CGFloat(intake.monoFatG / sum)))
                             Rectangle().fill(palette.accent).frame(maxWidth: .infinity)
                         }
                         .clipShape(Capsule())
                     }
                     .frame(height: 10)
                     HStack {
-                        Text("Sat: \(Int(t.satF.rounded()))g").foregroundStyle(palette.trafficYellow)
+                        Text("Sat: \(Int(intake.satFatG.rounded()))g").foregroundStyle(palette.trafficYellow)
                         Spacer()
-                        Text("Mono: \(Int(t.monoF.rounded()))g").foregroundStyle(palette.trafficGreen)
+                        Text("Mono: \(Int(intake.monoFatG.rounded()))g").foregroundStyle(palette.trafficGreen)
                         Spacer()
-                        Text("Poli: \(Int(t.polyF.rounded()))g").foregroundStyle(palette.accent)
+                        Text("Poli: \(Int(intake.polyFatG.rounded()))g").foregroundStyle(palette.accent)
                     }
                     .font(.caption2.weight(.semibold).monospacedDigit())
+                    meterRow("Omega-3 (antiinflamatorio)", value: intake.omega3G, target: microT.omega3G, unit: "g", tint: palette.accent)
                 }
             }
 
             AxisCard {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Minerales y Vitamina D")
-                        .font(AxisTypography.cardTitle)
-                        .foregroundStyle(palette.textPrimary)
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack {
+                        Text("Micronutrientes por Objetivo")
+                            .font(AxisTypography.cardTitle)
+                            .foregroundStyle(palette.textPrimary)
+                        Spacer()
+                        if let ratio = intake.sodiumPotassiumRatio {
+                            Text("Na:K \(String(format: "%.2f", ratio))")
+                                .font(.caption2.weight(.bold).monospacedDigit())
+                                .foregroundStyle(ratio > 1.25 ? palette.trafficYellow : palette.trafficGreen)
+                        }
+                    }
+
+                    Text("Sueño y SNC")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(palette.accent)
                     HStack(spacing: 8) {
-                        microTile("Zinc", value: String(format: "%.1f mg", t.zinc), meta: "Meta 11 mg")
-                        microTile("Magnesio", value: String(format: "%.0f mg", t.mag), meta: "Meta 410 mg")
-                        microTile("Vit. D", value: String(format: "%.1f µg", t.vitD), meta: "Meta 15 µg")
+                        microProgressTile("Magnesio", value: intake.magnesiumMg, target: microT.magnesiumMg, unit: "mg", cov: intake.coveragePct(for: "magnesium"))
+                        microProgressTile("Vit. B6", value: intake.vitB6Mg, target: microT.vitB6Mg, unit: "mg", cov: intake.coveragePct(for: "vit_b6"), decimals: 1)
+                    }
+
+                    Text("Músculo y Hormonas")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(palette.accent)
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                        microProgressTile("Zinc", value: intake.zincMg, target: microT.zincMg, unit: "mg", cov: intake.coveragePct(for: "zinc"), decimals: 1)
+                        microProgressTile("Vit. D", value: intake.vitDUg, target: microT.vitDUg, unit: "µg", cov: intake.coveragePct(for: "vit_d"), decimals: 1)
+                        microProgressTile("Vit. C", value: intake.vitCMg, target: microT.vitCMg, unit: "mg", cov: intake.coveragePct(for: "vit_c"))
+                        microProgressTile("Omega-3", value: intake.omega3G, target: microT.omega3G, unit: "g", cov: intake.coveragePct(for: "omega3"), decimals: 1)
+                    }
+
+                    Text("Oxígeno y Energía")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(palette.accent)
+                    HStack(spacing: 8) {
+                        microProgressTile("Hierro", value: intake.ironMg, target: microT.ironMg, unit: "mg", cov: intake.coveragePct(for: "iron"), decimals: 1)
+                        microProgressTile("Vit. B12", value: intake.vitB12Ug, target: microT.vitB12Ug, unit: "µg", cov: intake.coveragePct(for: "vit_b12"), decimals: 1)
+                        microProgressTile("Folato", value: intake.folateUg, target: microT.folateUg, unit: "µg", cov: intake.coveragePct(for: "folate"))
+                    }
+
+                    Text("Electrolitos y Huesos L1–S1")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(palette.accent)
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                        microProgressTile("Potasio", value: intake.potassiumMg, target: microT.potassiumMg, unit: "mg", cov: intake.coveragePct(for: "potassium"))
+                        microProgressTile("Sodio", value: intake.sodiumMg, target: microT.sodiumTargetMg, unit: "mg", cov: intake.coveragePct(for: "sodium"))
+                        microProgressTile("Calcio", value: intake.calciumMg, target: microT.calciumMg, unit: "mg", cov: intake.coveragePct(for: "calcium"))
+                        microProgressTile("Fósforo", value: intake.phosphorusMg, target: microT.phosphorusMg, unit: "mg", cov: intake.coveragePct(for: "phosphorus"))
                     }
                 }
             }
@@ -419,14 +502,34 @@ public struct NutritionView: View {
         }
     }
 
-    private func microTile(_ name: String, value: String, meta: String) -> some View {
-        VStack(spacing: 3) {
-            Text(name).font(.caption2.weight(.bold)).foregroundStyle(palette.textSecondary)
-            Text(value).font(.subheadline.weight(.black).monospacedDigit()).foregroundStyle(palette.textPrimary)
-            Text(meta).font(.caption2).foregroundStyle(palette.textSecondary)
+    private func microProgressTile(
+        _ name: String,
+        value: Double,
+        target: Double,
+        unit: String,
+        cov: Double,
+        decimals: Int = 0
+    ) -> some View {
+        let pct = min(1.0, max(0.0, value / max(0.01, target)))
+        let valStr = cov <= 0 && value == 0
+            ? "Sin dato"
+            : String(format: "%.\(decimals)f %@", value, unit)
+        let metaStr = String(format: "Meta %.\(decimals)f %@", target, unit)
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(name).font(.caption2.weight(.bold)).foregroundStyle(palette.textSecondary)
+                Spacer()
+                Text("\(Int((pct * 100).rounded()))%").font(.caption2.monospacedDigit()).foregroundStyle(palette.textSecondary)
+            }
+            Text(valStr)
+                .font(.subheadline.weight(.black).monospacedDigit())
+                .foregroundStyle(cov <= 0 && value == 0 ? palette.textSecondary : palette.textPrimary)
+            ProgressView(value: pct)
+                .tint(pct >= 0.85 ? palette.trafficGreen : (pct >= 0.5 ? palette.accent : palette.trafficYellow))
+            Text(metaStr).font(.caption2).foregroundStyle(palette.textSecondary)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
         .background(palette.surfaceElevated)
         .clipShape(RoundedRectangle(cornerRadius: 12))
     }
@@ -450,13 +553,23 @@ public struct NutritionView: View {
                         Spacer()
                         HStack(spacing: 8) {
                             Button("-25") {
-                                dailyStore.saveCalibratedContainer(id: containerSpec.id, name: containerSpec.name, volumeMl: max(50, containerSpec.volumeMl - 25))
+                                dailyStore.saveCalibratedContainer(UserContainerSpec(
+                                    id: containerSpec.id,
+                                    name: containerSpec.name,
+                                    volumeMl: max(50, containerSpec.volumeMl - 25),
+                                    calibrated: true
+                                ))
                             }
                             .buttonStyle(.bordered)
                             Text("\(Int(containerSpec.volumeMl)) ml")
                                 .font(.subheadline.weight(.bold).monospacedDigit())
                             Button("+25") {
-                                dailyStore.saveCalibratedContainer(id: containerSpec.id, name: containerSpec.name, volumeMl: containerSpec.volumeMl + 25)
+                                dailyStore.saveCalibratedContainer(UserContainerSpec(
+                                    id: containerSpec.id,
+                                    name: containerSpec.name,
+                                    volumeMl: containerSpec.volumeMl + 25,
+                                    calibrated: true
+                                ))
                             }
                             .buttonStyle(.bordered)
                         }
@@ -487,45 +600,8 @@ public struct NutritionView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private struct DailyNutritionTotals {
-        var kcal: Double = 0
-        var prot: Double = 0
-        var carbs: Double = 0
-        var fat: Double = 0
-        var fiber: Double = 0
-        var addedSugar: Double = 0
-        var naturalSugar: Double = 0
-        var sugarReportedKcal: Double = 0
-        var satF: Double = 0
-        var monoF: Double = 0
-        var polyF: Double = 0
-        var zinc: Double = 0
-        var mag: Double = 0
-        var vitD: Double = 0
-    }
-
-    private var todayTotals: DailyNutritionTotals {
-        var t = DailyNutritionTotals()
-        for m in dailyStore.todayMeals {
-            let mult = m.weightGrams / 100.0
-            t.kcal += m.totalKcal
-            t.prot += m.totalProteinG
-            t.carbs += m.totalCarbsG
-            t.fat += m.totalFatG
-            t.fiber += (m.fiber100g ?? 0.0) * mult
-            if let s = m.sugars100g {
-                t.sugarReportedKcal += m.totalKcal
-                if m.sugarClass == "added" { t.addedSugar += s * mult }
-                else { t.naturalSugar += s * mult }
-            }
-            t.satF += (m.satFat100g ?? 0.0) * mult
-            t.monoF += (m.monoFat100g ?? 0.0) * mult
-            t.polyF += (m.polyFat100g ?? 0.0) * mult
-            t.zinc += (m.zincMg100g ?? 0.0) * mult
-            t.mag += (m.magnesiumMg100g ?? 0.0) * mult
-            t.vitD += (m.vitDUg100g ?? 0.0) * mult
-        }
-        return t
+    private var todayIntake: DailyNutrientIntake {
+        MicronutrientEngine.aggregate(meals: dailyStore.todayMeals)
     }
 
     private var quickActionsBarCard: some View {
@@ -919,6 +995,16 @@ public struct NutritionView: View {
                             sodiumMg: food.sodiumMg,
                             potassiumMg: food.potassiumMg,
                             omega3G: food.omega3G,
+                            vitCMg: food.vitCMg,
+                            vitB6Mg: food.vitB6Mg,
+                            phosphorusMg: food.phosphorusMg,
+                            cholesterolMg: food.cholesterolMg,
+                            sugars100g: food.sugars100g,
+                            sugarClass: food.sugarClass,
+                            satFat100g: food.satFat100g,
+                            monoFat100g: food.monoFat100g,
+                            polyFat100g: food.polyFat100g,
+                            mealSlot: activeMealSlot,
                             weightGrams: effectiveGrams,
                             state: convertToCooked ? .cooked : food.state,
                             trustBadge: FoodTrustBadge(source: food.source)
@@ -1181,6 +1267,16 @@ public struct NutritionView: View {
                 sodiumMg: meal.sodiumMg,
                 potassiumMg: meal.potassiumMg,
                 omega3G: meal.omega3G,
+                vitCMg: meal.vitCMg,
+                vitB6Mg: meal.vitB6Mg,
+                phosphorusMg: meal.phosphorusMg,
+                cholesterolMg: meal.cholesterolMg,
+                sugars100g: meal.sugars100g,
+                sugarClass: meal.sugarClass,
+                satFat100g: meal.satFat100g,
+                monoFat100g: meal.monoFat100g,
+                polyFat100g: meal.polyFat100g,
+                mealSlot: meal.mealSlot ?? activeMealSlot,
                 weightGrams: meal.weightGrams,
                 state: meal.state,
                 trustBadge: meal.trustBadge

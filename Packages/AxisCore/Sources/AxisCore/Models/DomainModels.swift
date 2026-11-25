@@ -64,6 +64,7 @@ public struct FoodItem: Codable, Sendable, FetchableRecord, PersistableRecord, E
     public var magnesiumMg: Double?
     public var vitCMg: Double?
     public var vitDUg: Double?
+    public var vitB6Mg: Double?
     public var vitB12Ug: Double?
     public var folateUg: Double?
     public var omega3G: Double?
@@ -102,6 +103,7 @@ public struct FoodItem: Codable, Sendable, FetchableRecord, PersistableRecord, E
         magnesiumMg: Double? = nil,
         vitCMg: Double? = nil,
         vitDUg: Double? = nil,
+        vitB6Mg: Double? = nil,
         vitB12Ug: Double? = nil,
         folateUg: Double? = nil,
         omega3G: Double? = nil,
@@ -139,6 +141,7 @@ public struct FoodItem: Codable, Sendable, FetchableRecord, PersistableRecord, E
         self.magnesiumMg = magnesiumMg
         self.vitCMg = vitCMg
         self.vitDUg = vitDUg
+        self.vitB6Mg = vitB6Mg
         self.vitB12Ug = vitB12Ug
         self.folateUg = folateUg
         self.omega3G = omega3G
@@ -178,6 +181,7 @@ public struct FoodItem: Codable, Sendable, FetchableRecord, PersistableRecord, E
         case magnesiumMg = "magnesium_mg"
         case vitCMg = "vit_c_mg"
         case vitDUg = "vit_d_ug"
+        case vitB6Mg = "vit_b6_mg"
         case vitB12Ug = "vit_b12_ug"
         case folateUg = "folate_ug"
         case omega3G = "omega3_g"
@@ -214,6 +218,10 @@ public struct MealLogSnapshot: Codable, Sendable, FetchableRecord, PersistableRe
     public var sodiumMg: Double?
     public var potassiumMg: Double?
     public var omega3G: Double?
+    public var vitCMg: Double?
+    public var vitB6Mg: Double?
+    public var phosphorusMg: Double?
+    public var cholesterolMg: Double?
     public var sugars100g: Double?
     public var sugarClass: String?
     public var satFat100g: Double?
@@ -247,6 +255,10 @@ public struct MealLogSnapshot: Codable, Sendable, FetchableRecord, PersistableRe
         sodiumMg: Double? = nil,
         potassiumMg: Double? = nil,
         omega3G: Double? = nil,
+        vitCMg: Double? = nil,
+        vitB6Mg: Double? = nil,
+        phosphorusMg: Double? = nil,
+        cholesterolMg: Double? = nil,
         sugars100g: Double? = nil,
         sugarClass: String? = nil,
         satFat100g: Double? = nil,
@@ -279,6 +291,10 @@ public struct MealLogSnapshot: Codable, Sendable, FetchableRecord, PersistableRe
         self.sodiumMg = sodiumMg
         self.potassiumMg = potassiumMg
         self.omega3G = omega3G
+        self.vitCMg = vitCMg
+        self.vitB6Mg = vitB6Mg
+        self.phosphorusMg = phosphorusMg
+        self.cholesterolMg = cholesterolMg
         self.sugars100g = sugars100g
         self.sugarClass = sugarClass
         self.satFat100g = satFat100g
@@ -318,6 +334,10 @@ public struct MealLogSnapshot: Codable, Sendable, FetchableRecord, PersistableRe
         case sodiumMg = "sodium_mg"
         case potassiumMg = "potassium_mg"
         case omega3G = "omega3_g"
+        case vitCMg = "vit_c_mg"
+        case vitB6Mg = "vit_b6_mg"
+        case phosphorusMg = "phosphorus_mg"
+        case cholesterolMg = "cholesterol_mg"
         case sugars100g = "sugars_100g"
         case sugarClass = "sugar_class"
         case satFat100g = "sat_fat_100g"

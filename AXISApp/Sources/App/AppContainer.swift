@@ -204,8 +204,10 @@ public final class DailyStore {
         let totalKcal = todayMeals.reduce(0.0) { $0 + $1.totalKcal }
         let totalProt = todayMeals.reduce(0.0) { $0 + $1.totalProteinG }
         let totalFat = todayMeals.reduce(0.0) { $0 + $1.totalFatG }
-        let totalSugar = todayMeals.reduce(0.0) { $0 + ($1.sugarClass == "added" ? (($1.sugars100g ?? 0.0) * $1.weightGrams / 100.0) : 0.0) }
-        let totalFiber = todayMeals.reduce(0.0) { $0 + (($1.fiber100g ?? 0.0) * $1.weightGrams / 100.0) }
+        let intake = MicronutrientEngine.aggregate(meals: todayMeals)
+        let totalSugar = intake.addedSugarG
+        let totalFiber = intake.fiberG
+        let todayCardioMin = recentRunMinutesByLogicalDate[logicalDate] ?? 0.0
 
         let nightsFromSessions = sleepSessions.compactMap { $0.durationHours }
         let combinedNights: [Double?] = nightsFromSessions.isEmpty ? recentSleepNightsHours : nightsFromSessions.map { Optional($0) }
@@ -242,7 +244,11 @@ public final class DailyStore {
             loggedFiberTodayG: totalFiber,
             loggedSetsToday: todayWorkouts.count,
             enduranceMinutes7d: endurance7d,
-            lastCaffeineHoursAgo: cafHoursAgo
+            lastCaffeineHoursAgo: cafHoursAgo,
+            waterLoggedMlToday: waterIntakeMlToday,
+            cardioMinutesToday: todayCardioMin,
+            loggedMagnesiumMg: intake.magnesiumMg,
+            magnesiumCoveragePct: intake.coveragePct(for: "magnesium")
         )
         let nextDerived = DerivedStateEngine.derive(profile: profile, events: events, now: now)
         derivedState = nextDerived

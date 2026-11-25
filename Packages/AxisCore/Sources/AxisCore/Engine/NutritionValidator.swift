@@ -115,6 +115,10 @@ public enum NutritionValidator: Sendable {
             "sodium": coverage { $0.sodiumMg != nil },
             "potassium": coverage { $0.potassiumMg != nil },
             "omega3": coverage { $0.omega3G != nil },
+            "vit_c": coverage { $0.vitCMg != nil },
+            "vit_b6": coverage { $0.vitB6Mg != nil },
+            "phosphorus": coverage { $0.phosphorusMg != nil },
+            "cholesterol": coverage { $0.cholesterolMg != nil },
         ]
     }
 }

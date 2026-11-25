@@ -20,17 +20,37 @@
     { id: "sentadilla_barra_tras", name: "Sentadilla Barra Trasera", muscleKey: "quads", muscle: "Piernas", sets: 3, reps: 8, kg: 37.5, safe: false, safeAlt: "bulgarian_split_squat", reason: "Bloqueado en Fase 1 · usar Búlgara" }
   ];
 
-  // Authentic food rows preserving NULL where micronutrient was not measured in ARGENFOODS
+  // Authentic food rows preserving NULL where micronutrient was not measured in ARGENFOODS/OFF
   const FOODS = [
-    { id: "pollo", name: "Pechuga de pollo cocida", kcal: 165, p: 31.0, c: 0, f: 3.6, fiber: 0, sugar: 0, sugarClass: "natural", satF: 1.0, monoF: 1.2, polyF: 0.8, zinc: 1.0, mag: 29, vitD: 0.1, defG: 200 },
-    { id: "arroz", name: "Arroz blanco cocido", kcal: 130, p: 2.7, c: 28.2, f: 0.3, fiber: 0.4, sugar: 0.1, sugarClass: "natural", satF: 0.1, monoF: 0.1, polyF: 0.1, zinc: 0.5, mag: 12, vitD: null, defG: 200 },
-    { id: "huevo", name: "Huevos enteros (2 u.)", kcal: 143, p: 12.6, c: 0.7, f: 9.5, fiber: 0, sugar: 0.4, sugarClass: "natural", satF: 3.1, monoF: 3.7, polyF: 1.9, zinc: 1.3, mag: 12, vitD: 2.0, defG: 120 },
-    { id: "bife", name: "Bife de chorizo magro", kcal: 168, p: 21.4, c: 0, f: 8.8, fiber: 0, sugar: 0, sugarClass: "natural", satF: 3.5, monoF: 3.8, polyF: 0.4, zinc: 4.5, mag: 22, vitD: null, defG: 200 },
-    { id: "banana", name: "Banana (fruta entera)", kcal: 89, p: 1.1, c: 22.8, f: 0.3, fiber: 2.6, sugar: 12.2, sugarClass: "natural", satF: 0.1, monoF: 0.0, polyF: 0.1, zinc: 0.2, mag: 27, vitD: null, defG: 120 },
-    { id: "avena", name: "Avena arrollada", kcal: 389, p: 16.9, c: 66.3, f: 6.9, fiber: 10.6, sugar: 1.0, sugarClass: "natural", satF: 1.2, monoF: 2.2, polyF: 2.5, zinc: 4.0, mag: 177, vitD: null, defG: 60 },
-    { id: "palta", name: "Palta Hass", kcal: 160, p: 2.0, c: 8.5, f: 14.7, fiber: 6.7, sugar: 0.7, sugarClass: "natural", satF: 2.1, monoF: 9.8, polyF: 1.8, zinc: 0.6, mag: 29, vitD: null, defG: 100 },
-    { id: "alfajor", name: "Alfajor dulce de leche (est.)", kcal: 412, p: 5.5, c: 58.0, f: 17.5, fiber: 1.2, sugar: 34.0, sugarClass: "added", satF: 8.8, monoF: null, polyF: null, zinc: null, mag: null, vitD: null, defG: 55 },
-    { id: "gaseosa", name: "Gaseosa cola común", kcal: 42, p: 0.0, c: 10.6, f: 0.0, fiber: 0.0, sugar: 10.6, sugarClass: "added", satF: 0.0, monoF: 0.0, polyF: 0.0, zinc: null, mag: null, vitD: null, defG: 250 }
+    { id: "pollo", name: "Pechuga de pollo cocida", kcal: 165, p: 31.0, c: 0, f: 3.6, fiber: 0, sugar: 0, sugarClass: "natural", satF: 1.0, monoF: 1.2, polyF: 0.8, omega3: 0.04, chol: 85, mag: 29, vitB6: 0.60, zinc: 1.0, vitD: 0.1, vitC: 0, iron: 1.0, vitB12: 0.34, folate: 4, potassium: 256, sodium: 74, calcium: 15, phos: 228, defG: 200 },
+    { id: "huevo", name: "Huevos enteros", kcal: 143, p: 12.6, c: 0.7, f: 9.5, fiber: 0, sugar: 0.4, sugarClass: "natural", satF: 3.1, monoF: 3.7, polyF: 1.9, omega3: 0.08, chol: 372, mag: 12, vitB6: 0.17, zinc: 1.3, vitD: 2.0, vitC: 0, iron: 1.8, vitB12: 0.89, folate: 47, potassium: 138, sodium: 142, calcium: 56, phos: 198, defG: 110, unitName: "huevo", unitG: 55 },
+    { id: "bife", name: "Bife de chorizo magro", kcal: 168, p: 21.4, c: 0, f: 8.8, fiber: 0, sugar: 0, sugarClass: "natural", satF: 3.5, monoF: 3.8, polyF: 0.4, omega3: 0.05, chol: 68, mag: 22, vitB6: 0.45, zinc: 4.5, vitD: 0.1, vitC: 0, iron: 2.4, vitB12: 2.2, folate: 8, potassium: 340, sodium: 60, calcium: 12, phos: 210, defG: 200 },
+    { id: "lomo", name: "Lomo / Nalga vacuna magra", kcal: 145, p: 22.0, c: 0, f: 5.5, fiber: 0, sugar: 0, sugarClass: "natural", satF: 2.1, monoF: 2.3, polyF: 0.3, omega3: 0.04, chol: 65, mag: 24, vitB6: 0.50, zinc: 4.8, vitD: 0.1, vitC: 0, iron: 2.6, vitB12: 2.4, folate: 9, potassium: 360, sodium: 58, calcium: 11, phos: 218, defG: 180 },
+    { id: "salmon", name: "Salmón rosado cocido", kcal: 206, p: 22.1, c: 0, f: 12.4, fiber: 0, sugar: 0, sugarClass: "natural", satF: 2.5, monoF: 4.4, polyF: 4.4, omega3: 2.15, chol: 63, mag: 30, vitB6: 0.65, zinc: 0.6, vitD: 11.1, vitC: 3.7, iron: 0.4, vitB12: 3.2, folate: 29, potassium: 384, sodium: 61, calcium: 15, phos: 252, defG: 150 },
+    { id: "atun", name: "Atún al natural escurrido", kcal: 116, p: 25.5, c: 0, f: 0.8, fiber: 0, sugar: 0, sugarClass: "natural", satF: 0.2, monoF: 0.2, polyF: 0.3, omega3: 0.23, chol: 42, mag: 27, vitB6: 0.35, zinc: 0.8, vitD: 1.7, vitC: 0, iron: 1.3, vitB12: 2.9, folate: 4, potassium: 237, sodium: 247, calcium: 11, phos: 163, defG: 120, unitName: "lata", unitG: 120 },
+    { id: "cerdo", name: "Solomillo de cerdo magro", kcal: 143, p: 21.0, c: 0, f: 5.8, fiber: 0, sugar: 0, sugarClass: "natural", satF: 1.9, monoF: 2.5, polyF: 0.7, omega3: 0.03, chol: 66, mag: 28, vitB6: 0.56, zinc: 2.2, vitD: 0.5, vitC: 0, iron: 1.0, vitB12: 0.6, folate: 5, potassium: 400, sodium: 52, calcium: 6, phos: 246, defG: 150 },
+    { id: "leche", name: "Leche descremada fortificada", kcal: 34, p: 3.4, c: 5.0, f: 0.1, fiber: 0, sugar: 5.0, sugarClass: "natural", satF: 0.1, monoF: 0.0, polyF: 0.0, omega3: 0.0, chol: 2, mag: 11, vitB6: 0.04, zinc: 0.4, vitD: 1.2, vitC: 0, iron: 0.0, vitB12: 0.5, folate: 5, potassium: 156, sodium: 42, calcium: 122, phos: 101, defG: 250 },
+    { id: "yogur", name: "Yogur griego natural", kcal: 61, p: 10.2, c: 3.6, f: 0.4, fiber: 0, sugar: 3.2, sugarClass: "natural", satF: 0.1, monoF: 0.1, polyF: 0.0, omega3: 0.0, chol: 5, mag: 11, vitB6: 0.06, zinc: 0.5, vitD: 0.0, vitC: 0, iron: 0.1, vitB12: 0.75, folate: 7, potassium: 141, sodium: 36, calcium: 110, phos: 135, defG: 150 },
+    { id: "ricota", name: "Ricota entera", kcal: 174, p: 11.3, c: 3.0, f: 13.0, fiber: 0, sugar: 0.3, sugarClass: "natural", satF: 8.3, monoF: 3.6, polyF: 0.4, omega3: 0.08, chol: 51, mag: 11, vitB6: 0.04, zinc: 1.2, vitD: 0.2, vitC: 0, iron: 0.4, vitB12: 0.3, folate: 12, potassium: 105, sodium: 84, calcium: 207, phos: 158, defG: 100 },
+    { id: "arroz", name: "Arroz blanco cocido", kcal: 130, p: 2.7, c: 28.2, f: 0.3, fiber: 0.4, sugar: 0.1, sugarClass: "natural", satF: 0.1, monoF: 0.1, polyF: 0.1, omega3: 0.01, chol: 0, mag: 12, vitB6: 0.09, zinc: 0.5, vitD: 0, vitC: 0, iron: 0.2, vitB12: 0, folate: 3, potassium: 35, sodium: 1, calcium: 10, phos: 43, defG: 200 },
+    { id: "arroz_int", name: "Arroz integral cocido", kcal: 111, p: 2.6, c: 23.0, f: 0.9, fiber: 1.8, sugar: 0.4, sugarClass: "natural", satF: 0.2, monoF: 0.3, polyF: 0.3, omega3: 0.01, chol: 0, mag: 43, vitB6: 0.15, zinc: 0.6, vitD: 0, vitC: 0, iron: 0.4, vitB12: 0, folate: 4, potassium: 43, sodium: 5, calcium: 10, phos: 83, defG: 200 },
+    { id: "fideos", name: "Fideos cocidos", kcal: 131, p: 5.0, c: 25.0, f: 1.1, fiber: 1.8, sugar: 0.6, sugarClass: "natural", satF: 0.2, monoF: 0.1, polyF: 0.4, omega3: 0.01, chol: 0, mag: 18, vitB6: 0.05, zinc: 0.5, vitD: 0, vitC: 0, iron: 0.5, vitB12: 0, folate: 7, potassium: 44, sodium: 1, calcium: 7, phos: 58, defG: 200 },
+    { id: "avena", name: "Avena arrollada", kcal: 389, p: 16.9, c: 66.3, f: 6.9, fiber: 10.6, sugar: 1.0, sugarClass: "natural", satF: 1.2, monoF: 2.2, polyF: 2.5, omega3: 0.11, chol: 0, mag: 177, vitB6: 0.12, zinc: 4.0, vitD: 0, vitC: 0, iron: 4.7, vitB12: 0, folate: 56, potassium: 429, sodium: 2, calcium: 54, phos: 523, defG: 60 },
+    { id: "papa", name: "Papa cocida sin cáscara", kcal: 87, p: 1.9, c: 20.1, f: 0.1, fiber: 1.8, sugar: 0.9, sugarClass: "natural", satF: 0.0, monoF: 0.0, polyF: 0.0, omega3: 0.01, chol: 0, mag: 22, vitB6: 0.27, zinc: 0.3, vitD: 0, vitC: 13.0, iron: 0.3, vitB12: 0, folate: 9, potassium: 379, sodium: 4, calcium: 5, phos: 44, defG: 200 },
+    { id: "batata", name: "Batata cocida", kcal: 90, p: 2.0, c: 20.7, f: 0.1, fiber: 3.3, sugar: 6.5, sugarClass: "natural", satF: 0.0, monoF: 0.0, polyF: 0.1, omega3: 0.0, chol: 0, mag: 27, vitB6: 0.29, zinc: 0.3, vitD: 0, vitC: 19.6, iron: 0.7, vitB12: 0, folate: 6, potassium: 475, sodium: 36, calcium: 38, phos: 54, defG: 200 },
+    { id: "lentejas", name: "Lentejas cocidas", kcal: 116, p: 9.0, c: 20.1, f: 0.4, fiber: 7.9, sugar: 1.8, sugarClass: "natural", satF: 0.1, monoF: 0.1, polyF: 0.2, omega3: 0.04, chol: 0, mag: 36, vitB6: 0.18, zinc: 1.3, vitD: 0, vitC: 1.5, iron: 3.3, vitB12: 0, folate: 181, potassium: 369, sodium: 2, calcium: 19, phos: 180, defG: 180 },
+    { id: "pan_int", name: "Pan lactal integral", kcal: 252, p: 12.5, c: 42.7, f: 3.5, fiber: 6.0, sugar: 4.3, sugarClass: "added", satF: 0.7, monoF: 0.8, polyF: 1.5, omega3: 0.12, chol: 0, mag: 75, vitB6: 0.21, zinc: 1.7, vitD: 0, vitC: 0, iron: 2.5, vitB12: 0, folate: 42, potassium: 250, sodium: 450, calcium: 107, phos: 212, defG: 50, unitName: "rebanada", unitG: 25 },
+    { id: "banana", name: "Banana (fruta entera)", kcal: 89, p: 1.1, c: 22.8, f: 0.3, fiber: 2.6, sugar: 12.2, sugarClass: "natural", satF: 0.1, monoF: 0.0, polyF: 0.1, omega3: 0.03, chol: 0, mag: 27, vitB6: 0.37, zinc: 0.2, vitD: 0, vitC: 8.7, iron: 0.3, vitB12: 0, folate: 20, potassium: 358, sodium: 1, calcium: 5, phos: 22, defG: 120, unitName: "banana", unitG: 120 },
+    { id: "naranja", name: "Naranja fresca", kcal: 47, p: 0.9, c: 11.8, f: 0.1, fiber: 2.4, sugar: 9.4, sugarClass: "natural", satF: 0.0, monoF: 0.0, polyF: 0.0, omega3: 0.01, chol: 0, mag: 10, vitB6: 0.06, zinc: 0.1, vitD: 0, vitC: 53.2, iron: 0.1, vitB12: 0, folate: 30, potassium: 181, sodium: 0, calcium: 40, phos: 14, defG: 140, unitName: "naranja", unitG: 140 },
+    { id: "kiwi", name: "Kiwi verde fresco", kcal: 61, p: 1.1, c: 14.7, f: 0.5, fiber: 3.0, sugar: 9.0, sugarClass: "natural", satF: 0.0, monoF: 0.0, polyF: 0.3, omega3: 0.04, chol: 0, mag: 17, vitB6: 0.06, zinc: 0.1, vitD: 0, vitC: 92.7, iron: 0.3, vitB12: 0, folate: 25, potassium: 312, sodium: 3, calcium: 34, phos: 34, defG: 75, unitName: "kiwi", unitG: 75 },
+    { id: "espinaca", name: "Espinaca fresca", kcal: 23, p: 2.9, c: 3.6, f: 0.4, fiber: 2.2, sugar: 0.4, sugarClass: "natural", satF: 0.1, monoF: 0.0, polyF: 0.2, omega3: 0.14, chol: 0, mag: 79, vitB6: 0.20, zinc: 0.5, vitD: 0, vitC: 28.1, iron: 2.7, vitB12: 0, folate: 194, potassium: 558, sodium: 79, calcium: 99, phos: 49, defG: 60 },
+    { id: "brocoli", name: "Brócoli cocido", kcal: 35, p: 2.4, c: 7.2, f: 0.4, fiber: 3.3, sugar: 1.4, sugarClass: "natural", satF: 0.1, monoF: 0.0, polyF: 0.2, omega3: 0.06, chol: 0, mag: 21, vitB6: 0.20, zinc: 0.5, vitD: 0, vitC: 64.9, iron: 0.7, vitB12: 0, folate: 108, potassium: 293, sodium: 41, calcium: 40, phos: 67, defG: 150 },
+    { id: "palta", name: "Palta Hass", kcal: 160, p: 2.0, c: 8.5, f: 14.7, fiber: 6.7, sugar: 0.7, sugarClass: "natural", satF: 2.1, monoF: 9.8, polyF: 1.8, omega3: 0.11, chol: 0, mag: 29, vitB6: 0.26, zinc: 0.6, vitD: 0, vitC: 10.0, iron: 0.6, vitB12: 0, folate: 81, potassium: 485, sodium: 7, calcium: 12, phos: 52, defG: 75, unitName: "palta", unitG: 150 },
+    { id: "oliva", name: "Aceite de oliva extra virgen", kcal: 884, p: 0, c: 0, f: 100.0, fiber: 0, sugar: 0, sugarClass: "natural", satF: 13.8, monoF: 73.0, polyF: 10.5, omega3: 0.76, chol: 0, mag: 0, vitB6: 0, zinc: 0, vitD: 0, vitC: 0, iron: 0.6, vitB12: 0, folate: 0, potassium: 1, sodium: 2, calcium: 1, phos: 0, defG: 10 },
+    { id: "almendras", name: "Almendras crudas", kcal: 579, p: 21.2, c: 21.6, f: 49.9, fiber: 12.5, sugar: 4.4, sugarClass: "natural", satF: 3.8, monoF: 31.6, polyF: 12.3, omega3: 0.0, chol: 0, mag: 270, vitB6: 0.14, zinc: 3.1, vitD: 0, vitC: 0, iron: 3.7, vitB12: 0, folate: 44, potassium: 733, sodium: 1, calcium: 269, phos: 481, defG: 30 },
+    { id: "nueces", name: "Nueces mariposa", kcal: 654, p: 15.2, c: 13.7, f: 65.2, fiber: 6.7, sugar: 2.6, sugarClass: "natural", satF: 6.1, monoF: 8.9, polyF: 47.2, omega3: 9.08, chol: 0, mag: 158, vitB6: 0.54, zinc: 3.1, vitD: 0, vitC: 1.3, iron: 2.9, vitB12: 0, folate: 98, potassium: 441, sodium: 2, calcium: 98, phos: 346, defG: 30 },
+    { id: "alfajor", name: "Alfajor dulce de leche (est.)", kcal: 412, p: 5.5, c: 58.0, f: 17.5, fiber: 1.2, sugar: 34.0, sugarClass: "added", satF: 8.8, monoF: null, polyF: null, omega3: null, chol: null, mag: null, vitB6: null, zinc: null, vitD: null, vitC: null, iron: null, vitB12: null, folate: null, potassium: null, sodium: 180, calcium: null, phos: null, defG: 55 },
+    { id: "gaseosa", name: "Gaseosa cola común", kcal: 42, p: 0.0, c: 10.6, f: 0.0, fiber: 0.0, sugar: 10.6, sugarClass: "added", satF: 0.0, monoF: 0.0, polyF: 0.0, omega3: null, chol: 0, mag: null, vitB6: null, zinc: null, vitD: null, vitC: 0, iron: null, vitB12: null, folate: null, potassium: null, sodium: 10, calcium: null, phos: null, defG: 250 }
   ];
 
   const DEFAULT_CONTAINERS = [
@@ -99,7 +119,7 @@
       activeMealSlot: "Almuerzo",
       containers: DEFAULT_CONTAINERS.map((c) => ({ ...c })),
       measurementEvents: [], // ZERO fake history!
-      bodyMeasurements: { isCustom: false, weightKg: null, heightCm: null, waistCm: null, hipsCm: null, neckCm: null, wristCm: null, ankleCm: null, chestCm: 94, armCm: 33, thighCm: 53, calfCm: 35 },
+      bodyMeasurements: { isCustom: false, weightKg: null, heightCm: null, waistCm: null, hipsCm: null, neckCm: null, wristCm: null, ankleCm: null, chestCm: 94, shouldersCm: 112, armCm: 33, thighCm: 53, calfCm: 35 },
       routine: [
         { id: "bulgarian_split_squat", sets: 3, reps: 10, kg: 10 },
         { id: "remo_1_mano_apoyado", sets: 3, reps: 10, kg: 12.5 },
@@ -313,16 +333,19 @@
     const trafficPenalty = state.spinePain >= 4 ? 55 : (state.spinePain >= 2 ? 20 : 0);
     const readinessScore = Math.round(Math.min(100, Math.max(0, 90 - Math.min(25, debt * 6) - trafficPenalty)));
 
-    // Today actions
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const cardioTodayMin = (state.cardioHistory || []).filter((c) => c.date === todayStr).reduce((a, b) => a + (b.movingSec || 0) / 60, 0);
     const mealsTot = getMealTotals();
     const actions = [];
     if (!bodyComp) actions.push({ title: "Cargá tus 4 medidas base en Lab", reason: "Peso, altura, cintura y cuello destraban tu FFMI real, objetivos por etapa y cuerpo 3D calibrado." });
     if (state.spinePain >= 4) actions.push({ title: "Priorizá movilidad y descanso lumbar", reason: "Dolor ≥4/10: el motor bloqueó ejercicios con carga axial L1–S1." });
     else if (debt >= 2.0 && bioCount < 6) actions.push({ title: "Deuda de sueño alta · Revisá estudios", reason: `Cobertura bioquímica ${bioCount}/6: sugerir control médico preventivo si persiste la fatiga.` });
     else if (napOK) actions.push({ title: "Siesta de 20 min recomendada hoy", reason: napMsg });
+    else if (cardioTodayMin >= 20 && state.waterMl < waterTargetMl * 0.5) actions.push({ title: "Reponé agua y electrolitos post-cardio", reason: `Sumaste ${Math.round(cardioTodayMin)} min de cardio; apuntá a ${waterTargetMl} ml con potasio y sodio.` });
+    else if (debt >= 1.5 && mealsTot.covByKey.mag >= 60 && mealsTot.mag < 220) actions.push({ title: "Sumá magnesio para recuperar sueño", reason: `Deuda ${debt.toFixed(1)} h y magnesio bajo (${mealsTot.mag} mg): avena, espinaca o almendras ayudan.` });
     else if (mealsTot.prot < proteinG * 0.75) actions.push({ title: `Sumá ${Math.round(proteinG - mealsTot.prot)} g de proteína hoy`, reason: "Clave para tu meta muscular sin subir azúcares añadidos." });
 
-    const out = { ageYears: age, readinessScore, bodyComp, ceiling, goalPlan, targets: { tdee: Math.round(tdee), targetKcal, proteinG, carbsG, fatFloorG, fatG, waterTargetMl, fiberMinG, addedSugarMaxG: 25 }, emphasis, napOK, napMsg, capabilities, actions: actions.slice(0, 2) };
+    const out = { ageYears: age, wCalc, cardioTodayMin, readinessScore, bodyComp, ceiling, goalPlan, targets: { tdee: Math.round(tdee), targetKcal, proteinG, carbsG, fatFloorG, fatG, waterTargetMl, fiberMinG, addedSugarMaxG: 25 }, emphasis, napOK, napMsg, capabilities, actions: actions.slice(0, 2), sleepDebt: debt };
     _cachedDeriveRev = stateRev;
     _cachedDeriveVal = out;
     return out;
@@ -358,8 +381,32 @@
   }
 
   function parseVolumetricText(text) {
-    const norm = (text || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/×/g, "x");
+    let norm = (text || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/×/g, "x");
     let volCm3 = 0, containerLabel = "Porción estimada", isCalibrated = false;
+
+    // 1. Extract discrete unit items first ("2 huevos", "1 banana", "1 lata de atun", "1 cda aceite")
+    const unitItems = [];
+    const unitRules = [
+      { re: /(\d+(?:\.\d+)?|un|una|dos|tres|cuatro)?\s*huevos?\b/g, foodId: "huevo", unitG: 55 },
+      { re: /(\d+(?:\.\d+)?|un|una|dos|tres)?\s*bananas?\b/g, foodId: "banana", unitG: 120 },
+      { re: /(\d+(?:\.\d+)?|un|una|dos|tres)?\s*naranjas?\b/g, foodId: "naranja", unitG: 140 },
+      { re: /(\d+(?:\.\d+)?|un|una|dos|tres)?\s*kiwis?\b/g, foodId: "kiwi", unitG: 75 },
+      { re: /(\d+(?:\.\d+)?|un|una|media|medio|dos)?\s*paltas?\b/g, foodId: "palta", unitG: 150 },
+      { re: /(\d+(?:\.\d+)?|un|una|dos)?\s*latas?\s*(?:de\s*)?atun\b/g, foodId: "atun", unitG: 120 },
+      { re: /(\d+(?:\.\d+)?|un|una|dos|tres|cuatro)?\s*rebanadas?\s*(?:de\s*)?pan\b/g, foodId: "pan_int", unitG: 25 },
+      { re: /(\d+(?:\.\d+)?|un|una|dos)?\s*cdas?\s*(?:de\s*)?aceite\b/g, foodId: "oliva", unitG: 10 }
+    ];
+    const wordToNum = { un: 1, una: 1, media: 0.5, medio: 0.5, dos: 2, tres: 3, cuatro: 4 };
+    for (const r of unitRules) {
+      norm = norm.replace(r.re, (_, qtyRaw) => {
+        const q = qtyRaw ? (wordToNum[qtyRaw] || Number(qtyRaw) || 1) : 1;
+        const f = FOODS.find((x) => x.id === r.foodId);
+        if (f) {
+          unitItems.push({ ...f, grams: Math.round(q * r.unitG), share: 0 });
+        }
+        return " ";
+      });
+    }
 
     const dimM = norm.match(/\b(\d+(?:\.\d+)?)\s*x\s*(\d+(?:\.\d+)?)\s*x\s*(\d+(?:\.\d+)?)/);
     if (dimM) {
@@ -368,12 +415,15 @@
       isCalibrated = true;
     } else {
       for (const c of state.containers) {
-        if (norm.includes(c.id)) {
+        const cm = norm.match(new RegExp(`(?:(\\d+(?:\\.\\d+)?|un|una|medio|media|dos)\\s+)?${c.id}\\b`));
+        if (cm) {
           let mult = 1;
-          if (norm.includes("medio") || norm.includes("media")) mult = 0.5;
-          else if (norm.includes("dos") || norm.includes("2 ")) mult = 2;
+          const qTok = cm[1];
+          if (qTok === "medio" || qTok === "media") mult = 0.5;
+          else if (qTok === "dos") mult = 2;
+          else if (qTok && !Number.isNaN(Number(qTok))) mult = Number(qTok);
           volCm3 = c.volumeMl * mult * (c.id === "taper" || c.id === "plato" ? 0.78 : 1);
-          containerLabel = `${c.name} (${c.volumeMl} ml)`;
+          containerLabel = `${c.name} (${Math.round(c.volumeMl * mult)} ml)`;
           isCalibrated = c.calibrated;
           break;
         }
@@ -393,8 +443,8 @@
           let share = 0;
           const pctM = norm.match(new RegExp(`(\\d+)\\s*%\\s*(?:de\\s+)?${kw}`));
           if (pctM) share = Math.min(1, Math.max(0.05, Number(pctM[1]) / 100));
-          else if (norm.includes("medio") || norm.includes("mitad")) share = 0.5;
-          else if (norm.includes("cuarto")) share = 0.25;
+          else if (new RegExp(`(?:medio|mitad)\\s+(?:plato|taper|taza)?\\s*(?:de\\s+)?${kw}`).test(norm)) share = 0.5;
+          else if (new RegExp(`cuarto\\s+(?:de\\s+)?${kw}`).test(norm)) share = 0.25;
           matched.push({ vf, share });
           break;
         }
@@ -406,35 +456,111 @@
     const unspec = matched.filter((m) => m.share === 0).length;
     const fb = unspec > 0 ? Math.max(0.1, (1 - Math.min(0.95, explicitSum)) / unspec) : 0;
 
-    const items = matched.map(({ vf, share }) => {
+    const volItems = matched.map(({ vf, share }) => {
       const sh = share > 0 ? share : fb;
       const g = Math.round(effVol * sh * vf.dens);
-      return { ...vf, grams: g, share: sh };
+      const rich = FOODS.find((f) => f.id === vf.kw[0] || f.name.toLowerCase().includes(vf.kw[0])) || {};
+      return { ...rich, ...vf, grams: g, share: sh };
     });
 
-    return { containerLabel, volCm3: Math.round(volCm3), waterMl, items, marginPct: isCalibrated ? 12 : 22 };
+    const items = [...unitItems, ...volItems];
+    return { containerLabel: unitItems.length && !volCm3 ? "Unidades + porciones" : containerLabel, volCm3: Math.round(volCm3), waterMl, items, marginPct: isCalibrated ? 12 : 22 };
+  }
+
+  function getMicroTargets(age, sex, weightKg, cardioMinToday) {
+    const teen = age < 19;
+    const male = sex === "male";
+    const sweatBonus = Math.min(1200, Math.max(0, cardioMinToday || 0) * 12);
+    return {
+      mag: male ? (teen ? 410 : 420) : (teen ? 360 : 320),
+      vitB6: 1.3,
+      zinc: male ? 11 : (teen ? 9 : 8),
+      vitD: 15,
+      vitC: male ? (teen ? 75 : 90) : (teen ? 65 : 75),
+      omega3: male ? 1.6 : 1.1,
+      iron: male ? (teen ? 11 : 8) : (teen ? 15 : 18),
+      vitB12: 2.4,
+      folate: 400,
+      potassium: male ? (teen ? 3000 : 3400) : (teen ? 2300 : 2600),
+      sodium: Math.round(2000 + sweatBonus),
+      calcium: teen ? 1300 : 1000,
+      phos: teen ? 1250 : 700,
+      leucine: Math.max(8, Math.round((weightKg || 70) * 0.14))
+    };
   }
 
   function getMealTotals() {
     if (_cachedMealsRev === stateRev && _cachedMealsVal) return _cachedMealsVal;
-    let kcal = 0, prot = 0, carbs = 0, fat = 0, fiber = 0, addedSugar = 0, naturalSugar = 0, satF = 0, monoF = 0, polyF = 0, zinc = 0, mag = 0, vitD = 0, reportedMicroKcal = 0;
+    const keys = ["mag", "vitB6", "zinc", "vitD", "vitC", "omega3", "iron", "vitB12", "folate", "potassium", "sodium", "calcium", "phos", "chol"];
+    const sums = {}; const repKcal = {};
+    for (const k of keys) { sums[k] = 0; repKcal[k] = 0; }
+    let kcal = 0, prot = 0, carbs = 0, fat = 0, fiber = 0, addedSugar = 0, naturalSugar = 0, satF = 0, monoF = 0, polyF = 0, sugarRepKcal = 0;
     for (const m of state.meals) {
       const mult = m.grams / 100;
       const mKcal = m.kcal * mult;
       kcal += mKcal; prot += m.p * mult; carbs += m.c * mult; fat += m.f * mult;
       fiber += (m.fiber || 0) * mult;
-      const sG = (m.sugar || 0) * mult;
-      if (m.sugarClass === "added") addedSugar += sG; else naturalSugar += sG;
+      if (m.sugar !== null && m.sugar !== undefined) {
+        sugarRepKcal += mKcal;
+        const sG = m.sugar * mult;
+        if (m.sugarClass === "added") addedSugar += sG; else naturalSugar += sG;
+      }
       satF += (m.satF || 0) * mult; monoF += (m.monoF || 0) * mult; polyF += (m.polyF || 0) * mult;
-      if (m.zinc !== null && m.zinc !== undefined) { zinc += m.zinc * mult; reportedMicroKcal += mKcal; }
-      if (m.mag !== null && m.mag !== undefined) mag += m.mag * mult;
-      if (m.vitD !== null && m.vitD !== undefined) vitD += m.vitD * mult;
+      for (const k of keys) {
+        if (m[k] !== null && m[k] !== undefined) {
+          sums[k] += m[k] * mult;
+          repKcal[k] += mKcal;
+        }
+      }
     }
-    const covPct = kcal > 0 ? Math.round((reportedMicroKcal / kcal) * 100) : 0;
-    const res = { kcal: Math.round(kcal), prot: Math.round(prot), carbs: Math.round(carbs), fat: Math.round(fat), fiber: Math.round(fiber), addedSugar: Math.round(addedSugar), naturalSugar: Math.round(naturalSugar), satF: Math.round(satF), monoF: Math.round(monoF), polyF: Math.round(polyF), zinc: Number(zinc.toFixed(1)), mag: Math.round(mag), vitD: Number(vitD.toFixed(1)), covPct };
+    const covByKey = {};
+    for (const k of keys) covByKey[k] = kcal > 0 ? Math.round((repKcal[k] / kcal) * 100) : 0;
+    covByKey.sugars = kcal > 0 ? Math.round((sugarRepKcal / kcal) * 100) : 0;
+    const naKRatio = (sums.potassium > 0 && covByKey.sodium >= 60 && covByKey.potassium >= 60) ? Number((sums.sodium / sums.potassium).toFixed(2)) : null;
+    const res = {
+      kcal: Math.round(kcal), prot: Math.round(prot), carbs: Math.round(carbs), netCarbs: Math.max(0, Math.round(carbs - fiber)),
+      fat: Math.round(fat), fiber: Math.round(fiber), addedSugar: Math.round(addedSugar), naturalSugar: Math.round(naturalSugar),
+      satF: Math.round(satF), monoF: Math.round(monoF), polyF: Math.round(polyF),
+      leucine: Number((prot * 0.085).toFixed(1)),
+      omega3: Number(sums.omega3.toFixed(2)), chol: Math.round(sums.chol),
+      mag: Math.round(sums.mag), vitB6: Number(sums.vitB6.toFixed(2)), zinc: Number(sums.zinc.toFixed(1)),
+      vitD: Number(sums.vitD.toFixed(1)), vitC: Math.round(sums.vitC), iron: Number(sums.iron.toFixed(1)),
+      vitB12: Number(sums.vitB12.toFixed(1)), folate: Math.round(sums.folate),
+      potassium: Math.round(sums.potassium), sodium: Math.round(sums.sodium),
+      calcium: Math.round(sums.calcium), phos: Math.round(sums.phos),
+      covPct: covByKey.sugars, covByKey, naKRatio
+    };
     _cachedMealsRev = stateRev;
     _cachedMealsVal = res;
     return res;
+  }
+
+  function evaluatePhysiologicalSignals(tot, microT, targets, waterMl, lastSleepH, cafHrsAgo, cardioMin) {
+    const protPct = tot.prot / Math.max(1, targets.proteinG);
+    let muscle = { cls: "ok", pill: "Óptimo", msg: `Proteína (${tot.prot}g) y cofactores de síntesis en rango óptimo.` };
+    if (tot.kcal <= 0) muscle = { cls: "warn", pill: "Pendiente", msg: "Cargá comidas para medir proteína, leucina, Omega-3 y Vit. C." };
+    else if (protPct < 0.7) muscle = { cls: "alert", pill: "Atención", msg: `Proteína al ${Math.round(protPct * 100)}% (${tot.prot}/${targets.proteinG}g). Sumá pollo, huevos o lácteos.` };
+    else if (tot.covByKey.omega3 >= 60 && tot.omega3 < microT.omega3 * 0.5) muscle = { cls: "warn", pill: "Ajustar", msg: `Omega-3 bajo (${tot.omega3}g): sumá nueces o salmón para bajar inflamación.` };
+    else if (tot.covByKey.vitC >= 60 && tot.vitC < microT.vitC * 0.6) muscle = { cls: "warn", pill: "Ajustar", msg: `Vit. C baja (${tot.vitC}mg): clave para colágeno de tendones y hierro.` };
+
+    let sleep = { cls: "ok", pill: "Óptimo", msg: "SNC y nutrientes pro-descanso (Magnesio/B6) sin interferencias." };
+    if (cafHrsAgo < 6) sleep = { cls: "alert", pill: "Atención", msg: "Mate/café reciente (<6 h): protegé tu descanso evitando cafeína ahora." };
+    else if (lastSleepH !== null && lastSleepH < 6.5) sleep = { cls: "alert", pill: "Atención", msg: `Sueño corto (${lastSleepH.toFixed(1)} h): priorizá magnesio (${microT.mag}mg) y acostarte antes.` };
+    else if ((tot.covByKey.mag >= 60 && tot.mag < microT.mag * 0.65) || (tot.covByKey.vitB6 >= 60 && tot.vitB6 < microT.vitB6 * 0.65)) sleep = { cls: "warn", pill: "Ajustar", msg: `Magnesio (${tot.mag}/${microT.mag}mg) o B6 bajos: avena, espinaca o banana ayudan al SNC.` };
+    else if (tot.addedSugar > targets.addedSugarMaxG) sleep = { cls: "warn", pill: "Ajustar", msg: `Azúcar añadido alto (${tot.addedSugar}g) puede fragmentar el sueño.` };
+
+    let hormonal = { cls: "ok", pill: "Óptimo", msg: `Piso lipídico (${tot.fat}/${targets.fatFloorG}g) y soporte mineral cubiertos.` };
+    if (tot.kcal > 0 && (tot.fat < targets.fatFloorG * 0.75 || (lastSleepH !== null && lastSleepH < 6.5))) hormonal = { cls: "alert", pill: "Atención", msg: `Grasas (${tot.fat}g) bajo piso (${targets.fatFloorG}g) o sueño corto. Sumá huevos, palta u oliva.` };
+    else if ((tot.kcal > 0 && tot.fat < targets.fatFloorG) || (tot.covByKey.zinc >= 60 && tot.zinc < microT.zinc * 0.65) || (tot.covByKey.vitD >= 60 && tot.vitD < microT.vitD * 0.4)) hormonal = { cls: "warn", pill: "Ajustar", msg: `Faltan grasas saludables o Zinc (${tot.zinc}mg) / Vit D (${tot.vitD}µg).` };
+
+    const hydraRatio = waterMl / Math.max(1, targets.waterTargetMl);
+    let skin = { cls: "ok", pill: "Óptimo", msg: "Hidratación, electrolitos y carga glucémica bajo control." };
+    if (tot.addedSugar > targets.addedSugarMaxG * 1.3) skin = { cls: "alert", pill: "Atención", msg: `Azúcar añadido alto (${tot.addedSugar}g): priorizá fruta entera y fibra.` };
+    else if (cardioMin >= 20 && hydraRatio < 0.6) skin = { cls: "warn", pill: "Ajustar", msg: `Cardio hoy (${Math.round(cardioMin)} min): reponé agua, sodio y potasio.` };
+    else if (tot.naKRatio !== null && tot.naKRatio > 1.25) skin = { cls: "warn", pill: "Ajustar", msg: `Relación Na:K alta (${tot.naKRatio}): sumá potasio (banana, papa, espinaca).` };
+    else if (tot.kcal > 0 && tot.fiber < 18) skin = { cls: "warn", pill: "Ajustar", msg: `Fibra baja (${tot.fiber}/${targets.fiberMinG}g): sumá vegetales, avena o lentejas.` };
+
+    return { muscle, sleep, hormonal, skin };
   }
 
   // ================= TOAST & SHEET =================
@@ -453,12 +579,17 @@
   const sheetBackdrop = document.getElementById("sheetBackdrop");
   const sheetContent = document.getElementById("sheetContent");
   function openSheet(html, wireFn) {
-    sheetContent.innerHTML = `<div class="sheet-grab"></div>` + html;
+    sheetContent.innerHTML = `<div class="sheet-top"><div class="sheet-grab"></div><button class="sheet-close-btn" id="btnCloseSheet" type="button" aria-label="Cerrar">×</button></div>` + html;
     sheetBackdrop.classList.add("open");
+    const closeBtn = sheetContent.querySelector("#btnCloseSheet");
+    if (closeBtn) closeBtn.addEventListener("click", closeSheet);
     if (wireFn) wireFn(sheetContent);
   }
   function closeSheet() { sheetBackdrop.classList.remove("open"); }
   sheetBackdrop.addEventListener("click", (e) => { if (e.target === sheetBackdrop) closeSheet(); });
+  if (typeof document !== "undefined" && document.addEventListener) {
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && sheetBackdrop.classList.contains("open")) closeSheet(); });
+  }
 
   function selectTab(tab) {
     document.querySelectorAll(".view-section").forEach((s) => s.classList.toggle("active", s.id === "tab-" + tab));
@@ -467,9 +598,10 @@
   document.querySelectorAll(".tab-btn").forEach((b) => b.addEventListener("click", () => selectTab(b.dataset.tab)));
 
   function spineStatus() {
-    if (state.spinePain >= 4) return { cls: "red", color: "#ff453a", label: "Descanso" };
-    if (state.spinePain >= 2) return { cls: "yellow", color: "#ffd60a", label: "Moderada" };
-    return { cls: "green", color: "#30d158", label: "Óptima" };
+    const out = document.body && document.body.classList && document.body.classList.contains("outdoor");
+    if (state.spinePain >= 4) return { cls: "red", color: out ? "#b00020" : "#ff453a", label: "Descanso" };
+    if (state.spinePain >= 2) return { cls: "yellow", color: out ? "#b45309" : "#ffd60a", label: "Moderada" };
+    return { cls: "green", color: out ? "#006b26" : "#30d158", label: "Óptima" };
   }
 
   // ================= RENDER HOME =================
@@ -506,11 +638,15 @@
     document.getElementById("btnQuickWater").classList.toggle("done", state.waterMl >= t.waterTargetMl);
 
     const lastNight = state.sleepSessions.filter((s) => s.wakeMs).slice(-1)[0];
-    document.getElementById("sleepVal").textContent = state.activeSleepBedMs ? "Durmiendo…" : (lastNight ? `${((lastNight.wakeMs - lastNight.bedMs) / 3600000).toFixed(1)} h` : "Dormir");
-    document.getElementById("sessionVal").textContent = state.completedWorkouts > 0 ? "Hecha" : (state.activeWorkout ? "En curso" : "Hoy");
+    document.getElementById("sleepVal").textContent = state.activeSleepBedMs ? "En curso" : (lastNight ? `${((lastNight.wakeMs - lastNight.bedMs) / 3600000).toFixed(1)} h` : "Dormir");
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const hasCardioToday = (state.cardioHistory || []).some((c) => c.date === todayStr);
+    document.getElementById("sessionVal").textContent = state.activeWorkout ? "En curso" : (state.completedWorkouts > 0 ? "Hecha ✓" : (hasCardioToday ? "Cardio ✓" : "Hoy"));
 
     const st = spineStatus();
-    document.getElementById("homePrepVal").textContent = `${d.readinessScore}%`;
+    const prepEl = document.getElementById("homePrepVal");
+    prepEl.textContent = `${d.readinessScore}%`;
+    prepEl.style.color = d.readinessScore >= 75 ? "var(--green)" : (d.readinessScore >= 55 ? "var(--yellow)" : "var(--red)");
     const weekAgoMs = Date.now() - 7 * 86400000;
     const wkSessions = (state.workoutHistory || []).filter((ts) => ts >= weekAgoMs).length;
     const consistPct = wkSessions > 0 ? Math.min(100, Math.round((wkSessions / 3) * 100)) : (state.completedWorkouts > 0 ? Math.min(100, state.completedWorkouts * 33) : 0);
@@ -581,6 +717,11 @@
     const d = deriveState();
     const t = d.targets;
     const tot = getMealTotals();
+    const microT = getMicroTargets(d.ageYears, state.sex, d.wCalc, d.cardioTodayMin);
+    const lastNightObj = state.sleepSessions.filter((s) => s.wakeMs && !s.isNap).slice(-1)[0];
+    const lastSleepH = lastNightObj ? (lastNightObj.wakeMs - lastNightObj.bedMs) / 3600000 : null;
+    const cafHrsAgo = state.lastCaffeineAtMs ? (Date.now() - state.lastCaffeineAtMs) / 3600000 : 10;
+    const sigs = evaluatePhysiologicalSignals(tot, microT, t, state.waterMl, lastSleepH, cafHrsAgo, d.cardioTodayMin);
 
     const kcalPct = Math.min(100, Math.round((tot.kcal / Math.max(1, t.targetKcal)) * 100));
     const remKcal = Math.max(0, t.targetKcal - tot.kcal);
@@ -594,7 +735,7 @@
 
     document.getElementById("proKcalText").innerHTML = `${tot.kcal} <span>/ ${t.targetKcal} kcal</span>`;
     document.getElementById("proKcalBar").style.width = `${kcalPct}%`;
-    document.getElementById("proHydraText").textContent = `Agua: ${state.waterMl} / ${t.waterTargetMl} ml`;
+    document.getElementById("proHydraText").textContent = `Agua: ${state.waterMl} / ${t.waterTargetMl} ml +`;
     document.getElementById("proProtVal").textContent = `${tot.prot} / ${t.proteinG} g`;
     document.getElementById("proCarbVal").textContent = `${tot.carbs} / ${t.carbsG} g`;
     document.getElementById("proFatVal").textContent = `${tot.fat} / ${t.fatG} g`;
@@ -602,10 +743,15 @@
     document.getElementById("proCarbBar").style.width = `${Math.min(100, (tot.carbs / Math.max(1, t.carbsG)) * 100)}%`;
     document.getElementById("proFatBar").style.width = `${Math.min(100, (tot.fat / Math.max(1, t.fatG)) * 100)}%`;
 
-    document.getElementById("proCoverageBadge").textContent = `Cobertura ${tot.covPct}%`;
+    document.getElementById("proCoverageBadge").textContent = `Cobertura DB ${tot.covPct}%`;
     document.getElementById("proAddedSugar").textContent = `${tot.addedSugar} / ${t.addedSugarMaxG} g máx`;
     document.getElementById("proNaturalSugar").textContent = `${tot.naturalSugar} g`;
     document.getElementById("proFiber").textContent = `${tot.fiber} / ${t.fiberMinG} g mín`;
+    const netEl = document.getElementById("proNetCarbsPill");
+    if (netEl) netEl.textContent = `Carbos netos: ${tot.netCarbs} g`;
+    const leuEl = document.getElementById("proLeucinePill");
+    if (leuEl) leuEl.textContent = `Leucina est.: ${tot.leucine} / ${microT.leucine} g`;
+
     document.getElementById("proFatBreakdown").textContent = `${tot.satF} / ${tot.monoF} / ${tot.polyF} g`;
     document.getElementById("proMicros").textContent = `${tot.zinc} mg · ${tot.mag} mg · ${tot.vitD} µg`;
 
@@ -629,29 +775,74 @@
     document.getElementById("proSatVal").textContent = `${tot.satF}g`;
     document.getElementById("proMonoVal").textContent = `${tot.monoF}g`;
     document.getElementById("proPolyVal").textContent = `${tot.polyF}g`;
-    document.getElementById("proZincVal").textContent = `${tot.zinc} mg`;
-    document.getElementById("proMagVal").textContent = `${tot.mag} mg`;
-    document.getElementById("proVitDVal").textContent = `${tot.vitD} µg`;
+    const om3Val = document.getElementById("proOmega3Val");
+    if (om3Val) om3Val.textContent = `${tot.omega3} / ${microT.omega3} g`;
+    const om3Bar = document.getElementById("proOmega3Bar");
+    if (om3Bar) om3Bar.style.width = `${Math.min(100, (tot.omega3 / Math.max(0.1, microT.omega3)) * 100)}%`;
+    const cholNote = document.getElementById("proCholNote");
+    if (cholNote) cholNote.textContent = `Colesterol dietético: ${tot.chol} mg · Desglose sobre grasas con detalle DB`;
 
-    const acneHigh = tot.addedSugar > t.addedSugarMaxG;
-    const acneCard = document.getElementById("proAcneCard");
-    const acnePill = document.getElementById("proAcnePill");
-    acneCard.className = `pro-signal-card ${acneHigh ? "alert" : "ok"}`;
-    acnePill.className = `pro-status-pill ${acneHigh ? "alert" : ""}`;
-    acnePill.textContent = acneHigh ? "Atención" : "Óptimo";
-    document.getElementById("proAcneSignal").textContent = acneHigh
-      ? `Azúcar añadido alto (${tot.addedSugar} g). Priorizá fruta entera y fibra.`
-      : "Carga de azúcares refinados controlada hoy.";
+    const applySig = (cardId, pillId, sigId, sig) => {
+      const c = document.getElementById(cardId), p = document.getElementById(pillId), s = document.getElementById(sigId);
+      if (!c || !p || !s) return;
+      c.className = `pro-signal-card ${sig.cls}`;
+      p.className = `pro-status-pill ${sig.cls === "ok" ? "" : sig.cls}`;
+      p.textContent = sig.pill;
+      s.textContent = sig.msg;
+    };
+    applySig("proMuscleCard", "proMusclePill", "proMuscleSignal", sigs.muscle);
+    applySig("proSleepCard", "proSleepPill", "proSleepSignal", sigs.sleep);
+    applySig("proTestoCard", "proTestoPill", "proTestoSignal", sigs.hormonal);
+    applySig("proAcneCard", "proAcnePill", "proAcneSignal", sigs.skin);
 
-    const fatLow = tot.fat < t.fatFloorG;
-    const testoCard = document.getElementById("proTestoCard");
-    const testoPill = document.getElementById("proTestoPill");
-    testoCard.className = `pro-signal-card ${fatLow ? "warn" : "ok"}`;
-    testoPill.className = `pro-status-pill ${fatLow ? "warn" : ""}`;
-    testoPill.textContent = fatLow ? "Ajustar" : "Óptimo";
-    document.getElementById("proTestoSignal").textContent = fatLow
-      ? `Faltan ${t.fatFloorG - tot.fat} g de grasas saludables (piso ${t.fatFloorG} g).`
-      : "Piso de grasas saludables cubierto sin suplementos.";
+    const nakPill = document.getElementById("proNaKRatioPill");
+    if (nakPill) nakPill.textContent = tot.naKRatio !== null ? `Na:K ${tot.naKRatio}` : "Na:K parcial";
+
+    const clustersEl = document.getElementById("proMicroClusters");
+    if (clustersEl) {
+      const tile = (label, key, val, target, unit) => {
+        const cov = tot.covByKey[key] || 0;
+        const pct = Math.min(100, Math.round((val / Math.max(0.01, target)) * 100));
+        const color = pct >= 85 ? "var(--green)" : (pct >= 50 ? "var(--accent)" : "var(--yellow)");
+        const displayVal = (cov === 0 && val === 0) ? "Sin dato DB" : `${val} ${unit}`;
+        return `
+          <div class="pro-micro-tile" style="text-align:left">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span class="eyebrow">${label}</span>
+              <span class="mono muted" style="font-size:10px">${pct}%</span>
+            </div>
+            <div class="pro-micro-val mono" style="font-size:14px">${displayVal}</div>
+            <div class="pro-micro-tile-bar"><div style="width:${pct}%;background:${color}"></div></div>
+            <div class="pro-micro-sub">Meta ${target} ${unit}</div>
+          </div>`;
+      };
+      clustersEl.innerHTML = `
+        <div class="pro-cluster-title">Sueño y SNC</div>
+        <div class="pro-micro-grid-2">
+          ${tile("Magnesio", "mag", tot.mag, microT.mag, "mg")}
+          ${tile("Vitamina B6", "vitB6", tot.vitB6, microT.vitB6, "mg")}
+        </div>
+        <div class="pro-cluster-title">Músculo y Hormonas</div>
+        <div class="pro-micro-grid-2">
+          ${tile("Zinc", "zinc", tot.zinc, microT.zinc, "mg")}
+          ${tile("Vitamina D", "vitD", tot.vitD, microT.vitD, "µg")}
+          ${tile("Vitamina C", "vitC", tot.vitC, microT.vitC, "mg")}
+          ${tile("Omega-3", "omega3", tot.omega3, microT.omega3, "g")}
+        </div>
+        <div class="pro-cluster-title">Oxígeno y Energía</div>
+        <div class="pro-micro-grid">
+          ${tile("Hierro", "iron", tot.iron, microT.iron, "mg")}
+          ${tile("Vit. B12", "vitB12", tot.vitB12, microT.vitB12, "µg")}
+          ${tile("Folato B9", "folate", tot.folate, microT.folate, "µg")}
+        </div>
+        <div class="pro-cluster-title">Electrolitos y Huesos L1–S1</div>
+        <div class="pro-micro-grid-2">
+          ${tile("Potasio", "potassium", tot.potassium, microT.potassium, "mg")}
+          ${tile("Sodio", "sodium", tot.sodium, microT.sodium, "mg")}
+          ${tile("Calcio", "calcium", tot.calcium, microT.calcium, "mg")}
+          ${tile("Fósforo", "phos", tot.phos, microT.phos, "mg")}
+        </div>`;
+    }
 
     const slotEl = document.getElementById("mealSlotTabs");
     slotEl.innerHTML = MEAL_SLOTS.map((s) => `<button class="mini-btn ${s === state.activeMealSlot ? "active" : ""}" data-slot="${s}">${s}</button>`).join("");
@@ -659,15 +850,17 @@
       state.activeMealSlot = b.dataset.slot; saveState(); renderNutritionPro();
     }));
 
+    const slotMeals = state.meals.map((m, idx) => ({ ...m, idx })).filter((m) => m.slot === state.activeMealSlot);
+    const slotKcal = slotMeals.reduce((acc, m) => acc + Math.round((m.kcal * m.grams) / 100), 0);
     const slotLabel = document.getElementById("proSlotLabel");
-    if (slotLabel) slotLabel.textContent = `${state.activeMealSlot} · Cargado`;
+    if (slotLabel) slotLabel.textContent = slotMeals.length ? `${state.activeMealSlot} · ${slotMeals.length} ítems · ${slotKcal} kcal` : `${state.activeMealSlot} · Sin alimentos`;
 
     const q = (document.getElementById("proFoodSearch").value || "").toLowerCase();
-    const matches = FOODS.filter((f) => !q || f.name.toLowerCase().includes(q)).slice(0, 6);
+    const matches = FOODS.filter((f) => !q || f.name.toLowerCase().includes(q)).slice(0, 8);
     const resEl = document.getElementById("proFoodResults");
     resEl.innerHTML = matches.map((f) => `
       <div class="pro-food-item">
-        <div>
+        <div style="flex:1;min-width:0;cursor:pointer" data-pro-pick="${f.id}">
           <div style="font-size:13.5px;font-weight:700">${f.name}</div>
           <div class="ex-sub mono">${Math.round(f.kcal * f.defG / 100)} kcal · P ${Math.round(f.p * f.defG / 100)}g · ${f.defG}g</div>
         </div>
@@ -679,18 +872,99 @@
       if (!f) return;
       state.meals.push({ ...f, grams: f.defG, slot: state.activeMealSlot });
       saveState(); renderHome(); renderNutritionPro();
+      showToast(`${f.name} (${f.defG} g) agregado`);
+    }));
+    resEl.querySelectorAll("[data-pro-pick]").forEach((el) => el.addEventListener("click", () => {
+      const f = FOODS.find((x) => x.id === el.dataset.proPick);
+      if (f) openFoodPortionSheet(f, null);
     }));
 
-    const slotMeals = state.meals.map((m, idx) => ({ ...m, idx })).filter((m) => m.slot === state.activeMealSlot);
     const listEl = document.getElementById("proSlotMealsList");
     listEl.innerHTML = slotMeals.length
-      ? slotMeals.map((m) => `<div class="submacro-row"><span>${m.name} <small class="muted mono">(${m.grams}g)</small></span><button class="mini-btn danger" data-del-m="${m.idx}">×</button></div>`).join("")
+      ? slotMeals.map((m) => `
+          <div class="submacro-row" style="gap:8px">
+            <button type="button" data-edit-m="${m.idx}" style="flex:1;text-align:left;background:none;border:none;color:var(--text);padding:4px 0;cursor:pointer;font-size:12.5px">
+              ${m.name} <small class="muted mono">(${m.grams}g · ${Math.round(m.kcal * m.grams / 100)} kcal)</small>
+            </button>
+            <button class="mini-btn danger" data-del-m="${m.idx}" aria-label="Eliminar">×</button>
+          </div>`).join("")
       : `<div class="muted" style="font-size:12px">Todavía no cargaste alimentos en ${state.activeMealSlot}.</div>`;
+    listEl.querySelectorAll("[data-edit-m]").forEach((b) => b.addEventListener("click", () => {
+      const idx = Number(b.dataset.editM);
+      if (state.meals[idx]) openFoodPortionSheet(state.meals[idx], idx);
+    }));
     listEl.querySelectorAll("[data-del-m]").forEach((b) => b.addEventListener("click", () => {
       state.meals.splice(Number(b.dataset.delM), 1); saveState(); renderHome(); renderNutritionPro();
     }));
   }
   document.getElementById("proFoodSearch").addEventListener("input", renderNutritionPro);
+
+  function openFoodPortionSheet(food, editIdx) {
+    let grams = editIdx !== null ? food.grams : (food.defG || 100);
+    let slot = editIdx !== null ? food.slot : state.activeMealSlot;
+    const renderBody = () => {
+      const mult = grams / 100;
+      openSheet(`
+        <div class="card-title" style="margin-bottom:4px">${food.name}</div>
+        <div class="muted" style="font-size:12px;margin-bottom:10px">${editIdx !== null ? "Editar porción o turno" : "Elegí porción exacta"}</div>
+        <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:10px">
+          <button class="btn-secondary" id="fpMinus" style="height:40px">−25 g</button>
+          <input class="input-field mono" id="fpGramsInp" type="number" min="5" max="1500" value="${grams}" style="width:96px;text-align:center;font-weight:800" />
+          <button class="btn-secondary" id="fpPlus" style="height:40px">+25 g</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px">
+          ${[50, 100, 150, 200].map((g) => `<button class="mini-btn" data-fp-preset="${g}">${g}g</button>`).join("")}
+        </div>
+        <div class="ex-row mono" style="font-size:12px;text-align:center">
+          <strong>${Math.round(food.kcal * mult)} kcal</strong> · P ${Math.round(food.p * mult)}g · C ${Math.round(food.c * mult)}g · G ${Math.round(food.f * mult)}g
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:12px">
+          ${MEAL_SLOTS.map((s) => `<button class="mini-btn ${s === slot ? "active" : ""}" data-fp-slot="${s}">${s}</button>`).join("")}
+        </div>
+        <button class="btn-primary" id="btnSaveFoodPortion">${editIdx !== null ? "Actualizar alimento" : "Agregar al registro"}</button>
+      `, (root) => {
+        const inp = root.querySelector("#fpGramsInp");
+        if (inp) inp.addEventListener("change", () => { grams = Math.max(5, Number(inp.value) || 100); renderBody(); });
+        const m = root.querySelector("#fpMinus"), p = root.querySelector("#fpPlus");
+        if (m) m.addEventListener("click", () => { grams = Math.max(5, grams - 25); renderBody(); });
+        if (p) p.addEventListener("click", () => { grams = Math.min(1500, grams + 25); renderBody(); });
+        root.querySelectorAll("[data-fp-preset]").forEach((b) => b.addEventListener("click", () => { grams = Number(b.dataset.fpPreset); renderBody(); }));
+        root.querySelectorAll("[data-fp-slot]").forEach((b) => b.addEventListener("click", () => { slot = b.dataset.fpSlot; renderBody(); }));
+        const saveBtn = root.querySelector("#btnSaveFoodPortion");
+        if (saveBtn) saveBtn.addEventListener("click", () => {
+          const gFinal = Math.max(5, Number(inp ? inp.value : grams) || grams);
+          if (editIdx !== null) {
+            state.meals[editIdx].grams = gFinal;
+            state.meals[editIdx].slot = slot;
+          } else {
+            state.meals.push({ ...food, grams: gFinal, slot });
+          }
+          saveState(); renderHome(); renderNutritionPro(); closeSheet();
+          showToast(editIdx !== null ? "Porción actualizada" : `${food.name} (${gFinal}g) agregado`);
+        });
+      });
+    };
+    renderBody();
+  }
+
+  document.getElementById("proHydraText").addEventListener("click", () => {
+    const d = deriveState();
+    openSheet(`
+      <div class="card-title" style="margin-bottom:4px">Hidratación Hoy</div>
+      <div class="muted" style="margin-bottom:12px">${state.waterMl} / ${d.targets.waterTargetMl} ml (ajustado por peso y clima de ${PROVINCES[state.province].name}).</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+        <button class="btn-secondary" data-add-water="-250">−250 ml</button>
+        <button class="btn-primary" data-add-water="250">+250 ml</button>
+        <button class="btn-primary" data-add-water="500">+500 ml</button>
+      </div>
+    `, (root) => {
+      root.querySelectorAll("[data-add-water]").forEach((b) => b.addEventListener("click", () => {
+        state.waterMl = Math.max(0, state.waterMl + Number(b.dataset.addWater));
+        saveState(); renderHome(); renderNutritionPro(); closeSheet();
+        showToast(`Agua: ${state.waterMl} ml`);
+      }));
+    });
+  });
 
   // ================= MIS RECIPIENTES (CALIBRACIÓN SIN BALANZA) & COACH VOLUMÉTRICO =================
   function openContainersSheet() {
@@ -722,38 +996,78 @@
   document.getElementById("btnOpenContainers").addEventListener("click", openContainersSheet);
 
   function openVolumetricCoach() {
+    let targetSlot = state.activeMealSlot;
     openSheet(`
       <div class="card-title" style="margin-bottom:4px">Guzzfit Coach · 100% Local</div>
-      <div class="muted" style="margin-bottom:10px">Describí tu taper o plato en cm y %, o vasos/tazas de agua. Ej: <em>"taper 15x10x5 cm: 50% arroz, 35% pollo, 15% ensalada"</em></div>
+      <div class="muted" style="font-size:12px;margin-bottom:10px">Calculá porciones por taper/taza o consultá sobre sueño, recuperación y columna L1–S1.</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+        <button class="mini-btn" data-coach-ex="2 huevos y 1 taza de arroz">2 huevos + taza arroz</button>
+        <button class="mini-btn" data-coach-ex="taper 15x10x5 cm: 50% arroz, 35% pollo, 15% ensalada">Taper 15×10×5</button>
+        <button class="mini-btn" data-coach-ex="dormí mal anoche, cómo recupero?">Sueño</button>
+        <button class="mini-btn" data-coach-ex="tengo molestia lumbar, qué entreno hoy?">Columna</button>
+      </div>
       <div style="display:flex;gap:8px;margin-bottom:10px">
-        <input class="input-field" id="coachInput" placeholder="Describí tu comida o agua..." />
-        <button class="btn-primary" id="btnCoachSend" style="width:auto;padding:0 14px;height:42px">Calcular</button>
+        <input class="input-field" id="coachInput" placeholder="Ej: 2 huevos y 1 taza de arroz..." />
+        <button class="btn-primary" id="btnCoachSend" style="width:auto;padding:0 14px;height:42px">Analizar</button>
       </div>
       <div id="coachPreviewArea"></div>
     `, (root) => {
       const inp = root.querySelector("#coachInput");
       const area = root.querySelector("#coachPreviewArea");
       const send = root.querySelector("#btnCoachSend");
+      root.querySelectorAll("[data-coach-ex]").forEach((b) => b.addEventListener("click", () => {
+        if (inp) inp.value = b.dataset.coachEx;
+        if (send) send.click();
+      }));
       if (send && inp && area) send.addEventListener("click", () => {
-        const res = parseVolumetricText(inp.value);
+        const raw = (inp.value || "").trim();
+        const norm = raw.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        const res = parseVolumetricText(raw);
+
         if (!res.items.length && res.waterMl <= 0) {
-          area.innerHTML = `<div class="alert-box">No reconocí recipientes o alimentos. Probá con "vaso de agua" o "taper 15x10x5 cm: 50% arroz, 50% pollo".</div>`;
+          const d = deriveState();
+          const tot = getMealTotals();
+          if (/lumbar|espalda|dolor|entreno|rutina|sentadilla/.test(norm)) {
+            const msg = state.spinePain >= 4
+              ? "Con dolor ≥4/10 la carga axial queda bloqueada: hacé solo movilidad suave, Bird-Dog y McGill Curl-Up."
+              : (state.spinePain >= 2
+                ? "Molestia leve (2–3): mantené cargas unilaterales sin compresión (Sentadilla Búlgara y Remo 1 mano apoyado al 70% de volumen)."
+                : "Columna L1–S1 óptima: podés hacer tu rutina completa priorizando técnica limpia.");
+            area.innerHTML = `<div class="ex-row"><div class="eyebrow">Guía Lumbar L1–S1</div><div style="margin-top:5px;font-size:13px;line-height:1.45">${msg}</div></div>`;
+            return;
+          }
+          if (/sueno|dormi|cansad|siesta|recuper/.test(norm)) {
+            area.innerHTML = `<div class="ex-row"><div class="eyebrow">Recuperación y Sueño</div><div style="margin-top:5px;font-size:13px;line-height:1.45">${d.napMsg} Hoy llevás ${tot.prot}/${d.targets.proteinG}g proteína y ${tot.mag} mg de magnesio (sumá avena, espinaca o almendras).</div></div>`;
+            return;
+          }
+          area.innerHTML = `<div class="alert-box">Probá con <em>"2 huevos y 1 taza de arroz"</em>, <em>"taper 15x10x5 cm: 50% arroz, 50% pollo"</em> o preguntame por sueño o columna.</div>`;
           return;
         }
-        area.innerHTML = `
-          <div class="ex-row">
-            <div class="eyebrow">${res.containerLabel} · Margen ±${res.marginPct}%</div>
-            ${res.waterMl > 0 ? `<div style="margin-top:6px;font-weight:700">Agua detectada: +${res.waterMl} ml</div>` : ""}
-            ${res.items.map((it) => `<div style="margin-top:4px;font-size:13px">${it.name}: <strong class="mono">~${it.grams} g</strong> (${Math.round(it.kcal * it.grams / 100)} kcal)</div>`).join("")}
-            <button class="btn-primary" id="btnConfirmCoach" style="margin-top:10px;height:40px">Confirmar y guardar</button>
-          </div>`;
-        const conf = area.querySelector("#btnConfirmCoach");
-        if (conf) conf.addEventListener("click", () => {
-          if (res.waterMl > 0) state.waterMl += res.waterMl;
-          for (const it of res.items) state.meals.push({ ...it, slot: state.activeMealSlot, satF: null, monoF: null, polyF: null, zinc: null, mag: null, vitD: null });
-          saveState(); renderHome(); if (document.getElementById("viewNutritionPro").classList.contains("open")) renderNutritionPro();
-          closeSheet(); showToast("Cargado por Coach");
-        });
+
+        const renderResult = () => {
+          area.innerHTML = `
+            <div class="ex-row">
+              <div class="eyebrow">${res.containerLabel} · Margen ±${res.marginPct}%</div>
+              ${res.waterMl > 0 ? `<div style="margin-top:6px;font-weight:700">Agua detectada: +${res.waterMl} ml</div>` : ""}
+              ${res.items.map((it) => `<div style="margin-top:4px;font-size:13px">${it.name}: <strong class="mono">~${it.grams} g</strong> (${Math.round(it.kcal * it.grams / 100)} kcal)</div>`).join("")}
+              ${res.items.length ? `
+                <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:10px">
+                  ${MEAL_SLOTS.map((s) => `<button class="mini-btn ${s === targetSlot ? "active" : ""}" data-coach-slot="${s}">${s}</button>`).join("")}
+                </div>` : ""}
+              <button class="btn-primary" id="btnConfirmCoach" style="margin-top:10px;height:42px">Confirmar y guardar</button>
+            </div>`;
+          area.querySelectorAll("[data-coach-slot]").forEach((b) => b.addEventListener("click", () => {
+            targetSlot = b.dataset.coachSlot; renderResult();
+          }));
+          const conf = area.querySelector("#btnConfirmCoach");
+          if (conf) conf.addEventListener("click", () => {
+            if (res.waterMl > 0) state.waterMl += res.waterMl;
+            for (const it of res.items) state.meals.push({ ...it, slot: targetSlot });
+            saveState(); renderHome(); if (document.getElementById("viewNutritionPro").classList.contains("open")) renderNutritionPro();
+            closeSheet(); showToast(`Cargado en ${targetSlot}`);
+          });
+        };
+        renderResult();
       });
     });
   }
@@ -769,13 +1083,33 @@
   function toggleSleepAction() {
     if (state.activeSleepBedMs) {
       const wake = Date.now();
-      const hrs = Math.max(0.5, (wake - state.activeSleepBedMs) / 3600000);
-      state.sleepSessions.push({ bedMs: state.activeSleepBedMs, wakeMs: wake, isNap: false });
-      state.activeSleepBedMs = null;
-      saveState(); renderHome(); renderLab();
-      showToast(`Sueño guardado: ${hrs.toFixed(1)} h`);
+      const rawHrs = Math.max(0.5, Math.round(((wake - state.activeSleepBedMs) / 3600000) * 2) / 2);
+      openSheet(`
+        <div class="card-title" style="margin-bottom:4px">Finalizar Sueño</div>
+        <div class="muted" style="margin-bottom:12px">Confirmá o ajustá las horas dormidas antes de guardar.</div>
+        <div style="text-align:center;margin:10px 0"><span class="mono" id="sleepStopVal" style="font-size:30px;font-weight:900">${rawHrs.toFixed(1)} h</span></div>
+        <input type="range" id="sleepStopRange" min="0.5" max="12" step="0.5" value="${rawHrs}" style="width:100%;accent-color:var(--accent);margin-bottom:12px" />
+        <button class="btn-primary" id="btnSleepStopSave" style="margin-bottom:8px">Guardar horas y despertar</button>
+        <button class="btn-secondary" id="btnSleepCancel" style="width:100%;color:var(--red)">Cancelar sin guardar</button>
+      `, (root) => {
+        const rng = root.querySelector("#sleepStopRange"), lbl = root.querySelector("#sleepStopVal");
+        if (rng && lbl) rng.addEventListener("input", () => { lbl.textContent = Number(rng.value).toFixed(1) + " h"; });
+        const bSave = root.querySelector("#btnSleepStopSave");
+        if (bSave) bSave.addEventListener("click", () => {
+          const hrs = rng ? Number(rng.value) : rawHrs;
+          const nowMs = Date.now();
+          state.sleepSessions.push({ bedMs: nowMs - hrs * 3600000, wakeMs: nowMs, isNap: false });
+          state.activeSleepBedMs = null;
+          saveState(); renderHome(); renderLab(); closeSheet();
+          showToast(`Sueño guardado: ${hrs.toFixed(1)} h`);
+        });
+        const bCan = root.querySelector("#btnSleepCancel");
+        if (bCan) bCan.addEventListener("click", () => {
+          state.activeSleepBedMs = null; saveState(); renderHome(); renderLab(); closeSheet();
+          showToast("Registro nocturno cancelado");
+        });
+      });
     } else {
-      state.activeSleepBedMs = Date.now() - 8 * 3600000; // Start live or quick log
       openSheet(`
         <div class="card-title" style="margin-bottom:4px">Registrar Sueño</div>
         <div class="muted" style="margin-bottom:12px">Podés iniciar el cronómetro nocturno ahora o cargar tus horas al despertar.</div>
@@ -793,6 +1127,7 @@
           const hrs = rng ? Number(rng.value) : 8;
           state.sleepSessions.push({ bedMs: Date.now() - hrs * 3600000, wakeMs: Date.now(), isNap: false });
           saveState(); renderHome(); renderLab(); closeSheet();
+          showToast(`Sueño guardado: ${hrs.toFixed(1)} h`);
         });
       });
     }
@@ -806,10 +1141,34 @@
     openSheet(`
       <div class="card-title" style="margin-bottom:6px">Automatizar Sueño en iPhone</div>
       <div class="muted" style="line-height:1.5">
-        1. Abrí la app <strong>Atajos</strong> en tu iPhone → Automatización → <strong>Sueño</strong>.<br/>
-        2. Al comenzar a dormir → elegí <em>StartSleepIntent</em> (Guzzfit).<br/>
-        3. Al detener la alarma → elegí <em>EndSleepIntent</em> (Guzzfit).<br/>
-        <strong>Corre en segundo plano sin prender la pantalla ni abrir la app.</strong>
+        En la app nativa de iPhone (compilación SideStore) podés automatizar el registro sin abrir la pantalla:<br/>
+        1. Abrí <strong>Atajos</strong> → Automatización → <strong>Sueño</strong>.<br/>
+        2. Al acostarte → elegí <em>StartSleepIntent</em> (Guzzfit).<br/>
+        3. Al despertar → elegí <em>EndSleepIntent</em> (Guzzfit).<br/>
+        En esta vista previa web usá el botón <strong>Sueño</strong> de la pantalla principal.
+      </div>
+    `);
+  });
+
+  document.getElementById("btnWhoopPrep").addEventListener("click", () => {
+    const d = deriveState();
+    openSheet(`
+      <div class="card-title" style="margin-bottom:6px">Preparación · ${d.readinessScore}%</div>
+      <div class="muted" style="line-height:1.5">
+        Calculada en tiempo real combinando tu deuda de sueño EWMA (${(d.sleepDebt || 0).toFixed(1)} h) y tu semáforo lumbar L1–S1 (${spineStatus().label}).<br/>
+        • <strong>≥75%</strong>: Carga completa.<br/>
+        • <strong>55–74%</strong>: Moderá volumen o cuidá la espalda.<br/>
+        • <strong>&lt;55%</strong>: Priorizá movilidad y descanso.
+      </div>
+    `);
+  });
+  document.getElementById("btnWhoopConsist").addEventListener("click", () => {
+    const weekAgoMs = Date.now() - 7 * 86400000;
+    const wk = (state.workoutHistory || []).filter((ts) => ts >= weekAgoMs).length;
+    openSheet(`
+      <div class="card-title" style="margin-bottom:6px">Consistencia Semanal</div>
+      <div class="muted" style="line-height:1.5">
+        Llevás <strong>${wk}</strong> sesiones de fuerza completadas en los últimos 7 días (meta base: 3 sesiones/semana). La adherencia flexible no reinicia a cero si faltás un día.
       </div>
     `);
   });
@@ -833,12 +1192,15 @@
   document.getElementById("btnWhoopSpine").addEventListener("click", openSpineSheet);
 
   // ================= TRAIN & FIXED TIMESTAMP TIMER =================
-  document.querySelectorAll("[data-train-seg]").forEach((btn) => btn.addEventListener("click", () => {
-    document.querySelectorAll("[data-train-seg]").forEach((b) => b.classList.toggle("active", b === btn));
-    const isStr = btn.dataset.trainSeg === "strength";
+  function selectTrainSegment(seg) {
+    const isStr = seg === "strength";
+    document.querySelectorAll("[data-train-seg]").forEach((b) => b.classList.toggle("active", b.dataset.trainSeg === seg));
     document.getElementById("train-strength").style.display = isStr ? "block" : "none";
     document.getElementById("train-run").style.display = isStr ? "none" : "block";
-  }));
+    const platesBtn = document.getElementById("btnOpenPlates");
+    if (platesBtn) platesBtn.style.display = isStr ? "inline-flex" : "none";
+  }
+  document.querySelectorAll("[data-train-seg]").forEach((btn) => btn.addEventListener("click", () => selectTrainSegment(btn.dataset.trainSeg)));
 
   function renderTrain() {
     const d = deriveState();
@@ -868,9 +1230,11 @@
           ${isEditingRoutine ? `
             <div class="ex-edit-controls">
               <button class="mini-btn" data-swap="${idx}">Cambiar</button>
+              <button class="mini-btn" data-sets-dec="${idx}">−1 Serie</button>
               <button class="mini-btn" data-sets="${idx}">+1 Serie</button>
-              <button class="mini-btn" data-kg="${idx}">+2.5 kg</button>
+              ${(def.kg > 0 || slot.kg > 0) ? `<button class="mini-btn" data-kg-dec="${idx}">−2.5 kg</button><button class="mini-btn" data-kg="${idx}">+2.5 kg</button>` : ""}
               ${idx > 0 ? `<button class="mini-btn" data-up="${idx}">↑</button>` : ""}
+              ${idx < state.routine.length - 1 ? `<button class="mini-btn" data-down="${idx}">↓</button>` : ""}
               ${state.routine.length > 1 ? `<button class="mini-btn danger" data-del="${idx}">Eliminar</button>` : ""}
             </div>` : ""}
         </div>`;
@@ -878,18 +1242,25 @@
 
     listEl.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => { state.routine.splice(Number(b.dataset.del), 1); saveState(); renderTrain(); renderHome(); }));
     listEl.querySelectorAll("[data-up]").forEach((b) => b.addEventListener("click", () => { const i = Number(b.dataset.up); [state.routine[i - 1], state.routine[i]] = [state.routine[i], state.routine[i - 1]]; saveState(); renderTrain(); }));
-    listEl.querySelectorAll("[data-sets]").forEach((b) => b.addEventListener("click", () => { const s = state.routine[Number(b.dataset.sets)]; s.sets = s.sets >= 5 ? 2 : s.sets + 1; saveState(); renderTrain(); }));
+    listEl.querySelectorAll("[data-down]").forEach((b) => b.addEventListener("click", () => { const i = Number(b.dataset.down); [state.routine[i + 1], state.routine[i]] = [state.routine[i], state.routine[i + 1]]; saveState(); renderTrain(); }));
+    listEl.querySelectorAll("[data-sets-dec]").forEach((b) => b.addEventListener("click", () => { const s = state.routine[Number(b.dataset.setsDec)]; s.sets = Math.max(1, s.sets - 1); saveState(); renderTrain(); }));
+    listEl.querySelectorAll("[data-sets]").forEach((b) => b.addEventListener("click", () => { const s = state.routine[Number(b.dataset.sets)]; s.sets = Math.min(6, s.sets + 1); saveState(); renderTrain(); }));
+    listEl.querySelectorAll("[data-kg-dec]").forEach((b) => b.addEventListener("click", () => { const s = state.routine[Number(b.dataset.kgDec)]; s.kg = Math.max(0, Number((s.kg - 2.5).toFixed(1))); saveState(); renderTrain(); }));
     listEl.querySelectorAll("[data-kg]").forEach((b) => b.addEventListener("click", () => { const s = state.routine[Number(b.dataset.kg)]; s.kg = Number((s.kg + 2.5).toFixed(1)); saveState(); renderTrain(); }));
     listEl.querySelectorAll("[data-swap]").forEach((b) => b.addEventListener("click", () => openExercisePicker(Number(b.dataset.swap))));
   }
 
   function openExercisePicker(replaceIdx) {
+    const activeIds = new Set(state.routine.map((r) => r.id));
     openSheet(`
       <div class="card-title" style="margin-bottom:10px">${replaceIdx !== null ? "Cambiar ejercicio" : "Agregar ejercicio"}</div>
       ${EXERCISE_CATALOG.map((ex) => `
-        <div class="ex-row" style="display:flex;justify-content:space-between;align-items:center">
-          <div><div class="ex-name">${ex.name}</div><div class="ex-sub">${ex.safe ? ex.muscle : ex.reason}</div></div>
-          <button class="mini-btn" data-pick-ex="${ex.id}">${ex.safe ? "Elegir" : "Usar seguro"}</button>
+        <div class="ex-row" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+          <div style="flex:1;min-width:0">
+            <div class="ex-name">${ex.name} ${activeIds.has(ex.id) ? `<span class="cov-pill">En rutina</span>` : ""}</div>
+            <div class="ex-sub">${ex.safe ? ex.muscle : ex.reason}</div>
+          </div>
+          <button class="mini-btn" data-pick-ex="${ex.id}" style="white-space:nowrap;flex-shrink:0">${ex.safe ? "Elegir" : "Usar seguro"}</button>
         </div>`).join("")}
     `, (root) => {
       root.querySelectorAll("[data-pick-ex]").forEach((b) => b.addEventListener("click", () => {
@@ -907,13 +1278,18 @@
 
   function startWorkout() {
     if (!state.activeWorkout) {
+      const d = deriveState();
       state.activeWorkout = {
         startedAt: Date.now(),
         restEndsAt: null,
-        exercises: state.routine.map((slot) => ({
-          id: slot.id,
-          sets: Array.from({ length: slot.sets }, () => ({ kg: slot.kg, reps: slot.reps, done: false }))
-        }))
+        exercises: state.routine.map((slot) => {
+          const def = EXERCISE_CATALOG.find((e) => e.id === slot.id) || EXERCISE_CATALOG[0];
+          const effSets = slot.sets + (d.emphasis[def.muscleKey] || 0);
+          return {
+            id: slot.id,
+            sets: Array.from({ length: effSets }, () => ({ kg: slot.kg, reps: slot.reps, done: false }))
+          };
+        })
       };
       saveState();
       updateActiveBar();
@@ -1036,7 +1412,7 @@
   document.getElementById("activeSessionBar").addEventListener("click", openActiveWorkoutSheet);
   document.getElementById("btnStartActiveWorkout").addEventListener("click", startWorkout);
   document.getElementById("btnHeroStart").addEventListener("click", startWorkout);
-  document.getElementById("btnHeroEdit").addEventListener("click", () => { isEditingRoutine = true; selectTab("train"); renderTrain(); });
+  document.getElementById("btnHeroEdit").addEventListener("click", () => { isEditingRoutine = true; selectTab("train"); selectTrainSegment("strength"); renderTrain(); });
   document.getElementById("btnQuickSession").addEventListener("click", () => { if (state.activeWorkout) openActiveWorkoutSheet(); else selectTab("train"); });
   setInterval(tickActiveWorkoutClocks, 1000);
 
@@ -1044,30 +1420,31 @@
   document.getElementById("btnOpenPlates").addEventListener("click", () => {
     let targetKg = 37.5;
     function mount(kg) {
-      targetKg = Math.max(7.5, Math.min(67.5, kg));
+      targetKg = Math.max(7.5, Math.min(67.5, Number(kg.toFixed(1))));
       const perSide = Math.max(0, (targetKg - 7.5) / 2);
       const plates = []; let rem = perSide;
-      for (const p of [10, 5]) { while (rem >= p - 0.01) { plates.push(p); rem -= p; } }
+      for (const p of [10, 5, 2.5, 1.25]) { while (rem >= p - 0.01) { plates.push(p); rem -= p; } }
       openSheet(`
         <div class="card-title" style="margin-bottom:4px">Calculadora de Discos</div>
         <div class="muted" style="margin-bottom:14px">Barra Casa 7.5 kg · Rango 7.5–67.5 kg</div>
-        <div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:12px">
-          <button class="btn-secondary" id="pMinus" style="height:40px">−5 kg</button>
-          <span class="mono" style="font-size:26px;font-weight:900">${targetKg.toFixed(1)} kg</span>
-          <button class="btn-secondary" id="pPlus" style="height:40px">+5 kg</button>
+        <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px">
+          <button class="btn-secondary" id="pMinus5" style="height:40px;padding:0 11px">−5</button>
+          <button class="btn-secondary" id="pMinus25" style="height:40px;padding:0 11px">−2.5</button>
+          <span class="mono" style="font-size:22px;font-weight:900;min-width:88px;text-align:center">${targetKg.toFixed(1)} kg</span>
+          <button class="btn-secondary" id="pPlus25" style="height:40px;padding:0 11px">+2.5</button>
+          <button class="btn-secondary" id="pPlus5" style="height:40px;padding:0 11px">+5</button>
         </div>
         <svg width="100%" height="90" viewBox="0 0 320 90">
           <rect x="20" y="41" width="280" height="8" rx="4" fill="#777"/>
           ${plates.map((p, i) => `
-            <rect x="${86 - i * 16}" y="${p === 10 ? 14 : 24}" width="12" height="${p === 10 ? 62 : 42}" rx="3" fill="${p === 10 ? "#3b82f6" : "#30d158"}"/>
-            <rect x="${222 + i * 16}" y="${p === 10 ? 14 : 24}" width="12" height="${p === 10 ? 62 : 42}" rx="3" fill="${p === 10 ? "#3b82f6" : "#30d158"}"/>
+            <rect x="${86 - i * 16}" y="${p >= 10 ? 14 : (p >= 5 ? 24 : 30)}" width="12" height="${p >= 10 ? 62 : (p >= 5 ? 42 : 30)}" rx="3" fill="${p >= 10 ? "#3b82f6" : (p >= 5 ? "#30d158" : "#ffd60a")}"/>
+            <rect x="${222 + i * 16}" y="${p >= 10 ? 14 : (p >= 5 ? 24 : 30)}" width="12" height="${p >= 10 ? 62 : (p >= 5 ? 42 : 30)}" rx="3" fill="${p >= 10 ? "#3b82f6" : (p >= 5 ? "#30d158" : "#ffd60a")}"/>
           `).join("")}
         </svg>
         <div class="muted" style="text-align:center;font-size:12px">Por lado: ${plates.length ? plates.map((p) => p + " kg").join(" + ") : "Solo barra (7.5 kg)"}</div>
       `, (root) => {
-        const m = root.querySelector("#pMinus"), p = root.querySelector("#pPlus");
-        if (m) m.addEventListener("click", () => mount(targetKg - 5));
-        if (p) p.addEventListener("click", () => mount(targetKg + 5));
+        const bind = (id, delta) => { const b = root.querySelector(id); if (b) b.addEventListener("click", () => mount(targetKg + delta)); };
+        bind("#pMinus5", -5); bind("#pMinus25", -2.5); bind("#pPlus25", 2.5); bind("#pPlus5", 5);
       });
     }
     mount(targetKg);
@@ -1239,7 +1616,10 @@
     document.getElementById("runTimeVal").textContent = fmtDuration(cardioSession.movingSec);
     document.getElementById("runDistVal").textContent = `${dKm.toFixed(2)} km`;
     document.getElementById("runPaceLabel").textContent = cfg.usesKmh ? "Velocidad" : "Ritmo";
-    document.getElementById("runPaceVal").textContent = cfg.usesKmh
+    const paceEl = document.getElementById("runPaceVal");
+    paceEl.style.fontSize = cfg.usesKmh ? "15.5px" : "18px";
+    paceEl.style.whiteSpace = "nowrap";
+    paceEl.textContent = cfg.usesKmh
       ? `${(cardioSession.curSpeedMps * 3.6).toFixed(1)} km/h`
       : (cardioSession.curSpeedMps > 0.3 ? fmtPace(1000 / cardioSession.curSpeedMps) : "--:--");
     document.getElementById("runElevVal").textContent = `${Math.round(cardioSession.elevGainM)} m`;
@@ -1259,9 +1639,11 @@
     const bStart = document.getElementById("btnToggleRun");
     const bPause = document.getElementById("btnPauseRun");
     const bFin = document.getElementById("btnFinishRun");
+    const bDemo = document.getElementById("btnCardioDemo");
     bStart.style.display = cardioSession.active ? "none" : "inline-flex";
     bPause.style.display = cardioSession.active ? "inline-flex" : "none";
     bFin.style.display = cardioSession.active ? "inline-flex" : "none";
+    if (bDemo) bDemo.style.display = cardioSession.active ? "none" : "inline-flex";
     bPause.textContent = cardioSession.paused ? "Reanudar" : "Pausar";
 
     const histCard = document.getElementById("cardioHistoryCard");
@@ -1369,14 +1751,23 @@
       splits,
       segments: cleanSegs
     };
-    cardioSession.active = false;
-    state.cardioHistory = [record, ...(state.cardioHistory || [])].slice(0, 30);
-    state.runMinutes7d = (state.runMinutes7d || 0) + Math.max(1, Math.round(record.movingSec / 60));
+    cardioSession = {
+      ...cardioSession,
+      active: false, paused: false, demo: false,
+      movingSec: 0, distM: 0, elevGainM: 0, elevLossM: 0, elevPivot: null,
+      maxSpeedMps: 0, curSpeedMps: 0, segments: [[]], timerId: null, watchId: null, demoStep: 0
+    };
+    document.getElementById("cardioGpsBadge").textContent = "GPS";
+    if (dKm >= 0.01 || record.movingSec >= 5) {
+      state.cardioHistory = [record, ...(state.cardioHistory || [])].slice(0, 30);
+      state.runMinutes7d = (state.runMinutes7d || 0) + Math.max(1, Math.round(record.movingSec / 60));
+    }
     saveState();
     renderCardioCockpit();
     renderLab();
     renderHome();
-    openCardioExportSheet(record);
+    if (dKm >= 0.01 || record.movingSec >= 5) openCardioExportSheet(record);
+    else showToast("Recorrido muy corto para guardar");
   }
 
   function openCardioExportSheet(rec) {
@@ -1397,10 +1788,11 @@
         <label class="btn-secondary" for="cardioPhotoInput" style="width:100%;height:38px;font-size:12.5px;cursor:pointer">Elegir foto del recorrido<input id="cardioPhotoInput" type="file" accept="image/*" style="display:none" /></label>
       </div>
       <canvas id="cardioPosterCanvas" class="cardio-poster-preview" width="540" height="675"></canvas>
-      <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;margin-bottom:10px;cursor:pointer">
-        <input type="checkbox" id="chkPrivacyTrim" checked />
+      <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;min-height:44px;cursor:pointer">
+        <input type="checkbox" id="chkPrivacyTrim" checked style="width:18px;height:18px" />
         Recorte de privacidad (±200 m origen/fin)
       </label>
+      ${rec.distanceKm < 0.45 ? `<div class="muted" style="font-size:11px;margin:-4px 0 8px">Ruta &lt; 450 m: se mantiene completa para visibilidad.</div>` : ""}
       ${rec.splits && rec.splits.length ? `
         <div class="ex-row" style="margin-bottom:10px">
           <div class="eyebrow" style="margin-bottom:6px">Parciales por km</div>
@@ -1564,7 +1956,7 @@
     // 5-Axis Radar
     const caps = d.capabilities;
     const svg = document.getElementById("radarSvg");
-    const cx = 159, cy = 112, R = 72, n = caps.length;
+    const cx = 170, cy = 116, R = 62, n = caps.length;
     const pts = (fn) => caps.map((a, i) => {
       const ang = -Math.PI / 2 + (i * 2 * Math.PI) / n;
       const r = R * fn(a, i);
@@ -1577,9 +1969,9 @@
     for (let i = 0; i < n; i++) {
       const ang = -Math.PI / 2 + (i * 2 * Math.PI) / n;
       html += `<line x1="${cx}" y1="${cy}" x2="${(cx + Math.cos(ang) * R).toFixed(1)}" y2="${(cy + Math.sin(ang) * R).toFixed(1)}" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>`;
-      const lx = cx + Math.cos(ang) * (R + 24), ly = cy + Math.sin(ang) * (R + 20) + 4;
+      const lx = cx + Math.cos(ang) * (R + 17), ly = cy + Math.sin(ang) * (R + 16) + 4;
       const anchor = Math.abs(Math.cos(ang)) < 0.2 ? "middle" : (Math.cos(ang) > 0 ? "start" : "end");
-      html += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" fill="${i === state.selectedLabAxis ? "#fff" : "#9898a6"}" font-size="11" font-weight="${i === state.selectedLabAxis ? "800" : "600"}">${caps[i].key}</text>`;
+      html += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" fill="${i === state.selectedLabAxis ? "#fff" : "#9898a6"}" font-size="10.5" font-weight="${i === state.selectedLabAxis ? "800" : "600"}">${caps[i].key}</text>`;
     }
     const dPts = pts((a) => (a.val !== null ? a.val / 100 : 0));
     html += `<polygon points="${dPts.map((xy) => xy.map((v) => v.toFixed(1)).join(",")).join(" ")}" fill="rgba(59,130,246,0.26)" stroke="#3b82f6" stroke-width="2.2"/>`;
@@ -1642,7 +2034,7 @@
       const bmrMode = d.ageYears < 19 ? "Schofield" : "Mifflin";
       ageBadge.textContent = `${d.ageYears} años · ${bmrMode}`;
     }
-    const pairs = [["mWeight", bm.weightKg], ["mHeight", bm.heightCm], ["mWaist", bm.waistCm], ["mHips", bm.hipsCm], ["mNeck", bm.neckCm], ["mWrist", bm.wristCm], ["mAnkle", bm.ankleCm], ["mChest", bm.chestCm], ["mArm", bm.armCm], ["mThigh", bm.thighCm], ["mCalf", bm.calfCm]];
+    const pairs = [["mWeight", bm.weightKg], ["mHeight", bm.heightCm], ["mWaist", bm.waistCm], ["mHips", bm.hipsCm], ["mNeck", bm.neckCm], ["mWrist", bm.wristCm], ["mAnkle", bm.ankleCm], ["mChest", bm.chestCm], ["mShoulders", bm.shouldersCm], ["mArm", bm.armCm], ["mThigh", bm.thighCm], ["mCalf", bm.calfCm]];
     for (const [id, v] of pairs) {
       const el = document.getElementById(id);
       if (el && v !== null && v !== undefined && el.value === "") el.value = String(v);
@@ -1700,7 +2092,7 @@
     if (dobVal) { state.birthDate = dobVal; state.ageYears = getAgeYears(); }
     const readNum = (id) => { const v = Number(document.getElementById(id).value); return v > 0 ? v : null; };
     const w = readNum("mWeight"), h = readNum("mHeight"), waist = readNum("mWaist"), hips = readNum("mHips"), neck = readNum("mNeck"), wrist = readNum("mWrist"), ankle = readNum("mAnkle");
-    const chest = readNum("mChest"), arm = readNum("mArm"), thigh = readNum("mThigh"), calf = readNum("mCalf");
+    const chest = readNum("mChest"), shoulders = readNum("mShoulders"), arm = readNum("mArm"), thigh = readNum("mThigh"), calf = readNum("mCalf");
 
     if (w !== null && !confirmOverride) {
       const verdict = evaluateWeightPlausibility(w);
@@ -1737,7 +2129,7 @@
     state.bodyMeasurements = {
       isCustom: true,
       weightKg: w, heightCm: h, waistCm: waist, hipsCm: hips, neckCm: neck, wristCm: wrist, ankleCm: ankle,
-      chestCm: chest || 94, armCm: arm || 33, thighCm: thigh || 53, calfCm: calf || 35
+      chestCm: chest || 94, shouldersCm: shoulders || 112, armCm: arm || 33, thighCm: thigh || 53, calfCm: calf || 35
     };
     saveState(); renderHome(); renderTrain(); renderLab();
     if (window.applyGuzzfitBodyProportions) window.applyGuzzfitBodyProportions();
@@ -1806,12 +2198,12 @@
   document.getElementById("btnSettingsOutdoor").addEventListener("click", () => {
     state.outdoorMode = !document.body.classList.contains("outdoor");
     document.body.classList.toggle("outdoor", state.outdoorMode);
-    saveState();
+    saveState(); renderHome();
   });
   document.getElementById("btnStageOutdoor").addEventListener("click", () => {
     state.outdoorMode = !document.body.classList.contains("outdoor");
     document.body.classList.toggle("outdoor", state.outdoorMode);
-    saveState();
+    saveState(); renderHome();
   });
   document.getElementById("btnStageCompact").addEventListener("click", () => document.getElementById("phoneFrame").classList.toggle("compact-375"));
   document.getElementById("btnStageReset").addEventListener("click", () => {
@@ -1901,6 +2293,7 @@
       solvePair(bm.calfCm, "calf");
       if (bm.armCm && bm.armCm > 33) setMorph(dict, inf, "arm_incr", Math.min(1.5, (bm.armCm - 33) / 6));
       if (bm.armCm && bm.armCm < 33) setMorph(dict, inf, "arm_decr", Math.min(1.4, (33 - bm.armCm) / 5));
+      if (bm.shouldersCm && bm.shouldersCm > 112) setMorph(dict, inf, "shoulders_incr", Math.min(1.4, (bm.shouldersCm - 112) / 10));
 
       const hScale = bm.heightCm ? Math.max(0.85, Math.min(1.22, bm.heightCm / (calibMeta.baseHeightCm || 174.8))) : 1.0;
       pivot.scale.set(1, hScale, 1);
@@ -1932,6 +2325,15 @@
     window.reloadGuzzfit3DMesh();
 
     let autoSpin = true, dragging = false, lastX = 0, dragDist = 0, resumeTimer = null;
+    window.setGuzzfit3DView = function (view) {
+      autoSpin = false;
+      if (resumeTimer) clearTimeout(resumeTimer);
+      pivot.rotation.y = view === "side" ? Math.PI * 0.5 : (view === "back" ? Math.PI : 0);
+      document.querySelectorAll("[data-3d-view]").forEach((b) => b.classList.toggle("active", b.dataset["3dView"] === view));
+    };
+    document.querySelectorAll("[data-3d-view]").forEach((b) => b.addEventListener("click", () => {
+      window.setGuzzfit3DView(b.dataset["3dView"]);
+    }));
     const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
     host.addEventListener("pointerdown", (e) => { dragging = true; dragDist = 0; lastX = e.clientX; autoSpin = false; if (resumeTimer) clearTimeout(resumeTimer); });
     host.addEventListener("pointermove", (e) => { if (!dragging) return; const dx = e.clientX - lastX; dragDist += Math.abs(dx); pivot.rotation.y += dx * 0.012; lastX = e.clientX; });

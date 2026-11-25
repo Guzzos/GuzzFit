@@ -14,7 +14,7 @@ public final class UserDatabase: Sendable {
     private let dbPool: DatabasePool
 
     private static let sqliteMagic = Data("SQLite format 3\0".utf8)
-    public static let currentSchemaVersion = 2
+    public static let currentSchemaVersion = 3
 
     public init(
         path: String,
@@ -71,6 +71,7 @@ public final class UserDatabase: Sendable {
         var allMigrations: [(version: Int, migrate: @Sendable (Database) throws -> Void)] = [
             (1, Self.migrateToV1),
             (2, Self.migrateToV2),
+            (3, Self.migrateToV3),
         ]
         allMigrations.append(contentsOf: extraMigrations)
         let pending = allMigrations
@@ -515,6 +516,22 @@ public final class UserDatabase: Sendable {
                 calibrated INTEGER NOT NULL DEFAULT 0
             );
         """)
+    }
+
+    private static func migrateToV3(_ db: Database) throws {
+        let mealCols = try Row.fetchAll(db, sql: "PRAGMA table_info(meal_logs)").map { ($0["name"] as? String) ?? "" }
+        if !mealCols.contains("vit_c_mg") {
+            try db.execute(sql: "ALTER TABLE meal_logs ADD COLUMN vit_c_mg REAL")
+        }
+        if !mealCols.contains("vit_b6_mg") {
+            try db.execute(sql: "ALTER TABLE meal_logs ADD COLUMN vit_b6_mg REAL")
+        }
+        if !mealCols.contains("phosphorus_mg") {
+            try db.execute(sql: "ALTER TABLE meal_logs ADD COLUMN phosphorus_mg REAL")
+        }
+        if !mealCols.contains("cholesterol_mg") {
+            try db.execute(sql: "ALTER TABLE meal_logs ADD COLUMN cholesterol_mg REAL")
+        }
     }
 
     // MARK: - V2 Events (Measurements, Sleep Sessions, User Containers)

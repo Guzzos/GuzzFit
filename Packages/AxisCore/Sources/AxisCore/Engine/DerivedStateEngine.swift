@@ -95,6 +95,10 @@ public struct DerivedEventLog: Sendable, Equatable {
     public var loggedSetsToday: Int
     public var enduranceMinutes7d: Double
     public var lastCaffeineHoursAgo: Double?
+    public var waterLoggedMlToday: Double
+    public var cardioMinutesToday: Double
+    public var loggedMagnesiumMg: Double
+    public var magnesiumCoveragePct: Double
 
     public init(
         measurements: [MeasurementEvent] = [],
@@ -106,7 +110,11 @@ public struct DerivedEventLog: Sendable, Equatable {
         loggedFiberTodayG: Double = 0,
         loggedSetsToday: Int = 0,
         enduranceMinutes7d: Double = 0,
-        lastCaffeineHoursAgo: Double? = nil
+        lastCaffeineHoursAgo: Double? = nil,
+        waterLoggedMlToday: Double = 0,
+        cardioMinutesToday: Double = 0,
+        loggedMagnesiumMg: Double = 0,
+        magnesiumCoveragePct: Double = 0
     ) {
         self.measurements = measurements
         self.sleepNightsHours = sleepNightsHours
@@ -118,6 +126,10 @@ public struct DerivedEventLog: Sendable, Equatable {
         self.loggedSetsToday = loggedSetsToday
         self.enduranceMinutes7d = enduranceMinutes7d
         self.lastCaffeineHoursAgo = lastCaffeineHoursAgo
+        self.waterLoggedMlToday = waterLoggedMlToday
+        self.cardioMinutesToday = cardioMinutesToday
+        self.loggedMagnesiumMg = loggedMagnesiumMg
+        self.magnesiumCoveragePct = magnesiumCoveragePct
     }
 }
 
@@ -379,6 +391,20 @@ public enum DerivedStateEngine: Sendable {
                 title: sleepRec.napTitle,
                 reason: sleepRec.napReason,
                 category: "sueno"
+            ))
+        } else if events.cardioMinutesToday >= 20 && events.waterLoggedMlToday < targets.hydrationTargetMl * 0.5 {
+            actions.append(DailyAction(
+                id: "cardio_hydration",
+                title: "Reponé agua y electrolitos post-cardio",
+                reason: "Sumaste \(Int(events.cardioMinutesToday.rounded())) min de cardio; apuntá a \(Int(targets.hydrationTargetMl.rounded())) ml con potasio y sodio.",
+                category: "hidratacion"
+            ))
+        } else if sleepRec.ewmaDebtHours >= 1.5 && events.magnesiumCoveragePct >= 60.0 && events.loggedMagnesiumMg < 220.0 {
+            actions.append(DailyAction(
+                id: "magnesium_sleep",
+                title: "Sumá magnesio para recuperar sueño",
+                reason: "Deuda de \(String(format: "%.1f", sleepRec.ewmaDebtHours)) h y magnesio bajo (\(Int(events.loggedMagnesiumMg.rounded())) mg): avena, espinaca o almendras ayudan.",
+                category: "nutricion"
             ))
         } else if events.loggedProteinTodayG < targets.proteinG * 0.75 {
             let missing = Int((targets.proteinG - events.loggedProteinTodayG).rounded())

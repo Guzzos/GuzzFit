@@ -142,7 +142,7 @@ public struct HomeFeedView: View {
                         .foregroundStyle(palette.textSecondary)
                     Text("\(Int(rx.readinessScore.rounded()))%")
                         .font(.headline.weight(.heavy).monospacedDigit())
-                        .foregroundStyle(palette.trafficGreen)
+                        .foregroundStyle(rx.readinessScore >= 75 ? palette.trafficGreen : (rx.readinessScore >= 55 ? palette.trafficYellow : palette.trafficRed))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 

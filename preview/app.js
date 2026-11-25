@@ -1303,7 +1303,7 @@
 
   function startCardio(isDemo) {
     if (cardioSession.timerId) clearInterval(cardioSession.timerId);
-    if (cardioSession.watchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(cardioSession.watchId);
+    if (cardioSession.watchId !== null && typeof navigator !== "undefined" && navigator.geolocation) navigator.geolocation.clearWatch(cardioSession.watchId);
     cardioSession = {
       ...cardioSession,
       active: true, paused: false, demo: isDemo,
@@ -1311,7 +1311,7 @@
       distM: 0, elevGainM: 0, elevLossM: 0, elevPivot: null,
       maxSpeedMps: 0, curSpeedMps: 0, segments: [[]], watchId: null, demoStep: 0
     };
-    if (!isDemo && navigator.geolocation) {
+    if (!isDemo && typeof navigator !== "undefined" && navigator.geolocation) {
       document.getElementById("cardioGpsBadge").textContent = "Buscando…";
       cardioSession.watchId = navigator.geolocation.watchPosition(
         (pos) => {
@@ -1351,7 +1351,7 @@
 
   function finishCardio() {
     if (cardioSession.timerId) clearInterval(cardioSession.timerId);
-    if (cardioSession.watchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(cardioSession.watchId);
+    if (cardioSession.watchId !== null && typeof navigator !== "undefined" && navigator.geolocation) navigator.geolocation.clearWatch(cardioSession.watchId);
     const cleanSegs = cardioSession.segments.filter((s) => s.length > 0);
     const dKm = cardioSession.distM / 1000;
     const kcal = estimateCardioKcal(cardioSession.activity, dKm, cardioSession.movingSec, cardioSession.elevGainM, cardioSession.elevLossM);

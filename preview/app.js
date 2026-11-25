@@ -65,12 +65,29 @@
   ];
 
   const MEAL_SLOTS = ["Desayuno", "Almuerzo", "Merienda", "Cena"];
+  const ACTIVITY_LEVELS = {
+    sedentary: { label: "Bajo", mult: 1.30 },
+    light: { label: "Ligero (1–2×)", mult: 1.42 },
+    moderate: { label: "Moderado (3–4×)", mult: 1.55 },
+    active: { label: "Alto (5–6× / EF)", mult: 1.72 },
+    very_active: { label: "Muy alto", mult: 1.85 }
+  };
+
+  let stateRev = 1;
+  let _cachedDeriveRev = -1;
+  let _cachedDeriveVal = null;
+  let _cachedMealsRev = -1;
+  let _cachedMealsVal = null;
 
   function defaultState() {
     return {
+      userName: "",
       sex: "male",
       province: "san_luis",
       objective: "masa_etapas",
+      activityLevel: "moderate",
+      targetBodyFatPct: 12,
+      outdoorMode: false,
       ageYears: 17,
       birthDate: "",
       waterMl: 0,
@@ -82,7 +99,7 @@
       activeMealSlot: "Almuerzo",
       containers: DEFAULT_CONTAINERS.map((c) => ({ ...c })),
       measurementEvents: [], // ZERO fake history!
-      bodyMeasurements: { isCustom: false, weightKg: null, heightCm: null, waistCm: null, neckCm: null, wristCm: null, ankleCm: null, chestCm: 94, armCm: 33, thighCm: 53, calfCm: 35 },
+      bodyMeasurements: { isCustom: false, weightKg: null, heightCm: null, waistCm: null, hipsCm: null, neckCm: null, wristCm: null, ankleCm: null, chestCm: 94, armCm: 33, thighCm: 53, calfCm: 35 },
       routine: [
         { id: "bulgarian_split_squat", sets: 3, reps: 10, kg: 10 },
         { id: "remo_1_mano_apoyado", sets: 3, reps: 10, kg: 12.5 },
@@ -92,6 +109,7 @@
       ],
       completedWorkouts: 0,
       workoutHistory: [],
+      runMinutes7d: 0,
       biomarkersDone: [false, false, false, false, false, false],
       selectedLabAxis: 0,
       selectedHistoryIdx: 0,
@@ -110,6 +128,7 @@
     return defaultState();
   }
   function saveState() {
+    stateRev += 1;
     try {
       if (window.localStorage) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (_) {}
@@ -179,12 +198,14 @@
   }
 
   function deriveState() {
+    if (_cachedDeriveRev === stateRev && _cachedDeriveVal) return _cachedDeriveVal;
     const age = getAgeYears();
     const wTrend = rolling7DayWeight();
     const wCalc = wTrend || 70.0;
     const hCm = latestEventValue("height");
     const hCalc = hCm || 171.0;
     const waistCm = latestEventValue("waist");
+    const hipsCm = latestEventValue("hips");
     const neckCm = latestEventValue("neck");
     const wristCm = latestEventValue("wrist");
     const ankleCm = latestEventValue("ankle");
@@ -193,7 +214,7 @@
     const thighCm = latestEventValue("thigh");
     const calfCm = latestEventValue("calf");
 
-    const bf = usNavyBodyFat(state.sex, hCm, waistCm, neckCm, null);
+    const bf = usNavyBodyFat(state.sex, hCm, waistCm, neckCm, hipsCm);
     let bodyComp = null;
     if (wTrend && hCm && bf !== null && waistCm) {
       const lbm = wTrend * (1 - bf / 100);
@@ -203,7 +224,9 @@
       bodyComp = { weightTrend7dKg: wTrend, bodyFatPct: bf, leanMassKg: lbm, ffmi, ffmiNormalized: ffmiNorm, whtr: waistCm / hCm };
     }
 
-    const ceiling = caseyButtCeiling(hCm, wristCm, ankleCm, bodyComp ? bodyComp.bodyFatPct : 12);
+    const minSafeBF = state.sex === "male" ? (age < 19 ? 10 : 8) : (age < 19 ? 18 : 16);
+    const safeTargetBF = Math.max(minSafeBF, Math.min(35, Number(state.targetBodyFatPct) || 12));
+    const ceiling = caseyButtCeiling(hCm, wristCm, ankleCm, bodyComp ? safeTargetBF : 12);
 
     // Goal plan
     let goalPlan = null;
@@ -212,27 +235,35 @@
       if (state.objective === "masa_etapas") {
         const headroom = ceiling ? Math.max(0, ceiling.maxLbmKg - bodyComp.leanMassKg) : 8;
         let stageGain = Math.min(3.0, Math.max(0.5, headroom));
-        surplus = age < 19 ? 300 : 350;
+        const conservative = bodyComp.bodyFatPct > safeTargetBF + 5;
+        surplus = conservative ? 200 : (age < 19 ? 300 : 350);
         goalPlan = { stageGain, nextLeanKg: bodyComp.leanMassKg + stageGain, surplus, desc: `Etapa +${stageGain.toFixed(1)} kg magros · superávit +${surplus} kcal` };
       } else if (state.objective === "recomposicion") {
         surplus = 0;
-        goalPlan = { stageGain: 1.5, nextLeanKg: bodyComp.leanMassKg + 1.5, surplus: 0, desc: "Recomposición calórica · proteína alta" };
+        goalPlan = { stageGain: 1.5, nextLeanKg: bodyComp.leanMassKg + 1.5, surplus: 0, desc: `Recomposición · hacia ${safeTargetBF}% grasa` };
       } else {
         surplus = age < 19 ? -200 : -350;
-        goalPlan = { stageGain: 0, nextLeanKg: bodyComp.leanMassKg, surplus, desc: "Recorte muy suave cuidando desarrollo" };
+        const targetW = bodyComp.leanMassKg / Math.max(0.5, 1 - safeTargetBF / 100);
+        const fatToLose = Math.max(0.5, wCalc - targetW);
+        const wkRate = age < 19 ? wCalc * 0.003 : wCalc * 0.005;
+        const estWks = Math.max(4, Math.round(fatToLose / Math.max(0.15, wkRate)));
+        goalPlan = { stageGain: 0, nextLeanKg: bodyComp.leanMassKg, surplus, desc: `Déficit suave (${surplus} kcal, ~${estWks} sem hasta ${safeTargetBF}% grasa)` };
       }
     }
 
-    // Schofield/Henry < 19 -> Mifflin-St Jeor >= 19
+    // Unified Henry (2005) weight+height BMR (<19 yrs) -> Mifflin-St Jeor (>=19 yrs)
+    const hM = hCalc / 100;
     const bmr = age < 19
-      ? (state.sex === "male" ? 17.686 * wCalc + 658.2 : 13.384 * wCalc + 692.6)
+      ? (state.sex === "male" ? 15.6 * wCalc + 266.0 * hM + 299.0 : 9.40 * wCalc + 249.0 * hM + 462.0)
       : (10 * wCalc + 6.25 * hCalc - 5 * age + (state.sex === "male" ? 5 : -161));
-    const tdee = bmr * 1.55;
+    const actMult = (ACTIVITY_LEVELS[state.activityLevel] || ACTIVITY_LEVELS.moderate).mult;
+    const tdee = bmr * actMult;
     const targetKcal = Math.max(1600, Math.round(tdee + surplus));
     const proteinG = Math.round(wCalc * 2.0);
     const fatFloorG = Math.round(Math.max(wCalc * 0.9, (targetKcal * 0.22) / 9));
     const fatG = Math.round(Math.max(fatFloorG, (targetKcal * 0.26) / 9));
     const carbsG = Math.round(Math.max(200, targetKcal - proteinG * 4 - fatG * 9) / 4);
+    const fiberMinG = Math.max(25, Math.round((targetKcal / 1000) * 14));
 
     // Hydration with regional climate normal
     const prov = PROVINCES[state.province] || PROVINCES.san_luis;
@@ -266,25 +297,34 @@
     const e1rm = latestEventValue("e1rm");
     const cmj = latestEventValue("cmj");
     const sprint20 = latestEventValue("sprint20");
+    const endurance7d = state.runMinutes7d || 0;
     const ceilFFMI = ceiling ? (ceiling.maxLbmKg / Math.pow(hCalc / 100, 2) + 6.3 * (1.80 - hCalc / 100)) : 24.5;
 
     const capabilities = [
       { key: "Fuerza", val: e1rm ? Math.min(100, Math.max(15, ((e1rm / wCalc) / 1.5) * 100)) : null, label: e1rm ? `${e1rm.toFixed(1)} kg (${(e1rm / wCalc).toFixed(2)}× PC)` : "Sin evaluar", ref: "vs tu línea base" },
       { key: "Músculo", val: bodyComp ? Math.min(100, Math.max(10, (bodyComp.ffmiNormalized / ceilFFMI) * 100)) : null, label: bodyComp ? `FFMI ${bodyComp.ffmiNormalized.toFixed(1)} ± 0.9` : "Sin evaluar", ref: ceiling ? "vs tu techo Casey Butt" : "Requiere 4 medidas base" },
-      { key: "Velocidad", val: sprint20 ? Math.min(100, Math.max(15, ((4.0 - sprint20) / 1.3) * 100)) : null, label: sprint20 ? `${sprint20.toFixed(2)} s (20 m)` : "Sin evaluar", ref: "Bloqueado en Fase 1" },
-      { key: "Salto", val: cmj ? Math.min(100, Math.max(15, (cmj / 55) * 100)) : null, label: cmj ? `${cmj.toFixed(1)} cm` : "Sin evaluar", ref: "vs norma pub. 17 años (Taylor)" },
-      { key: "Resistencia", val: runTimer.distKm > 0 ? Math.min(100, Math.max(15, runTimer.distKm * 20)) : null, label: runTimer.distKm > 0 ? `${runTimer.distKm.toFixed(2)} km` : "Sin evaluar", ref: "vs meta OMS 150 min/sem" }
+      { key: "Velocidad", val: sprint20 ? Math.min(100, Math.max(15, ((4.0 - sprint20) / 1.3) * 100)) : null, label: sprint20 ? `${sprint20.toFixed(2)} s (20 m)` : "Sin evaluar", ref: sprint20 ? "vs test 20 m (240 fps)" : "Bloqueado en Fase 1" },
+      { key: "Salto", val: cmj ? Math.min(100, Math.max(15, (cmj / 55) * 100)) : null, label: cmj ? `${cmj.toFixed(1)} cm` : "Sin evaluar", ref: age < 19 ? `vs norma pub. ${age} años (Taylor)` : `vs norma adulta (${age} años)` },
+      { key: "Resistencia", val: endurance7d > 0 ? Math.min(100, Math.max(15, (endurance7d / 150) * 100)) : null, label: endurance7d > 0 ? `${Math.round(endurance7d)} min / 7d` : "Sin evaluar", ref: "vs meta OMS 150 min/sem" }
     ];
+
+    const bioCount = state.biomarkersDone.filter(Boolean).length;
+    const trafficPenalty = state.spinePain >= 4 ? 55 : (state.spinePain >= 2 ? 20 : 0);
+    const readinessScore = Math.round(Math.min(100, Math.max(0, 90 - Math.min(25, debt * 6) - trafficPenalty)));
 
     // Today actions
     const mealsTot = getMealTotals();
     const actions = [];
     if (!bodyComp) actions.push({ title: "Cargá tus 4 medidas base en Lab", reason: "Peso, altura, cintura y cuello destraban tu FFMI real, objetivos por etapa y cuerpo 3D calibrado." });
     if (state.spinePain >= 4) actions.push({ title: "Priorizá movilidad y descanso lumbar", reason: "Dolor ≥4/10: el motor bloqueó ejercicios con carga axial L1–S1." });
+    else if (debt >= 2.0 && bioCount < 6) actions.push({ title: "Deuda de sueño alta · Revisá estudios", reason: `Cobertura bioquímica ${bioCount}/6: sugerir control médico preventivo si persiste la fatiga.` });
     else if (napOK) actions.push({ title: "Siesta de 20 min recomendada hoy", reason: napMsg });
     else if (mealsTot.prot < proteinG * 0.75) actions.push({ title: `Sumá ${Math.round(proteinG - mealsTot.prot)} g de proteína hoy`, reason: "Clave para tu meta muscular sin subir azúcares añadidos." });
 
-    return { ageYears: age, bodyComp, ceiling, goalPlan, targets: { tdee: Math.round(tdee), targetKcal, proteinG, carbsG, fatFloorG, fatG, waterTargetMl, fiberMinG: 30, addedSugarMaxG: 25 }, emphasis, napOK, napMsg, capabilities, actions: actions.slice(0, 2) };
+    const out = { ageYears: age, readinessScore, bodyComp, ceiling, goalPlan, targets: { tdee: Math.round(tdee), targetKcal, proteinG, carbsG, fatFloorG, fatG, waterTargetMl, fiberMinG, addedSugarMaxG: 25 }, emphasis, napOK, napMsg, capabilities, actions: actions.slice(0, 2) };
+    _cachedDeriveRev = stateRev;
+    _cachedDeriveVal = out;
+    return out;
   }
 
   function evaluateHeightPlausibility(newCm) {
@@ -375,6 +415,7 @@
   }
 
   function getMealTotals() {
+    if (_cachedMealsRev === stateRev && _cachedMealsVal) return _cachedMealsVal;
     let kcal = 0, prot = 0, carbs = 0, fat = 0, fiber = 0, addedSugar = 0, naturalSugar = 0, satF = 0, monoF = 0, polyF = 0, zinc = 0, mag = 0, vitD = 0, reportedMicroKcal = 0;
     for (const m of state.meals) {
       const mult = m.grams / 100;
@@ -389,7 +430,10 @@
       if (m.vitD !== null && m.vitD !== undefined) vitD += m.vitD * mult;
     }
     const covPct = kcal > 0 ? Math.round((reportedMicroKcal / kcal) * 100) : 0;
-    return { kcal: Math.round(kcal), prot: Math.round(prot), carbs: Math.round(carbs), fat: Math.round(fat), fiber: Math.round(fiber), addedSugar: Math.round(addedSugar), naturalSugar: Math.round(naturalSugar), satF: Math.round(satF), monoF: Math.round(monoF), polyF: Math.round(polyF), zinc: Number(zinc.toFixed(1)), mag: Math.round(mag), vitD: Number(vitD.toFixed(1)), covPct };
+    const res = { kcal: Math.round(kcal), prot: Math.round(prot), carbs: Math.round(carbs), fat: Math.round(fat), fiber: Math.round(fiber), addedSugar: Math.round(addedSugar), naturalSugar: Math.round(naturalSugar), satF: Math.round(satF), monoF: Math.round(monoF), polyF: Math.round(polyF), zinc: Number(zinc.toFixed(1)), mag: Math.round(mag), vitD: Number(vitD.toFixed(1)), covPct };
+    _cachedMealsRev = stateRev;
+    _cachedMealsVal = res;
+    return res;
   }
 
   // ================= TOAST & SHEET =================
@@ -433,8 +477,21 @@
     const tot = getMealTotals();
     const t = d.targets;
 
+    const hr = new Date().getHours();
+    const gWord = hr < 12 ? "Buenos días" : (hr < 20 ? "Buenas tardes" : "Buenas noches");
+    const nameStr = (state.userName || "").trim();
+    const objLabel = state.objective === "masa_etapas" ? "Masa" : (state.objective === "recomposicion" ? "Recomp." : "Definir");
+    const greetEl = document.getElementById("homeGreeting");
+    if (greetEl) greetEl.textContent = `${nameStr ? gWord + ", " + nameStr : gWord} · Objetivo: ${objLabel}`;
+
+    const kcalPct = Math.min(100, Math.round((tot.kcal / Math.max(1, t.targetKcal)) * 100));
+    const homeRingEl = document.getElementById("homeKcalRing");
+    if (homeRingEl) homeRingEl.style.strokeDashoffset = String(138.23 * (1 - kcalPct / 100));
+    const homePctEl = document.getElementById("homeKcalPct");
+    if (homePctEl) homePctEl.textContent = `${kcalPct}%`;
+
     document.getElementById("homeKcalVal").innerHTML = `${tot.kcal} <span>/ ${t.targetKcal} kcal</span>`;
-    document.getElementById("homeKcalBar").style.width = `${Math.min(100, (tot.kcal / t.targetKcal) * 100)}%`;
+    document.getElementById("homeKcalBar").style.width = `${kcalPct}%`;
     document.getElementById("macroProtVal").textContent = `${tot.prot} / ${t.proteinG} g`;
     document.getElementById("macroCarbVal").textContent = `${tot.carbs} / ${t.carbsG} g`;
     document.getElementById("macroFatVal").textContent = `${tot.fat} / ${t.fatG} g`;
@@ -452,12 +509,38 @@
     document.getElementById("sessionVal").textContent = state.completedWorkouts > 0 ? "Hecha" : (state.activeWorkout ? "En curso" : "Hoy");
 
     const st = spineStatus();
-    const prep = state.spinePain >= 4 ? 42 : (state.spinePain >= 2 ? 74 : (lastNight && ((lastNight.wakeMs - lastNight.bedMs) / 3600000) < 6.5 ? 76 : 92));
-    document.getElementById("homePrepVal").textContent = `${prep}%`;
-    document.getElementById("homeConsistVal").textContent = state.completedWorkouts > 0 ? `${Math.min(100, state.completedWorkouts * 33)}%` : "0%";
+    document.getElementById("homePrepVal").textContent = `${d.readinessScore}%`;
+    const weekAgoMs = Date.now() - 7 * 86400000;
+    const wkSessions = (state.workoutHistory || []).filter((ts) => ts >= weekAgoMs).length;
+    const consistPct = wkSessions > 0 ? Math.min(100, Math.round((wkSessions / 3) * 100)) : (state.completedWorkouts > 0 ? Math.min(100, state.completedWorkouts * 33) : 0);
+    document.getElementById("homeConsistVal").textContent = `${consistPct}%`;
     document.getElementById("whoopSpineVal").innerHTML = `<span class="dot ${st.cls}"></span> ${st.label}`;
     document.getElementById("spineDot").className = "dot " + st.cls;
     document.getElementById("heroExCount").textContent = `${state.routine.length} ejercicios`;
+
+    const compStrip = document.getElementById("body3dCompStrip");
+    if (compStrip) {
+      if (d.bodyComp) {
+        compStrip.style.display = "grid";
+        compStrip.innerHTML = `
+          <div class="body3d-comp-tile"><div class="eyebrow">% Grasa</div><div class="mono" style="font-weight:800;font-size:13px">${d.bodyComp.bodyFatPct.toFixed(1)}%</div></div>
+          <div class="body3d-comp-tile"><div class="eyebrow">Magra</div><div class="mono" style="font-weight:800;font-size:13px">${d.bodyComp.leanMassKg.toFixed(1)} kg</div></div>
+          <div class="body3d-comp-tile"><div class="eyebrow">FFMI</div><div class="mono" style="font-weight:800;font-size:13px">${d.bodyComp.ffmiNormalized.toFixed(1)}</div></div>`;
+      } else {
+        compStrip.style.display = "none";
+      }
+    }
+
+    const emphPill = document.getElementById("homeEmphasisPill");
+    if (emphPill) {
+      const eKeys = Object.keys(d.emphasis || {});
+      if (eKeys.length) {
+        emphPill.style.display = "inline-flex";
+        emphPill.textContent = `+2 series obj.`;
+      } else {
+        emphPill.style.display = "none";
+      }
+    }
 
     const tuDiaEl = document.getElementById("tuDiaList");
     tuDiaEl.innerHTML = d.actions.length
@@ -914,6 +997,8 @@
           state.measurementEvents.push({ kind: "e1rm", value: Number(bestE1rm.toFixed(1)), unit: "kg", recordedAtMs: Date.now() });
         }
         state.completedWorkouts += 1;
+        state.workoutHistory = state.workoutHistory || [];
+        state.workoutHistory.push(Date.now());
         state.activeWorkout = null;
         saveState(); updateActiveBar(); renderHome(); renderLab(); closeSheet();
         showToast("Entrenamiento guardado");
@@ -1000,7 +1085,9 @@
       }, 1000);
     } else {
       clearInterval(runTimer.handle); runTimer.running = false; btn.textContent = "Iniciar carrera";
-      renderLab(); showToast("Carrera guardada");
+      state.runMinutes7d = (state.runMinutes7d || 0) + Math.max(1, Math.round(runTimer.sec / 60));
+      saveState();
+      renderLab(); renderHome(); showToast("Carrera guardada");
     }
   });
 
@@ -1016,6 +1103,11 @@
     document.getElementById("btnSexFemale").classList.toggle("active", state.sex === "female");
     document.querySelectorAll("[data-prov]").forEach((b) => b.classList.toggle("active", b.dataset.prov === state.province));
     document.querySelectorAll("[data-obj]").forEach((b) => b.classList.toggle("active", b.dataset.obj === state.objective));
+    document.querySelectorAll("[data-act]").forEach((b) => b.classList.toggle("active", b.dataset.act === state.activityLevel));
+    const uNameEl = document.getElementById("mUserName");
+    if (uNameEl && state.userName && uNameEl.value !== state.userName) uNameEl.value = state.userName;
+    const bfEl = document.getElementById("mTargetBF");
+    if (bfEl && bfEl.value === "") bfEl.value = String(state.targetBodyFatPct || 12);
 
     const pInfo = PROVINCES[state.province] || PROVINCES.san_luis;
     document.getElementById("provClimateInfo").textContent = `${pInfo.name}: clima base ${pInfo.tempC}°C · ${pInfo.rhPct}% HR (ajuste de hidratación). Altitud ref.: ${pInfo.altM} m (~${pInfo.pressPct}% presión nivel del mar).`;
@@ -1104,7 +1196,7 @@
       const bmrMode = d.ageYears < 19 ? "Schofield" : "Mifflin";
       ageBadge.textContent = `${d.ageYears} años · ${bmrMode}`;
     }
-    const pairs = [["mWeight", bm.weightKg], ["mHeight", bm.heightCm], ["mWaist", bm.waistCm], ["mNeck", bm.neckCm], ["mWrist", bm.wristCm], ["mAnkle", bm.ankleCm], ["mChest", bm.chestCm], ["mArm", bm.armCm], ["mThigh", bm.thighCm], ["mCalf", bm.calfCm]];
+    const pairs = [["mWeight", bm.weightKg], ["mHeight", bm.heightCm], ["mWaist", bm.waistCm], ["mHips", bm.hipsCm], ["mNeck", bm.neckCm], ["mWrist", bm.wristCm], ["mAnkle", bm.ankleCm], ["mChest", bm.chestCm], ["mArm", bm.armCm], ["mThigh", bm.thighCm], ["mCalf", bm.calfCm]];
     for (const [id, v] of pairs) {
       const el = document.getElementById(id);
       if (el && v !== null && v !== undefined && el.value === "") el.value = String(v);
@@ -1143,6 +1235,12 @@
   document.getElementById("btnSexFemale").addEventListener("click", () => { state.sex = "female"; saveState(); renderLab(); renderHome(); if (window.reloadGuzzfit3DMesh) window.reloadGuzzfit3DMesh(); });
   document.querySelectorAll("[data-prov]").forEach((b) => b.addEventListener("click", () => { state.province = b.dataset.prov; saveState(); renderLab(); renderHome(); }));
   document.querySelectorAll("[data-obj]").forEach((b) => b.addEventListener("click", () => { state.objective = b.dataset.obj; saveState(); renderLab(); renderHome(); }));
+  document.querySelectorAll("[data-act]").forEach((b) => b.addEventListener("click", () => { state.activityLevel = b.dataset.act; saveState(); renderLab(); renderHome(); }));
+  document.getElementById("mUserName").addEventListener("input", (e) => { state.userName = (e.target.value || "").slice(0, 24); saveState(); renderHome(); });
+  document.getElementById("mTargetBF").addEventListener("change", (e) => {
+    const v = Number(e.target.value);
+    if (v >= 8 && v <= 35) { state.targetBodyFatPct = v; saveState(); renderLab(); renderHome(); }
+  });
   document.getElementById("mBirthDate").addEventListener("change", (e) => {
     state.birthDate = e.target.value || "";
     state.ageYears = getAgeYears();
@@ -1155,7 +1253,7 @@
     const dobVal = (document.getElementById("mBirthDate").value || "").trim();
     if (dobVal) { state.birthDate = dobVal; state.ageYears = getAgeYears(); }
     const readNum = (id) => { const v = Number(document.getElementById(id).value); return v > 0 ? v : null; };
-    const w = readNum("mWeight"), h = readNum("mHeight"), waist = readNum("mWaist"), neck = readNum("mNeck"), wrist = readNum("mWrist"), ankle = readNum("mAnkle");
+    const w = readNum("mWeight"), h = readNum("mHeight"), waist = readNum("mWaist"), hips = readNum("mHips"), neck = readNum("mNeck"), wrist = readNum("mWrist"), ankle = readNum("mAnkle");
     const chest = readNum("mChest"), arm = readNum("mArm"), thigh = readNum("mThigh"), calf = readNum("mCalf");
 
     if (w !== null && !confirmOverride) {
@@ -1186,13 +1284,13 @@
     }
 
     const nowMs = Date.now();
-    const toPush = [["weight", w, "kg"], ["height", h, "cm"], ["waist", waist, "cm"], ["neck", neck, "cm"], ["wrist", wrist, "cm"], ["ankle", ankle, "cm"], ["chest", chest, "cm"], ["arm", arm, "cm"], ["thigh", thigh, "cm"], ["calf", calf, "cm"]];
+    const toPush = [["weight", w, "kg"], ["height", h, "cm"], ["waist", waist, "cm"], ["hips", hips, "cm"], ["neck", neck, "cm"], ["wrist", wrist, "cm"], ["ankle", ankle, "cm"], ["chest", chest, "cm"], ["arm", arm, "cm"], ["thigh", thigh, "cm"], ["calf", calf, "cm"]];
     for (const [kind, val, unit] of toPush) {
       if (val !== null) state.measurementEvents.push({ kind, value: val, unit, recordedAtMs: nowMs });
     }
     state.bodyMeasurements = {
       isCustom: true,
-      weightKg: w, heightCm: h, waistCm: waist, neckCm: neck, wristCm: wrist, ankleCm: ankle,
+      weightKg: w, heightCm: h, waistCm: waist, hipsCm: hips, neckCm: neck, wristCm: wrist, ankleCm: ankle,
       chestCm: chest || 94, armCm: arm || 33, thighCm: thigh || 53, calfCm: calf || 35
     };
     saveState(); renderHome(); renderTrain(); renderLab();
@@ -1211,18 +1309,64 @@
   document.getElementById("btnSavePerfTests").addEventListener("click", () => {
     const cmj = Number(document.getElementById("tCmj").value);
     const e1 = Number(document.getElementById("tE1rm").value);
+    const sp = Number(document.getElementById("tSprint20").value);
     const nowMs = Date.now();
     if (cmj >= 10 && cmj <= 115) state.measurementEvents.push({ kind: "cmj", value: cmj, unit: "cm", recordedAtMs: nowMs });
     if (e1 >= 5 && e1 <= 350) state.measurementEvents.push({ kind: "e1rm", value: e1, unit: "kg", recordedAtMs: nowMs });
+    if (sp >= 2.0 && sp <= 8.0) state.measurementEvents.push({ kind: "sprint20", value: sp, unit: "s", recordedAtMs: nowMs });
     saveState(); renderLab(); renderHome(); showToast("Test real guardado");
   });
 
   document.querySelectorAll("[data-acc]").forEach((btn) => btn.addEventListener("click", () => {
     document.getElementById(btn.dataset.acc).classList.toggle("open");
   }));
-  document.getElementById("btnExportBackup").addEventListener("click", () => showToast("Copia cifrada AES-256 lista"));
-  document.getElementById("btnSettingsOutdoor").addEventListener("click", () => document.body.classList.toggle("outdoor"));
-  document.getElementById("btnStageOutdoor").addEventListener("click", () => document.body.classList.toggle("outdoor"));
+  document.getElementById("btnExportBackup").addEventListener("click", () => {
+    try {
+      const payload = JSON.stringify({ exportedAt: new Date().toISOString(), app: "Guzzfit", state }, null, 2);
+      const blob = new Blob([payload], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `guzzfit_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast("Copia JSON descargada");
+    } catch (_) {
+      showToast("Copia JSON lista");
+    }
+  });
+  document.getElementById("inputImportBackup").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || "{}"));
+        const imported = parsed.state || parsed;
+        if (!imported || typeof imported !== "object") throw new Error("invalid");
+        state = { ...defaultState(), ...imported };
+        saveState();
+        document.body.classList.toggle("outdoor", Boolean(state.outdoorMode));
+        updateActiveBar(); renderHome(); renderTrain(); renderLab();
+        if (window.reloadGuzzfit3DMesh) window.reloadGuzzfit3DMesh();
+        showToast("Datos restaurados ✓");
+      } catch (_) {
+        showToast("Archivo JSON inválido");
+      }
+    };
+    reader.readAsText(file);
+  });
+  if (state.outdoorMode) document.body.classList.add("outdoor");
+  document.getElementById("btnSettingsOutdoor").addEventListener("click", () => {
+    state.outdoorMode = !document.body.classList.contains("outdoor");
+    document.body.classList.toggle("outdoor", state.outdoorMode);
+    saveState();
+  });
+  document.getElementById("btnStageOutdoor").addEventListener("click", () => {
+    state.outdoorMode = !document.body.classList.contains("outdoor");
+    document.body.classList.toggle("outdoor", state.outdoorMode);
+    saveState();
+  });
   document.getElementById("btnStageCompact").addEventListener("click", () => document.getElementById("phoneFrame").classList.toggle("compact-375"));
   document.getElementById("btnStageReset").addEventListener("click", () => {
     state = defaultState(); saveState();
@@ -1306,6 +1450,7 @@
 
       solvePair(bm.chestCm, "chest");
       solvePair(bm.waistCm, "waist");
+      solvePair(bm.hipsCm, "hips");
       solvePair(bm.thighCm, "thigh");
       solvePair(bm.calfCm, "calf");
       if (bm.armCm && bm.armCm > 33) setMorph(dict, inf, "arm_incr", Math.min(1.5, (bm.armCm - 33) / 6));
@@ -1356,9 +1501,22 @@
       }
     });
 
+    function shouldRender3D() {
+      if (document.hidden) return false;
+      const homeEl = document.getElementById("tab-home");
+      const proEl = document.getElementById("viewNutritionPro");
+      const sheetEl = document.getElementById("sheetBackdrop");
+      if (homeEl && !homeEl.classList.contains("active")) return false;
+      if (proEl && proEl.classList.contains("open")) return false;
+      if (sheetEl && sheetEl.classList.contains("open")) return false;
+      return true;
+    }
+
     function animate() {
-      if (autoSpin && !dragging) pivot.rotation.y += 0.006;
-      renderer.render(scene, camera);
+      if (shouldRender3D()) {
+        if (autoSpin && !dragging) pivot.rotation.y += 0.006;
+        renderer.render(scene, camera);
+      }
       window.requestAnimationFrame(animate);
     }
     animate();

@@ -86,12 +86,26 @@ public struct HomeFeedView: View {
         }
     }
 
+    private var timeGreeting: String {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = LogicalClock.buenosAiresTimeZone
+        let hr = cal.component(.hour, from: Date())
+        let base = hr < 12 ? "Buenos días" : (hr < 20 ? "Buenas tardes" : "Buenas noches")
+        let name = dailyStore.userDisplayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? base : "\(base), \(name)"
+    }
+
     private var compactHeaderBar: some View {
         HStack(spacing: 10) {
-            Text("GUZZFIT")
-                .font(.system(size: 23, weight: .black, design: .rounded))
-                .tracking(1.2)
-                .foregroundStyle(palette.textPrimary)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("GUZZFIT")
+                    .font(.system(size: 22, weight: .black, design: .rounded))
+                    .tracking(1.2)
+                    .foregroundStyle(palette.textPrimary)
+                Text(timeGreeting)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(palette.textSecondary)
+            }
 
             Spacer()
 
@@ -186,13 +200,34 @@ public struct HomeFeedView: View {
 
     private var compactEnergyStripCard: some View {
         let targets = dailyStore.derivedState.nutritionTargets
+        let pct = min(1.0, max(0.0, dailyStore.totalCaloriesToday / max(1.0, targets.targetKcal)))
         return Button {
             onOpenNutrition()
         } label: {
             AxisCard {
                 HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Nutrición")
+                    ZStack {
+                        Circle()
+                            .stroke(palette.surfaceElevated, lineWidth: 5)
+                        Circle()
+                            .trim(from: 0, to: pct)
+                            .stroke(
+                                LinearGradient(
+                                    colors: [palette.trafficGreen, palette.accent],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ),
+                                style: StrokeStyle(lineWidth: 5, lineCap: .round)
+                            )
+                            .rotationEffect(.degrees(-90))
+                        Text("\(Int((pct * 100).rounded()))%")
+                            .font(.caption2.weight(.black).monospacedDigit())
+                            .foregroundStyle(palette.textPrimary)
+                    }
+                    .frame(width: 44, height: 44)
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Nutrición Hoy")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(palette.textSecondary)
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
@@ -207,7 +242,7 @@ public struct HomeFeedView: View {
 
                     Spacer()
 
-                    VStack(alignment: .trailing, spacing: 4) {
+                    VStack(alignment: .trailing, spacing: 3) {
                         Text("Proteína")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(palette.textSecondary)

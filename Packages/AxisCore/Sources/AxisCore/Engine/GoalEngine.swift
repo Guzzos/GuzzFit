@@ -54,22 +54,64 @@ public enum GoalObjectiveKind: String, Codable, Sendable, CaseIterable {
     case fatLossClean = "definicion"
 }
 
+public enum ActivityLevel: String, Codable, Sendable, CaseIterable, Identifiable {
+    case sedentary = "sedentario"
+    case light = "ligero"
+    case moderate = "moderado"
+    case active = "activo"
+    case veryActive = "muy_alto"
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .sedentary: return "Bajo"
+        case .light: return "Ligero (1–2×)"
+        case .moderate: return "Moderado (3–4×)"
+        case .active: return "Alto (5–6× / EF)"
+        case .veryActive: return "Muy alto"
+        }
+    }
+
+    public var multiplier: Double {
+        switch self {
+        case .sedentary: return 1.30
+        case .light: return 1.42
+        case .moderate: return 1.55
+        case .active: return 1.72
+        case .veryActive: return 1.85
+        }
+    }
+}
+
 public struct AthleteGoalInput: Codable, Sendable, Equatable {
     public var sex: AthleteSex
     public var province: ArgentineProvince
     public var objective: GoalObjectiveKind
     public var targetBodyFatPct: Double
+    public var activityLevel: ActivityLevel
 
     public init(
         sex: AthleteSex = .male,
         province: ArgentineProvince = .sanLuis,
         objective: GoalObjectiveKind = .leanMuscleStages,
-        targetBodyFatPct: Double = 12.0
+        targetBodyFatPct: Double = 12.0,
+        activityLevel: ActivityLevel = .moderate
     ) {
         self.sex = sex
         self.province = province
         self.objective = objective
         self.targetBodyFatPct = targetBodyFatPct
+        self.activityLevel = activityLevel
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.sex = try c.decodeIfPresent(AthleteSex.self, forKey: .sex) ?? .male
+        self.province = try c.decodeIfPresent(ArgentineProvince.self, forKey: .province) ?? .sanLuis
+        self.objective = try c.decodeIfPresent(GoalObjectiveKind.self, forKey: .objective) ?? .leanMuscleStages
+        self.targetBodyFatPct = try c.decodeIfPresent(Double.self, forKey: .targetBodyFatPct) ?? 12.0
+        self.activityLevel = try c.decodeIfPresent(ActivityLevel.self, forKey: .activityLevel) ?? .moderate
     }
 }
 
@@ -144,6 +186,8 @@ public enum GoalEngine: Sendable {
         guard let bf = bodyFatPct else { return nil }
         let leanKg = max(20.0, weightKg * (1.0 - bf / 100.0))
         let isAdolescent = ageYears < 19
+        let minSafeBF = goal.sex == .male ? (isAdolescent ? 10.0 : 8.0) : (isAdolescent ? 18.0 : 16.0)
+        let safeTargetBF = max(minSafeBF, min(35.0, goal.targetBodyFatPct))
 
         let nextStageLean: Double
         let weeklyTarget: Double
@@ -158,9 +202,12 @@ public enum GoalEngine: Sendable {
             nextStageLean = leanKg + stageGain
             // Adolescent guardrail: 0.25–0.45% BW/week (~0.2–0.3 kg/week), +250–350 kcal surplus
             weeklyTarget = min(weightKg * 0.0045, max(weightKg * 0.0025, 0.22))
-            surplus = isAdolescent ? 300.0 : 350.0
+            let conservativeForBF = bf > safeTargetBF + 5.0
+            surplus = conservativeForBF ? 200.0 : (isAdolescent ? 300.0 : 350.0)
             let wks = max(8, Int((stageGain / max(0.15, weeklyTarget * 0.7)).rounded()))
-            explanation = "Etapa de +\(String(format: "%.1f", stageGain)) kg magros (superávit moderado +\(Int(surplus)) kcal para cuidar composición y columna)."
+            explanation = conservativeForBF
+                ? "Etapa conservadora de +\(String(format: "%.1f", stageGain)) kg magros (+200 kcal para acercarte a tu \(Int(safeTargetBF))% de grasa objetivo sin taparte)."
+                : "Etapa de +\(String(format: "%.1f", stageGain)) kg magros (superávit moderado +\(Int(surplus)) kcal para cuidar composición y columna)."
             return GoalStagePlan(
                 currentLeanMassKg: leanKg,
                 naturalCeilingLeanMassKg: ceiling?.maxLbmKg,
@@ -182,23 +229,26 @@ public enum GoalEngine: Sendable {
                 weeklyGainTargetKg: weeklyTarget,
                 estimatedWeeksForStage: 16,
                 calorieSurplusOrDeficitKcal: surplus,
-                explanation: "Mantenimiento calórico con alta proteína para ganar músculo sin sumar grasa."
+                explanation: "Mantenimiento calórico con alta proteína para ganar músculo y tender hacia \(Int(safeTargetBF))% de grasa."
             )
 
         case .fatLossClean:
             nextStageLean = leanKg
             weeklyTarget = isAdolescent ? -weightKg * 0.003 : -weightKg * 0.005
             surplus = isAdolescent ? -200.0 : -350.0
+            let targetWeightKg = leanKg / max(0.5, 1.0 - safeTargetBF / 100.0)
+            let fatToLose = max(0.5, weightKg - targetWeightKg)
+            let estWeeks = max(4, Int((fatToLose / max(0.15, abs(weeklyTarget))).rounded()))
             return GoalStagePlan(
                 currentLeanMassKg: leanKg,
                 naturalCeilingLeanMassKg: ceiling?.maxLbmKg,
                 nextStageTargetLeanKg: nextStageLean,
                 weeklyGainTargetKg: weeklyTarget,
-                estimatedWeeksForStage: 10,
+                estimatedWeeksForStage: estWeeks,
                 calorieSurplusOrDeficitKcal: surplus,
                 explanation: isAdolescent
-                    ? "Déficit muy suave (−200 kcal): en etapa de crecimiento no se recomiendan recortes agresivos."
-                    : "Déficit controlado (−350 kcal) protegiendo masa magra."
+                    ? "Déficit muy suave (−200 kcal, ~\(estWeeks) sem hasta \(Int(safeTargetBF))% grasa): en crecimiento no se recomiendan recortes agresivos."
+                    : "Déficit controlado (−350 kcal, ~\(estWeeks) sem hasta \(Int(safeTargetBF))% grasa) protegiendo masa magra."
             )
         }
     }
@@ -213,20 +263,21 @@ public enum GoalEngine: Sendable {
         weatherTempC: Double?,
         weatherHumidityPct: Double?,
         isIndoor: Bool,
-        creatineSaturationDay: Int?
+        creatineSaturationDay: Int?,
+        activityFactor: Double = 1.55
     ) -> NutritionGoalTargets {
-        // Schofield/Henry BMR (<19 years uses adolescent equations; adult Mifflin-St Jeor >=19)
-        let bmr: Double
-        if ageYears < 19 {
-            bmr = sex == .male
-                ? (17.686 * weightKg + 658.2)
-                : (13.384 * weightKg + 692.6)
-        } else {
-            let sexOffset = sex == .male ? 5.0 : -161.0
-            bmr = 10.0 * weightKg + 6.25 * heightCm - 5.0 * Double(ageYears) + sexOffset
-        }
+        // Unified BMR via EnergyEngine (Henry 2005 weight+height < 19 yrs; Mifflin-St Jeor >= 19 yrs)
+        let bioSex: BiologicalSex = sex == .male ? .male : .female
+        let bmr = EnergyEngine.bmr(
+            massKg: weightKg,
+            heightCm: heightCm,
+            ageYears: ageYears,
+            sex: bioSex,
+            bodyFatPct: nil,
+            method: .auto
+        ).kcalPerDay
 
-        let tdee = bmr * 1.55
+        let tdee = bmr * max(1.15, min(2.2, activityFactor))
         let adj = stagePlan?.calorieSurplusOrDeficitKcal ?? 250.0
         let targetKcal = max(1600.0, tdee + adj)
 

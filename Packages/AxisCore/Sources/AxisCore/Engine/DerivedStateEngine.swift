@@ -44,6 +44,7 @@ public struct DailyAction: Codable, Sendable, Equatable, Identifiable {
 public struct DerivedState: Codable, Sendable, Equatable {
     public var engineVersion: Int
     public var resolvedAgeYears: Int
+    public var readinessScore: Double
     public var bodyComposition: BodyCompositionEstimate?
     public var naturalCeiling: CaseyButtCeiling?
     public var goalPlan: GoalStagePlan?
@@ -219,11 +220,12 @@ public enum DerivedStateEngine: Sendable {
 
         let ceiling: CaseyButtCeiling?
         if let h = heightCm, let wr = wristCm, let an = ankleCm {
+            let ceilingBF = max(profile.goal.sex == .male ? 10.0 : 18.0, min(35.0, profile.goal.targetBodyFatPct))
             ceiling = HypertrophyEngine.caseyButtCeiling(
                 heightCm: h,
                 wristCm: wr,
                 ankleCm: an,
-                bodyFatPct: composition?.bodyFatPct ?? 12.0
+                bodyFatPct: composition != nil ? ceilingBF : 12.0
             )
         } else {
             ceiling = nil
@@ -247,7 +249,8 @@ public enum DerivedStateEngine: Sendable {
             weatherTempC: weatherTempC,
             weatherHumidityPct: weatherHumidityPct,
             isIndoor: isIndoor,
-            creatineSaturationDay: nil
+            creatineSaturationDay: nil,
+            activityFactor: profile.goal.activityLevel.multiplier
         )
 
         let spineLight = SpineEngine.assessCheckIn(
@@ -387,9 +390,17 @@ public enum DerivedStateEngine: Sendable {
             ))
         }
 
+        let trafficPenalty: Double = switch spineLight {
+        case .green: 0.0
+        case .yellow: 20.0
+        case .redStop: 55.0
+        }
+        let readiness = min(100.0, max(0.0, 90.0 - min(25.0, debt * 6.0) - trafficPenalty))
+
         return DerivedState(
             engineVersion: currentEngineVersion,
             resolvedAgeYears: resolvedAge,
+            readinessScore: readiness,
             bodyComposition: composition,
             naturalCeiling: ceiling,
             goalPlan: stagePlan,

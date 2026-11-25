@@ -24,6 +24,8 @@ public struct NutritionView: View {
     @State private var activeSubTab: NutritionSubTab = .meals
     @State private var activeMealSlot: String = "Almuerzo"
     @State private var showContainersSheet: Bool = false
+    @State private var hasYesterdayMeals: Bool = false
+    @State private var searchTask: Task<Void, Never>?
     @State private var searchText: String = ""
     @State private var searchResults: [FoodItem] = []
     @State private var selectedFood: FoodItem?
@@ -284,19 +286,15 @@ public struct NutritionView: View {
 
     private var fitiaProSignalsCard: some View {
         let targets = dailyStore.derivedState.nutritionTargets
-        let fatToday = dailyStore.todayMeals.reduce(0.0) { $0 + $1.totalFatG }
-        let fiberToday = dailyStore.todayMeals.reduce(0.0) { $0 + (($1.fiber100g ?? 0.0) * $1.weightGrams / 100.0) }
-        let addedSugar = dailyStore.todayMeals.reduce(0.0) { $0 + ($1.sugarClass == "added" ? (($1.sugars100g ?? 0.0) * $1.weightGrams / 100.0) : 0.0) }
-        let naturalSugar = dailyStore.todayMeals.reduce(0.0) { $0 + ($1.sugarClass != "added" ? (($1.sugars100g ?? 0.0) * $1.weightGrams / 100.0) : 0.0) }
-        let totalKcal = max(1.0, dailyStore.totalCaloriesToday)
-        let sugarReportedKcal = dailyStore.todayMeals.filter { $0.sugars100g != nil }.reduce(0.0) { $0 + $1.totalKcal }
-        let coveragePct = dailyStore.todayMeals.isEmpty ? 0.0 : (sugarReportedKcal / totalKcal) * 100.0
+        let t = todayTotals
+        let totalKcal = max(1.0, t.kcal)
+        let coveragePct = dailyStore.todayMeals.isEmpty ? 0.0 : (t.sugarReportedKcal / totalKcal) * 100.0
         let signals = GoalEngine.evaluateClinicalSignals(
-            loggedFatG: fatToday,
+            loggedFatG: t.fat,
             fatMinFloorG: targets.fatMinFloorG,
-            loggedAddedSugarG: addedSugar,
+            loggedAddedSugarG: t.addedSugar,
             addedSugarMaxG: targets.addedSugarMaxG,
-            loggedFiberG: fiberToday,
+            loggedFiberG: t.fiber,
             sugarDataCoveragePct: coveragePct,
             sleepHours: dailyStore.derivedState.sleep.lastNightHours
         )
@@ -326,22 +324,17 @@ public struct NutritionView: View {
                             .font(.caption2.monospacedDigit())
                             .foregroundStyle(palette.textSecondary)
                     }
-                    meterRow("Azúcar añadido (est.)", value: addedSugar, target: targets.addedSugarMaxG, unit: "g máx", tint: addedSugar > targets.addedSugarMaxG ? palette.trafficRed : palette.trafficGreen)
-                    meterRow("Fructosa natural", value: naturalSugar, target: 40.0, unit: "g", tint: palette.trafficGreen)
-                    meterRow("Fibra dietética", value: fiberToday, target: targets.fiberMinG, unit: "g mín", tint: palette.accent)
+                    meterRow("Azúcar añadido (est.)", value: t.addedSugar, target: targets.addedSugarMaxG, unit: "g máx", tint: t.addedSugar > targets.addedSugarMaxG ? palette.trafficRed : palette.trafficGreen)
+                    meterRow("Fructosa natural", value: t.naturalSugar, target: 40.0, unit: "g", tint: palette.trafficGreen)
+                    meterRow("Fibra dietética", value: t.fiber, target: targets.fiberMinG, unit: "g mín", tint: palette.accent)
                 }
             }
         }
     }
 
     private var lipidAndMicrosVisualCard: some View {
-        let sat = dailyStore.todayMeals.reduce(0.0) { $0 + (($1.satFat100g ?? 0.0) * $1.weightGrams / 100.0) }
-        let mono = dailyStore.todayMeals.reduce(0.0) { $0 + (($1.monoFat100g ?? 0.0) * $1.weightGrams / 100.0) }
-        let poly = dailyStore.todayMeals.reduce(0.0) { $0 + (($1.polyFat100g ?? 0.0) * $1.weightGrams / 100.0) }
-        let sum = max(0.01, sat + mono + poly)
-        let zinc = dailyStore.todayMeals.reduce(0.0) { $0 + (($1.zincMg100g ?? 0.0) * $1.weightGrams / 100.0) }
-        let mag = dailyStore.todayMeals.reduce(0.0) { $0 + (($1.magnesiumMg100g ?? 0.0) * $1.weightGrams / 100.0) }
-        let vitD = dailyStore.todayMeals.reduce(0.0) { $0 + (($1.vitDUg100g ?? 0.0) * $1.weightGrams / 100.0) }
+        let t = todayTotals
+        let sum = max(0.01, t.satF + t.monoF + t.polyF)
 
         return VStack(spacing: layout.cardSpacing) {
             AxisCard {
@@ -351,19 +344,19 @@ public struct NutritionView: View {
                         .foregroundStyle(palette.textPrimary)
                     GeometryReader { geo in
                         HStack(spacing: 2) {
-                            Rectangle().fill(palette.trafficYellow).frame(width: max(4, geo.size.width * CGFloat(sat / sum)))
-                            Rectangle().fill(palette.trafficGreen).frame(width: max(4, geo.size.width * CGFloat(mono / sum)))
+                            Rectangle().fill(palette.trafficYellow).frame(width: max(4, geo.size.width * CGFloat(t.satF / sum)))
+                            Rectangle().fill(palette.trafficGreen).frame(width: max(4, geo.size.width * CGFloat(t.monoF / sum)))
                             Rectangle().fill(palette.accent).frame(maxWidth: .infinity)
                         }
                         .clipShape(Capsule())
                     }
                     .frame(height: 10)
                     HStack {
-                        Text("Sat: \(Int(sat.rounded()))g").foregroundStyle(palette.trafficYellow)
+                        Text("Sat: \(Int(t.satF.rounded()))g").foregroundStyle(palette.trafficYellow)
                         Spacer()
-                        Text("Mono: \(Int(mono.rounded()))g").foregroundStyle(palette.trafficGreen)
+                        Text("Mono: \(Int(t.monoF.rounded()))g").foregroundStyle(palette.trafficGreen)
                         Spacer()
-                        Text("Poli: \(Int(poly.rounded()))g").foregroundStyle(palette.accent)
+                        Text("Poli: \(Int(t.polyF.rounded()))g").foregroundStyle(palette.accent)
                     }
                     .font(.caption2.weight(.semibold).monospacedDigit())
                 }
@@ -375,9 +368,9 @@ public struct NutritionView: View {
                         .font(AxisTypography.cardTitle)
                         .foregroundStyle(palette.textPrimary)
                     HStack(spacing: 8) {
-                        microTile("Zinc", value: String(format: "%.1f mg", zinc), meta: "Meta 11 mg")
-                        microTile("Magnesio", value: String(format: "%.0f mg", mag), meta: "Meta 410 mg")
-                        microTile("Vitamina D", value: String(format: "%.1f µg", vitD), meta: "Meta 15 µg")
+                        microTile("Zinc", value: String(format: "%.1f mg", t.zinc), meta: "Meta 11 mg")
+                        microTile("Magnesio", value: String(format: "%.0f mg", t.mag), meta: "Meta 410 mg")
+                        microTile("Vit. D", value: String(format: "%.1f µg", t.vitD), meta: "Meta 15 µg")
                     }
                 }
             }
@@ -494,8 +487,45 @@ public struct NutritionView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var hasYesterdayMeals: Bool {
-        ((try? container.databaseManager.userDatabase?.fetchMealLogs(logicalDate: yesterdayLogicalDate)) ?? []).isEmpty == false
+    private struct DailyNutritionTotals {
+        var kcal: Double = 0
+        var prot: Double = 0
+        var carbs: Double = 0
+        var fat: Double = 0
+        var fiber: Double = 0
+        var addedSugar: Double = 0
+        var naturalSugar: Double = 0
+        var sugarReportedKcal: Double = 0
+        var satF: Double = 0
+        var monoF: Double = 0
+        var polyF: Double = 0
+        var zinc: Double = 0
+        var mag: Double = 0
+        var vitD: Double = 0
+    }
+
+    private var todayTotals: DailyNutritionTotals {
+        var t = DailyNutritionTotals()
+        for m in dailyStore.todayMeals {
+            let mult = m.weightGrams / 100.0
+            t.kcal += m.totalKcal
+            t.prot += m.totalProteinG
+            t.carbs += m.totalCarbsG
+            t.fat += m.totalFatG
+            t.fiber += (m.fiber100g ?? 0.0) * mult
+            if let s = m.sugars100g {
+                t.sugarReportedKcal += m.totalKcal
+                if m.sugarClass == "added" { t.addedSugar += s * mult }
+                else { t.naturalSugar += s * mult }
+            }
+            t.satF += (m.satFat100g ?? 0.0) * mult
+            t.monoF += (m.monoFat100g ?? 0.0) * mult
+            t.polyF += (m.polyFat100g ?? 0.0) * mult
+            t.zinc += (m.zincMg100g ?? 0.0) * mult
+            t.mag += (m.magnesiumMg100g ?? 0.0) * mult
+            t.vitD += (m.vitDUg100g ?? 0.0) * mult
+        }
+        return t
     }
 
     private var quickActionsBarCard: some View {
@@ -1037,6 +1067,7 @@ public struct NutritionView: View {
 
     private func reloadNutritionContext() {
         combos = (try? container.databaseManager.userDatabase?.fetchCombos()) ?? []
+        hasYesterdayMeals = ((try? container.databaseManager.userDatabase?.fetchMealLogs(logicalDate: yesterdayLogicalDate)) ?? []).isEmpty == false
         let history = dailyStore.fetchLastNDaysNutritionAndWeights(days: 28)
         trendDates = history.dates
         trendIntakes = history.intakes
@@ -1048,12 +1079,17 @@ public struct NutritionView: View {
     }
 
     private func runFoodSearch(_ query: String) {
+        searchTask?.cancel()
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
             searchResults = []
             return
         }
-        searchResults = (try? container.databaseManager.foodsDatabase?.search(query: trimmed, limit: 25)) ?? []
+        searchTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 150_000_000)
+            guard !Task.isCancelled else { return }
+            searchResults = (try? container.databaseManager.foodsDatabase?.search(query: trimmed, limit: 25)) ?? []
+        }
     }
 
     private func lookupEAN(_ rawCode: String) async {

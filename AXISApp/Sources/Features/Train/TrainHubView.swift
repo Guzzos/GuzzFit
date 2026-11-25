@@ -107,6 +107,20 @@ public struct TrainHubView: View {
             .navigationDestination(isPresented: $showAthleticsLab) {
                 AthleticsLabView()
             }
+            .onAppear {
+                if let saved = dailyStore.customRoutineIds, !saved.isEmpty {
+                    activeSlotIds = saved
+                }
+                selectedWeekRamp = dailyStore.selectedWeekRamp
+            }
+            .onChange(of: activeSlotIds) { _, newIds in
+                dailyStore.customRoutineIds = newIds
+                dailyStore.persistState()
+            }
+            .onChange(of: selectedWeekRamp) { _, newWeek in
+                dailyStore.selectedWeekRamp = newWeek
+                dailyStore.persistState()
+            }
         }
     }
 

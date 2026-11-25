@@ -523,11 +523,83 @@ body.outdoor .pro-hero-card {
 .icon-btn:active { transform: scale(0.94); }
 
 .card {
-  background: var(--surface);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.032), rgba(255, 255, 255, 0.005)), var(--surface);
   border: 1px solid var(--hairline);
   border-radius: var(--radius);
   padding: 15px;
   margin-bottom: 11px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+body.outdoor .card {
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.home-topbar { align-items: center; }
+.home-greeting { font-size: 12px; color: var(--text-2); font-weight: 500; margin-top: 2px; }
+.coach-fab { background: linear-gradient(135deg, rgba(59, 130, 246, 0.22), rgba(48, 209, 88, 0.14)); border-color: rgba(59, 130, 246, 0.35); }
+
+.hero-nutri-card {
+  background: radial-gradient(circle at 12% 18%, rgba(48, 209, 88, 0.10), transparent 52%),
+              radial-gradient(circle at 90% 10%, rgba(59, 130, 246, 0.12), transparent 50%),
+              var(--surface);
+}
+.hero-nutri-card:active, .q-pill:active, .whoop-tile:active { transform: scale(0.985); transition: transform 0.12s ease; }
+
+.mini-ring-wrap { position: relative; width: 48px; height: 48px; flex-shrink: 0; }
+.mini-ring-svg { width: 48px; height: 48px; transform: rotate(-90deg); }
+.mini-ring-track { fill: none; stroke: var(--surface-3); stroke-width: 5.5; }
+.mini-ring-fill { fill: none; stroke: url(#homeKcalGrad); stroke-width: 5.5; stroke-linecap: round; transition: stroke-dashoffset 0.35s ease; }
+.mini-ring-pct { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900; }
+
+.q-ico {
+  width: 20px;
+  height: 20px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.q-ico.blue { background: rgba(59, 130, 246, 0.18); color: var(--accent); }
+.q-ico.amber { background: rgba(255, 214, 10, 0.18); color: var(--yellow); }
+.q-ico.green { background: rgba(48, 209, 88, 0.18); color: var(--green); }
+
+.body3d-hint {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  font-size: 10.5px;
+  color: var(--text-3);
+  font-weight: 600;
+  pointer-events: none;
+}
+.body3d-comp-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+.body3d-comp-tile {
+  background: var(--surface-2);
+  border: 1px solid var(--hairline);
+  border-radius: 11px;
+  padding: 7px 8px;
+  text-align: center;
+}
+.hero-session-card {
+  border-color: rgba(59, 130, 246, 0.28);
+  background: radial-gradient(circle at 85% 20%, rgba(59, 130, 246, 0.14), transparent 55%), var(--surface);
+}
+.lab-subhead {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  margin: 4px 0 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--hairline);
 }
 
 .card-head {

@@ -38,6 +38,10 @@ public final class DailyStore {
     public var athleteGoal: AthleteGoalInput = AthleteGoalInput()
     public var activeSleepBedMs: Int64?
     public var birthDateISO: String?
+    public var userDisplayName: String = ""
+    public var customRoutineIds: [ExerciseID]?
+    public var selectedWeekRamp: Int = 1
+    public var recentRunMinutesByLogicalDate: [String: Double] = [:]
     public private(set) var derivedState: DerivedState = DerivedStateEngine.derive(
         profile: AthleteBaselineProfile(),
         events: DerivedEventLog()
@@ -47,6 +51,7 @@ public final class DailyStore {
 
     private let databaseManager: DatabaseManager
     private let stateStore: LocalProfileStateStore
+    private var persistTask: Task<Void, Never>?
 
     public init(databaseManager: DatabaseManager, logicalCutoffHour: Int = 4, now: Date = Date()) {
         self.databaseManager = databaseManager
@@ -72,11 +77,17 @@ public final class DailyStore {
             self.baselineFingerTaps = saved.baselineFingerTaps
             self.latestFingerTapRatio = saved.latestFingerTapRatio
             self.birthDateISO = saved.birthDateISO
+            self.athleteGoal = saved.athleteGoal ?? AthleteGoalInput()
+            self.userDisplayName = saved.userDisplayName ?? ""
+            self.customRoutineIds = saved.customRoutineIds
+            self.selectedWeekRamp = saved.selectedWeekRamp ?? 1
+            self.recentRunMinutesByLogicalDate = saved.recentRunMinutesByLogicalDate ?? [:]
             self.waterIntakeMlToday = saved.waterByLogicalDate[todayLogical] ?? 0.0
             self.latestFastedWeightKg = saved.fastedWeightsByLogicalDate[todayLogical] ?? restored.massKg
             self.prescription = PrescriptionEngine.evaluate(snapshot: restored, now: now)
         } else {
-            let initialSnapshot = DailySnapshot.anonymousBaselinePhase1(now: now)
+            var initialSnapshot = DailySnapshot.anonymousBaselinePhase1(now: now)
+            initialSnapshot.weeklyCompletedSessions = 0
             self.snapshot = initialSnapshot
             self.prescription = PrescriptionEngine.evaluate(snapshot: initialSnapshot, now: now)
         }
@@ -84,8 +95,8 @@ public final class DailyStore {
         reloadLogsFromDatabase(now: now)
     }
 
-    public func persistState() {
-        let state = DailyPersistentState(
+    private func buildPersistentState() -> DailyPersistentState {
+        DailyPersistentState(
             snapshot: snapshot,
             lastSpineCheckInLogicalDate: lastSpineCheckInLogicalDate,
             waterByLogicalDate: waterByLogicalDate,
@@ -98,9 +109,32 @@ public final class DailyStore {
             returnHoldOutStartDate: returnHoldOutStartDate,
             baselineFingerTaps: baselineFingerTaps,
             latestFingerTapRatio: latestFingerTapRatio,
-            birthDateISO: birthDateISO
+            birthDateISO: birthDateISO,
+            athleteGoal: athleteGoal,
+            userDisplayName: userDisplayName.isEmpty ? nil : userDisplayName,
+            customRoutineIds: customRoutineIds,
+            selectedWeekRamp: selectedWeekRamp,
+            recentRunMinutesByLogicalDate: recentRunMinutesByLogicalDate
         )
-        stateStore.save(state)
+    }
+
+    public func persistState() {
+        persistTask?.cancel()
+        let state = buildPersistentState()
+        let store = stateStore
+        persistTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 200_000_000)
+            guard !Task.isCancelled else { return }
+            await Task.detached(priority: .utility) {
+                store.save(state)
+            }.value
+        }
+    }
+
+    public func flushPersistenceNow() {
+        persistTask?.cancel()
+        persistTask = nil
+        stateStore.save(buildPersistentState())
     }
 
     public func refreshPrescription(now: Date = Date()) {
@@ -160,6 +194,19 @@ public final class DailyStore {
         let nightsFromSessions = sleepSessions.compactMap { $0.durationHours }
         let combinedNights: [Double?] = nightsFromSessions.isEmpty ? recentSleepNightsHours : nightsFromSessions.map { Optional($0) }
 
+        let sevenDaysAgoMs = Int64(now.addingTimeInterval(-7 * 86_400).timeIntervalSince1970 * 1000)
+        let dbRunMin = (try? databaseManager.userDatabase?.fetchRecentEnduranceMinutes(sinceEpochMs: sevenDaysAgoMs)) ?? 0.0
+        let localRunMin = recentRunMinutesByLogicalDate.values.reduce(0.0, +)
+        let endurance7d = max(dbRunMin, localRunMin)
+
+        var baCal = Calendar(identifier: .gregorian)
+        baCal.timeZone = LogicalClock.buenosAiresTimeZone
+        let curHour = baCal.component(.hour, from: now)
+        let cafHoursAgo: Double? = lastCaffeineHour.map { cafHr in
+            let diff = curHour >= cafHr ? (curHour - cafHr) : (24 - cafHr + curHour)
+            return Double(diff)
+        }
+
         let profile = AthleteBaselineProfile(
             ageYears: snapshot.ageYears,
             birthDateISO: birthDateISO,
@@ -178,11 +225,15 @@ public final class DailyStore {
             loggedAddedSugarTodayG: totalSugar,
             loggedFiberTodayG: totalFiber,
             loggedSetsToday: todayWorkouts.count,
-            enduranceMinutes7d: 0.0
+            enduranceMinutes7d: endurance7d,
+            lastCaffeineHoursAgo: cafHoursAgo
         )
         let nextDerived = DerivedStateEngine.derive(profile: profile, events: events, now: now)
         derivedState = nextDerived
         snapshot.ageYears = nextDerived.resolvedAgeYears
+        snapshot.activityFactor = athleteGoal.activityLevel.multiplier
+        snapshot.sex = athleteGoal.sex == .male ? .male : .female
+        snapshot.sleepDebtHours = nextDerived.sleep.ewmaDebtHours
     }
 
     @discardableResult
@@ -716,9 +767,45 @@ public final class SettingsStore {
         public var weightKg: Double
         public var chestCm: Double
         public var waistCm: Double
+        public var hipsCm: Double
         public var armCm: Double
         public var thighCm: Double
         public var calfCm: Double
+
+        public init(
+            isCustom: Bool,
+            heightCm: Double,
+            weightKg: Double,
+            chestCm: Double,
+            waistCm: Double,
+            hipsCm: Double = 94.0,
+            armCm: Double,
+            thighCm: Double,
+            calfCm: Double
+        ) {
+            self.isCustom = isCustom
+            self.heightCm = heightCm
+            self.weightKg = weightKg
+            self.chestCm = chestCm
+            self.waistCm = waistCm
+            self.hipsCm = hipsCm
+            self.armCm = armCm
+            self.thighCm = thighCm
+            self.calfCm = calfCm
+        }
+
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            self.isCustom = try c.decodeIfPresent(Bool.self, forKey: .isCustom) ?? false
+            self.heightCm = try c.decodeIfPresent(Double.self, forKey: .heightCm) ?? 175.0
+            self.weightKg = try c.decodeIfPresent(Double.self, forKey: .weightKg) ?? 72.0
+            self.chestCm = try c.decodeIfPresent(Double.self, forKey: .chestCm) ?? 96.0
+            self.waistCm = try c.decodeIfPresent(Double.self, forKey: .waistCm) ?? 78.0
+            self.hipsCm = try c.decodeIfPresent(Double.self, forKey: .hipsCm) ?? 94.0
+            self.armCm = try c.decodeIfPresent(Double.self, forKey: .armCm) ?? 33.0
+            self.thighCm = try c.decodeIfPresent(Double.self, forKey: .thighCm) ?? 54.0
+            self.calfCm = try c.decodeIfPresent(Double.self, forKey: .calfCm) ?? 36.0
+        }
 
         public static let genericMaleDefault = BodyMeasurementsProfile(
             isCustom: false,
@@ -726,6 +813,7 @@ public final class SettingsStore {
             weightKg: 72.0,
             chestCm: 96.0,
             waistCm: 78.0,
+            hipsCm: 94.0,
             armCm: 33.0,
             thighCm: 54.0,
             calfCm: 36.0

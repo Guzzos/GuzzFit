@@ -20,7 +20,18 @@ public struct AxisCard<Content: View>: View {
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .stroke(palette.hairline, lineWidth: palette.cardStrokeWidth)
+                    .stroke(
+                        palette.isOutdoorHighContrast
+                        ? AnyShapeStyle(palette.hairline)
+                        : AnyShapeStyle(
+                            LinearGradient(
+                                colors: [Color.white.opacity(0.14), Color.white.opacity(0.04)],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        ),
+                        lineWidth: palette.cardStrokeWidth
+                    )
             )
     }
 }

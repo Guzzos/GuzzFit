@@ -119,4 +119,54 @@ final class PlausibilityAndDerivedTests: XCTestCase {
         // BMR method switches from Schofield/Henry (< 19) to Mifflin-St Jeor (>= 19)
         XCTAssertNotEqual(before.nutritionTargets.tdeeKcal, after.nutritionTargets.tdeeKcal)
     }
+
+    func testGoalEngineUsesHenryHeightAwareBMRAndActivityLevel() {
+        let shortTargets = GoalEngine.nutritionTargets(
+            weightKg: 70.0, heightCm: 165.0, ageYears: 17, sex: .male, province: .sanLuis,
+            stagePlan: nil, weatherTempC: nil, weatherHumidityPct: nil, isIndoor: false,
+            creatineSaturationDay: nil, activityFactor: ActivityLevel.moderate.multiplier
+        )
+        let tallTargets = GoalEngine.nutritionTargets(
+            weightKg: 70.0, heightCm: 185.0, ageYears: 17, sex: .male, province: .sanLuis,
+            stagePlan: nil, weatherTempC: nil, weatherHumidityPct: nil, isIndoor: false,
+            creatineSaturationDay: nil, activityFactor: ActivityLevel.moderate.multiplier
+        )
+        XCTAssertGreaterThan(tallTargets.tdeeKcal, shortTargets.tdeeKcal)
+
+        let activeTargets = GoalEngine.nutritionTargets(
+            weightKg: 70.0, heightCm: 171.0, ageYears: 17, sex: .male, province: .sanLuis,
+            stagePlan: nil, weatherTempC: nil, weatherHumidityPct: nil, isIndoor: false,
+            creatineSaturationDay: nil, activityFactor: ActivityLevel.active.multiplier
+        )
+        let sedentaryTargets = GoalEngine.nutritionTargets(
+            weightKg: 70.0, heightCm: 171.0, ageYears: 17, sex: .male, province: .sanLuis,
+            stagePlan: nil, weatherTempC: nil, weatherHumidityPct: nil, isIndoor: false,
+            creatineSaturationDay: nil, activityFactor: ActivityLevel.sedentary.multiplier
+        )
+        XCTAssertGreaterThan(activeTargets.targetKcal, sedentaryTargets.targetKcal)
+    }
+
+    func testHipsTargetBodyFatEnduranceAndCaffeineCascadeCorrectly() {
+        let bfFemale = GoalEngine.usNavyBodyFatPct(sex: .female, heightCm: 165.0, waistCm: 72.0, neckCm: 33.0, hipsCm: 96.0)
+        XCTAssertNotNil(bfFemale)
+
+        let cutPlan = GoalEngine.buildStagePlan(
+            weightKg: 80.0,
+            bodyFatPct: 20.0,
+            ceiling: nil,
+            goal: AthleteGoalInput(sex: .male, province: .sanLuis, objective: .fatLossClean, targetBodyFatPct: 12.0),
+            ageYears: 17
+        )
+        XCTAssertNotNil(cutPlan)
+        XCTAssertGreaterThan(cutPlan?.estimatedWeeksForStage ?? 0, 10)
+
+        let state = DerivedStateEngine.derive(
+            profile: AthleteBaselineProfile(),
+            events: DerivedEventLog(sleepNightsHours: [5.5, 5.5], enduranceMinutes7d: 90.0, lastCaffeineHoursAgo: 2.0),
+            now: Date()
+        )
+        let enduranceScore = state.capabilities.first(where: { $0.axis == .endurance })?.scorePct
+        XCTAssertNotNil(enduranceScore)
+        XCTAssertFalse(state.sleep.napRecommended)
+    }
 }

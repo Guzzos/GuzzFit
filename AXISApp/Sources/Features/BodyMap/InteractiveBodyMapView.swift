@@ -663,11 +663,19 @@ public enum BodyMapCatalog {
 
 
 #if canImport(SceneKit)
+/// Calibration metadata embedded in MakeHuman CC0 `.glb` `asset.extras.calibration`.
+private struct GLBCalibrationMeta: Sendable {
+    let baseHeightCm: Double
+    let baseCircumferenceCm: [String: Double]
+    let morphDeltaCm: [String: Double]
+}
+
 /// Pure-Swift glTF 2.0 (`.glb`) loader for MakeHuman CC0 parametric body meshes with `SCNMorpher`.
 private enum GLBBodyMeshLoader {
-    struct LoadedMesh {
+    struct LoadedMesh: @unchecked Sendable {
         let geometry: SCNGeometry
         let morpher: SCNMorpher?
+        let calibration: GLBCalibrationMeta?
     }
 
     static func loadMesh(named resourceName: String, material: SCNMaterial) -> LoadedMesh? {
@@ -708,6 +716,26 @@ private enum GLBBodyMeshLoader {
               let posAccIdx = attrs["POSITION"],
               let idxAccIdx = prim["indices"] as? Int else {
             return nil
+        }
+
+        var calibration: GLBCalibrationMeta?
+        if let asset = root["asset"] as? [String: Any],
+           let assetExtras = asset["extras"] as? [String: Any],
+           let cal = assetExtras["calibration"] as? [String: Any] {
+            let baseH = (cal["baseHeightCm"] as? NSNumber)?.doubleValue ?? 174.8
+            var baseCm: [String: Double] = [:]
+            if let rawBase = cal["baseCircumferenceCm"] as? [String: NSNumber] {
+                for (k, v) in rawBase { baseCm[k] = v.doubleValue }
+            }
+            var deltaCm: [String: Double] = [:]
+            if let rawDelta = cal["morphDeltaCm"] as? [String: NSNumber] {
+                for (k, v) in rawDelta { deltaCm[k] = v.doubleValue }
+            }
+            calibration = GLBCalibrationMeta(
+                baseHeightCm: baseH,
+                baseCircumferenceCm: baseCm,
+                morphDeltaCm: deltaCm
+            )
         }
 
         func sliceForAccessor(_ idx: Int) -> (data: Data, count: Int)? {
@@ -799,7 +827,7 @@ private enum GLBBodyMeshLoader {
             }
         }
 
-        return LoadedMesh(geometry: geometry, morpher: morpher)
+        return LoadedMesh(geometry: geometry, morpher: morpher, calibration: calibration)
     }
 
     private static func readUInt32(_ data: Data, at offset: Int) -> UInt32 {
@@ -809,8 +837,53 @@ private enum GLBBodyMeshLoader {
     }
 }
 
+@MainActor
+private enum GLBBodyMeshCache {
+    static var cache: [String: GLBBodyMeshLoader.LoadedMesh] = [:]
+}
+
+#if canImport(UIKit)
+private struct AxisSceneKitRepresentable: UIViewRepresentable {
+    let scene: SCNScene
+    let isOutdoorHighContrast: Bool
+    let spineTrafficLight: SpineTrafficLight
+    let measurements: SettingsStore.BodyMeasurementsProfile
+    let calibration: GLBCalibrationMeta?
+
+    func makeUIView(context: Context) -> SCNView {
+        let view = SCNView()
+        view.scene = scene
+        view.preferredFramesPerSecond = 30
+        view.antialiasingMode = .multisampling2X
+        view.allowsCameraControl = true
+        view.autoenablesDefaultLighting = true
+        view.isPlaying = true
+        view.backgroundColor = isOutdoorHighContrast ? UIColor(white: 0.96, alpha: 1.0) : UIColor.black
+        return view
+    }
+
+    func updateUIView(_ uiView: SCNView, context: Context) {
+        if uiView.scene !== scene {
+            uiView.scene = scene
+        }
+        uiView.isPlaying = true
+        uiView.backgroundColor = isOutdoorHighContrast ? UIColor(white: 0.96, alpha: 1.0) : UIColor.black
+        BodySceneKit3DView.applyState(
+            to: scene,
+            spineTrafficLight: spineTrafficLight,
+            measurements: measurements,
+            calibration: calibration
+        )
+    }
+
+    static func dismantleUIView(_ uiView: SCNView, coordinator: ()) {
+        uiView.isPlaying = false
+    }
+}
+#endif
+
 /// Native 3D auto-rotating anatomical figure using MakeHuman CC0 `.glb` meshes + `SCNMorpher`
-/// and an integrated glowing lumbar spine (`L1–S1`) mounted on a minimalist podium.
+/// and an integrated glowing lumbar spine (`L1–S1`) mounted on a minimalist podium (`30 fps`, `2× MSAA`).
 private struct BodySceneKit3DView: View {
     let spineTrafficLight: SpineTrafficLight
     let isOutdoorHighContrast: Bool
@@ -818,13 +891,13 @@ private struct BodySceneKit3DView: View {
     let sex: AthleteSex
 
     @State private var cachedScene: SCNScene?
+    @State private var calibration: GLBCalibrationMeta?
     @State private var loadedSex: AthleteSex = .male
 
-    private func buildInitialScene() -> SCNScene {
+    private func buildScene(loaded: GLBBodyMeshLoader.LoadedMesh?) -> SCNScene {
         let s = SCNScene()
         s.background.contents = isOutdoorHighContrast ? UIColor(white: 0.96, alpha: 1.0) : UIColor.black
 
-        // Camera
         let cameraNode = SCNNode()
         cameraNode.camera = SCNCamera()
         cameraNode.camera?.fieldOfView = 36
@@ -832,7 +905,6 @@ private struct BodySceneKit3DView: View {
         cameraNode.look(at: SCNVector3(0, 0.88, 0))
         s.rootNode.addChildNode(cameraNode)
 
-        // Studio 3-point lighting
         let keyLight = SCNNode()
         keyLight.light = SCNLight()
         keyLight.light?.type = .omni
@@ -854,7 +926,6 @@ private struct BodySceneKit3DView: View {
         ambient.light?.intensity = 320
         s.rootNode.addChildNode(ambient)
 
-        // Podium ring
         let podiumGeo = SCNTorus(ringRadius: 0.56, pipeRadius: 0.010)
         let podiumMat = SCNMaterial()
         podiumMat.diffuse.contents = UIColor(red: 0.22, green: 0.56, blue: 1.0, alpha: 0.80)
@@ -864,24 +935,17 @@ private struct BodySceneKit3DView: View {
         podiumNode.position = SCNVector3(0, 0.0, 0)
         s.rootNode.addChildNode(podiumNode)
 
-        // Root figure container
         let bodyRoot = SCNNode()
         bodyRoot.name = "BodyRoot"
 
-        let bodyMat = SCNMaterial()
-        bodyMat.diffuse.contents = UIColor(red: 0.27, green: 0.30, blue: 0.36, alpha: 1.0)
-        bodyMat.specular.contents = UIColor(white: 0.55, alpha: 1.0)
-        bodyMat.shininess = 0.45
-
-        let meshName = (sex == .female) ? "guzzfit_body_female" : "guzzfit_body_male"
-        if let loaded = GLBBodyMeshLoader.loadMesh(named: meshName, material: bodyMat) {
+        if let loaded {
             let meshNode = SCNNode(geometry: loaded.geometry)
             meshNode.name = "MeshNode"
             meshNode.morpher = loaded.morpher
             bodyRoot.addChildNode(meshNode)
-            applyMorphWeights(to: bodyRoot, measurements: measurements)
         } else {
-            // Minimal fallback silhouette if bundle resource is absent in unit test environment
+            let bodyMat = SCNMaterial()
+            bodyMat.diffuse.contents = UIColor(red: 0.27, green: 0.30, blue: 0.36, alpha: 1.0)
             let fallbackGeo = SCNCapsule(capRadius: 0.20, height: 1.45)
             fallbackGeo.materials = [bodyMat]
             let fallbackNode = SCNNode(geometry: fallbackGeo)
@@ -889,21 +953,13 @@ private struct BodySceneKit3DView: View {
             bodyRoot.addChildNode(fallbackNode)
         }
 
-        // Integrated Glowing 3D Lumbar Spine (L1–S1) on posterior axis
-        let spineColor: UIColor = {
-            switch spineTrafficLight {
-            case .green: return UIColor(red: 0.19, green: 0.82, blue: 0.35, alpha: 1.0)
-            case .yellow: return UIColor(red: 1.0, green: 0.84, blue: 0.04, alpha: 1.0)
-            case .redStop: return UIColor(red: 1.0, green: 0.27, blue: 0.23, alpha: 1.0)
-            }
-        }()
         let spineMat = SCNMaterial()
-        spineMat.diffuse.contents = spineColor
-        spineMat.emission.contents = spineColor.withAlphaComponent(0.75)
+        spineMat.name = "SpineMat"
         for i in 0..<5 {
             let sphere = SCNSphere(radius: 0.016)
             sphere.materials = [spineMat]
             let vNode = SCNNode(geometry: sphere)
+            vNode.name = "SpineV\(i)"
             vNode.position = SCNVector3(0, 1.06 - Float(i) * 0.036, -0.095)
             bodyRoot.addChildNode(vNode)
         }
@@ -911,26 +967,70 @@ private struct BodySceneKit3DView: View {
         let spin = SCNAction.repeatForever(SCNAction.rotateBy(x: 0, y: CGFloat.pi * 2, z: 0, duration: 16.0))
         bodyRoot.runAction(spin)
         s.rootNode.addChildNode(bodyRoot)
+
+        Self.applyState(
+            to: s,
+            spineTrafficLight: spineTrafficLight,
+            measurements: measurements,
+            calibration: loaded?.calibration
+        )
         return s
     }
 
-    private func applyMorphWeights(to bodyRoot: SCNNode, measurements m: SettingsStore.BodyMeasurementsProfile) {
-        let hScale = m.isCustom ? Float(max(0.84, min(1.18, m.heightCm / 172.0))) : 1.0
+    static func applyState(
+        to scene: SCNScene,
+        spineTrafficLight: SpineTrafficLight,
+        measurements m: SettingsStore.BodyMeasurementsProfile,
+        calibration: GLBCalibrationMeta?
+    ) {
+        let spineColor: UIColor = {
+            switch spineTrafficLight {
+            case .green: return UIColor(red: 0.19, green: 0.82, blue: 0.35, alpha: 1.0)
+            case .yellow: return UIColor(red: 1.0, green: 0.84, blue: 0.04, alpha: 1.0)
+            case .redStop: return UIColor(red: 1.0, green: 0.27, blue: 0.23, alpha: 1.0)
+            }
+        }()
+
+        guard let bodyRoot = scene.rootNode.childNode(withName: "BodyRoot", recursively: false) else { return }
+        for i in 0..<5 {
+            if let mat = bodyRoot.childNode(withName: "SpineV\(i)", recursively: false)?.geometry?.firstMaterial {
+                mat.diffuse.contents = spineColor
+                mat.emission.contents = spineColor.withAlphaComponent(0.75)
+            }
+        }
+
+        let baseH = calibration?.baseHeightCm ?? 174.8
+        let hScale = m.isCustom ? Float(max(0.84, min(1.22, m.heightCm / baseH))) : 1.0
         bodyRoot.scale = SCNVector3(1.0, hScale, 1.0)
 
         guard let meshNode = bodyRoot.childNode(withName: "MeshNode", recursively: false),
               let morpher = meshNode.morpher else { return }
 
-        let clampW: (Double) -> CGFloat = { v in CGFloat(max(-0.4, min(1.5, v))) }
-        let weights: [String: CGFloat] = m.isCustom ? [
-            "chest": clampW((m.chestCm - 94.0) / 14.0),
-            "waist": clampW((m.waistCm - 76.0) / 14.0),
-            "arm": clampW((m.armCm - 33.0) / 8.0),
-            "thigh": clampW((m.thighCm - 53.0) / 10.0),
-            "calf": clampW((m.calfCm - 35.0) / 6.0),
-            "shoulders": clampW((m.chestCm - 94.0) / 18.0),
-            "muscle": clampW(((m.chestCm - 94.0) + (m.armCm - 33.0) * 1.5) / 22.0),
-        ] : [:]
+        var weights: [String: CGFloat] = [:]
+        if m.isCustom {
+            let base = calibration?.baseCircumferenceCm ?? [:]
+            let dCm = calibration?.morphDeltaCm ?? [:]
+
+            func solvePair(_ targetCm: Double, zone: String) {
+                guard targetCm > 0, let b = base[zone] else { return }
+                let delta = targetCm - b
+                if delta >= 0, let inc = dCm["\(zone)_incr"], inc > 0 {
+                    weights["\(zone)_incr"] = CGFloat(min(1.6, delta / inc))
+                } else if delta < 0, let dec = dCm["\(zone)_decr"], dec < 0 {
+                    weights["\(zone)_decr"] = CGFloat(min(1.5, abs(delta) / abs(dec)))
+                }
+            }
+
+            solvePair(m.chestCm, zone: "chest")
+            solvePair(m.waistCm, zone: "waist")
+            solvePair(m.hipsCm, zone: "hips")
+            solvePair(m.thighCm, zone: "thigh")
+            solvePair(m.calfCm, zone: "calf")
+            if m.armCm > 33.0 { weights["arm_incr"] = CGFloat(min(1.5, (m.armCm - 33.0) / 6.0)) }
+            if m.armCm < 33.0 { weights["arm_decr"] = CGFloat(min(1.4, (33.0 - m.armCm) / 5.0)) }
+            if m.chestCm > 94.0 { weights["shoulders_incr"] = CGFloat(min(1.2, (m.chestCm - 94.0) / 18.0)) }
+            weights["muscle"] = CGFloat(max(0.0, min(1.4, ((m.chestCm - 94.0) + (m.armCm - 33.0) * 1.5) / 22.0)))
+        }
 
         for target in morpher.targets {
             if let name = target.name {
@@ -939,26 +1039,59 @@ private struct BodySceneKit3DView: View {
         }
     }
 
+    private func loadMeshAsync(for targetSex: AthleteSex) {
+        let meshName = (targetSex == .female) ? "guzzfit_body_female" : "guzzfit_body_male"
+        if let hit = GLBBodyMeshCache.cache[meshName] {
+            calibration = hit.calibration
+            cachedScene = buildScene(loaded: hit)
+            return
+        }
+        Task {
+            let loaded: GLBBodyMeshLoader.LoadedMesh? = await Task.detached(priority: .userInitiated) {
+                let bodyMat = SCNMaterial()
+                bodyMat.diffuse.contents = UIColor(red: 0.27, green: 0.30, blue: 0.36, alpha: 1.0)
+                bodyMat.specular.contents = UIColor(white: 0.55, alpha: 1.0)
+                bodyMat.shininess = 0.45
+                return GLBBodyMeshLoader.loadMesh(named: meshName, material: bodyMat)
+            }.value
+            if let loaded {
+                GLBBodyMeshCache.cache[meshName] = loaded
+            }
+            calibration = loaded?.calibration
+            cachedScene = buildScene(loaded: loaded)
+        }
+    }
+
     var body: some View {
-        SceneView(
-            scene: cachedScene,
-            options: [.allowsCameraControl, .autoenablesDefaultLighting]
-        )
+        Group {
+            if let scene = cachedScene {
+                #if canImport(UIKit)
+                AxisSceneKitRepresentable(
+                    scene: scene,
+                    isOutdoorHighContrast: isOutdoorHighContrast,
+                    spineTrafficLight: spineTrafficLight,
+                    measurements: measurements,
+                    calibration: calibration
+                )
+                #else
+                SceneView(scene: scene, options: [.allowsCameraControl, .autoenablesDefaultLighting])
+                #endif
+            } else {
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
         .onAppear {
             if cachedScene == nil {
                 loadedSex = sex
-                cachedScene = buildInitialScene()
+                loadMeshAsync(for: sex)
             }
         }
         .onChange(of: sex) { _, newSex in
             if newSex != loadedSex {
                 loadedSex = newSex
-                cachedScene = buildInitialScene()
+                loadMeshAsync(for: newSex)
             }
-        }
-        .onChange(of: measurements) { _, newM in
-            guard let root = cachedScene?.rootNode.childNode(withName: "BodyRoot", recursively: false) else { return }
-            applyMorphWeights(to: root, measurements: newM)
         }
     }
 }

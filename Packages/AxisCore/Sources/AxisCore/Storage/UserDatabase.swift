@@ -574,4 +574,23 @@ public final class UserDatabase: Sendable {
             )
         }
     }
+
+    /// Sums active/completed run durations (in minutes) from `active_run_sessions` + `run_gps_points` since `sinceEpochMs`.
+    public func fetchRecentEnduranceMinutes(sinceEpochMs: Int64) throws -> Double {
+        try dbPool.read { db in
+            let sql = """
+            SELECT CASE
+                WHEN MAX(p.timestamp_ms) > s.started_at_ms
+                THEN (MAX(p.timestamp_ms) - s.started_at_ms) / 60000.0
+                ELSE 0.0
+            END
+            FROM active_run_sessions s
+            LEFT JOIN run_gps_points p ON p.session_id = s.session_id
+            WHERE s.started_at_ms >= ?
+            GROUP BY s.session_id
+            """
+            let rows = try Double.fetchAll(db, sql: sql, arguments: [sinceEpochMs])
+            return rows.reduce(0.0, +)
+        }
+    }
 }

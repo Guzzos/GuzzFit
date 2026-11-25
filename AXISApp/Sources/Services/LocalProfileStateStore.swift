@@ -19,6 +19,11 @@ public struct DailyPersistentState: Codable, Sendable, Equatable {
     public var baselineFingerTaps: Int
     public var latestFingerTapRatio: Double?
     public var birthDateISO: String?
+    public var athleteGoal: AthleteGoalInput?
+    public var userDisplayName: String?
+    public var customRoutineIds: [ExerciseID]?
+    public var selectedWeekRamp: Int?
+    public var recentRunMinutesByLogicalDate: [String: Double]?
 
     public init(
         snapshot: DailySnapshot,
@@ -33,7 +38,12 @@ public struct DailyPersistentState: Codable, Sendable, Equatable {
         returnHoldOutStartDate: Date? = nil,
         baselineFingerTaps: Int = 62,
         latestFingerTapRatio: Double? = nil,
-        birthDateISO: String? = nil
+        birthDateISO: String? = nil,
+        athleteGoal: AthleteGoalInput? = nil,
+        userDisplayName: String? = nil,
+        customRoutineIds: [ExerciseID]? = nil,
+        selectedWeekRamp: Int? = nil,
+        recentRunMinutesByLogicalDate: [String: Double]? = nil
     ) {
         self.snapshot = snapshot
         self.lastSpineCheckInLogicalDate = lastSpineCheckInLogicalDate
@@ -48,6 +58,11 @@ public struct DailyPersistentState: Codable, Sendable, Equatable {
         self.baselineFingerTaps = baselineFingerTaps
         self.latestFingerTapRatio = latestFingerTapRatio
         self.birthDateISO = birthDateISO
+        self.athleteGoal = athleteGoal
+        self.userDisplayName = userDisplayName
+        self.customRoutineIds = customRoutineIds
+        self.selectedWeekRamp = selectedWeekRamp
+        self.recentRunMinutesByLogicalDate = recentRunMinutesByLogicalDate
     }
 }
 

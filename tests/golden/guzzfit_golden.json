@@ -19,7 +19,7 @@
         "axis" : "Músculo",
         "measuredLabel" : "FFMI 21.9 ± 0.9",
         "referenceBasis" : "vs tu techo Casey Butt",
-        "scorePct" : 84.10013306644731
+        "scorePct" : 83.71382420631052
       },
       {
         "axis" : "Velocidad",
@@ -44,7 +44,7 @@
       "currentLeanMassKg" : 62.375648569491624,
       "estimatedWeeksForStage" : 19,
       "explanation" : "Etapa de +3.0 kg magros (superávit moderado +300 kcal para cuidar composición y columna).",
-      "naturalCeilingLeanMassKg" : 74.48176413835846,
+      "naturalCeilingLeanMassKg" : 74.83312130233394,
       "nextStageTargetLeanKg" : 65.37564856949163,
       "weeklyGainTargetKg" : 0.22
     },
@@ -53,23 +53,24 @@
       "calfCm" : 42.470800000000004,
       "chestCm" : 113.99929999999999,
       "forearmCm" : 33.4761,
-      "maxBodyweightKg" : 83.58588021536279,
-      "maxLbmKg" : 74.48176413835846,
+      "maxBodyweightKg" : 85.03763784356128,
+      "maxLbmKg" : 74.83312130233394,
       "neckCm" : 41.840849999999996,
       "thighCm" : 64.48235
     },
     "nutritionTargets" : {
       "addedSugarMaxG" : 25,
-      "carbsG" : 458,
+      "carbsG" : 446,
       "climateNote" : "Mendoza (769 m s.n.m. · 91% presión mar · 24°C \/ 35% HR)",
-      "fatMinFloorG" : 79,
-      "fatTargetG" : 94,
-      "fiberMinG" : 45,
+      "fatMinFloorG" : 77,
+      "fatTargetG" : 91,
+      "fiberMinG" : 44,
       "hydrationTargetMl" : 2630,
       "proteinG" : 140,
-      "targetKcal" : 3239,
-      "tdeeKcal" : 2939
+      "targetKcal" : 3161,
+      "tdeeKcal" : 2861
     },
+    "readinessScore" : 88.218,
     "resolvedAgeYears" : 17,
     "sleep" : {
       "caffeineFractionRemaining" : 0,
@@ -112,7 +113,7 @@
         "axis" : "Músculo",
         "measuredLabel" : "FFMI 21.9 ± 0.9",
         "referenceBasis" : "vs tu techo Casey Butt",
-        "scorePct" : 84.10013306644731
+        "scorePct" : 83.71382420631052
       },
       {
         "axis" : "Velocidad",
@@ -137,7 +138,7 @@
       "currentLeanMassKg" : 62.375648569491624,
       "estimatedWeeksForStage" : 19,
       "explanation" : "Etapa de +3.0 kg magros (superávit moderado +300 kcal para cuidar composición y columna).",
-      "naturalCeilingLeanMassKg" : 74.48176413835846,
+      "naturalCeilingLeanMassKg" : 74.83312130233394,
       "nextStageTargetLeanKg" : 65.37564856949163,
       "weeklyGainTargetKg" : 0.22
     },
@@ -146,23 +147,24 @@
       "calfCm" : 42.470800000000004,
       "chestCm" : 113.99929999999999,
       "forearmCm" : 33.4761,
-      "maxBodyweightKg" : 83.58588021536279,
-      "maxLbmKg" : 74.48176413835846,
+      "maxBodyweightKg" : 85.03763784356128,
+      "maxLbmKg" : 74.83312130233394,
       "neckCm" : 41.840849999999996,
       "thighCm" : 64.48235
     },
     "nutritionTargets" : {
       "addedSugarMaxG" : 25,
-      "carbsG" : 458,
+      "carbsG" : 446,
       "climateNote" : "San Luis (709 m s.n.m. · 92% presión mar · 23°C \/ 42% HR)",
-      "fatMinFloorG" : 79,
-      "fatTargetG" : 94,
-      "fiberMinG" : 45,
+      "fatMinFloorG" : 77,
+      "fatTargetG" : 91,
+      "fiberMinG" : 44,
       "hydrationTargetMl" : 2570,
       "proteinG" : 140,
-      "targetKcal" : 3239,
-      "tdeeKcal" : 2939
+      "targetKcal" : 3161,
+      "tdeeKcal" : 2861
     },
+    "readinessScore" : 88.218,
     "resolvedAgeYears" : 17,
     "sleep" : {
       "caffeineFractionRemaining" : 0,
@@ -253,16 +255,17 @@
     "engineVersion" : 1,
     "nutritionTargets" : {
       "addedSugarMaxG" : 25,
-      "carbsG" : 450,
+      "carbsG" : 435,
       "climateNote" : "San Luis (709 m s.n.m. · 92% presión mar · 23°C \/ 42% HR)",
-      "fatMinFloorG" : 78,
-      "fatTargetG" : 92,
-      "fiberMinG" : 45,
+      "fatMinFloorG" : 76,
+      "fatTargetG" : 90,
+      "fiberMinG" : 44,
       "hydrationTargetMl" : 2570,
       "proteinG" : 140,
-      "targetKcal" : 3189,
-      "tdeeKcal" : 2939
+      "targetKcal" : 3111,
+      "tdeeKcal" : 2861
     },
+    "readinessScore" : 90,
     "resolvedAgeYears" : 17,
     "sleep" : {
       "caffeineFractionRemaining" : 0,

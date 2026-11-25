@@ -62,4 +62,8 @@ assert.equal(
   60
 );
 
+// 5. Henry (2005) BMR & fiberMinG parity between AxisCore Swift and JS preview
+assert.equal(jsZero.targets.tdee, Math.round(golden.zeroState.nutritionTargets.tdeeKcal), "Zero-state Henry TDEE must match Swift golden");
+assert.equal(jsZero.targets.fiberMinG, Math.round(golden.zeroState.nutritionTargets.fiberMinG), "Zero-state fiberMinG must match Swift golden");
+
 console.log("[PASS] golden_parity: AxisCore Swift <-> JS preview mathematical parity verified.");

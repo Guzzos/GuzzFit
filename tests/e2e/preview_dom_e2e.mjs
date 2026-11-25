@@ -327,25 +327,28 @@ const CASES = {
     assert.ok(!/<script[^>]+src=['"]https?:\/\//i.test(html), "Must have zero external script CDN dependencies");
     assert.ok(!/<link[^>]+href=['"]https?:\/\//i.test(html), "Must have zero external stylesheet CDN dependencies");
     assert.ok(/<svg[\s\S]*<\/svg>/i.test(html), "Must include inline SVG graphics");
-    assert.ok(fs.existsSync(path.join(REPO_ROOT, "preview", "assets", "guzzfit_body.glb")), "Must bundle real 3D GLB mesh");
+    assert.ok(fs.existsSync(path.join(REPO_ROOT, "preview", "assets", "guzzfit_body_male.glb")), "Must bundle real MakeHuman CC0 male GLB");
+    assert.ok(fs.existsSync(path.join(REPO_ROOT, "preview", "assets", "guzzfit_body_female.glb")), "Must bundle real MakeHuman CC0 female GLB");
     assert.ok(fs.existsSync(path.join(REPO_ROOT, "preview", "vendor", "three.min.js")), "Must vendor Three.js offline");
   },
 
   E2E_T1_F27_02() {
     const { html } = loadAndBootPreview();
-    assert.match(html, /guzzfit_body\.glb/, "3D body must load real GLB anatomical mesh");
+    assert.match(html, /guzzfit_body_male\.glb/, "3D body must load real MakeHuman male GLB");
     assert.match(html, /GLTFLoader/, "3D body must use Three.js GLTFLoader");
+    assert.match(html, /morphTargetInfluences/, "3D body must apply parametric cm morphTargets");
     assert.match(html, /L1–S1|L1-S1/i, "3D body must integrate lumbar spinal segments L1-S1");
   },
 
   E2E_T1_F27_03() {
     const { html } = loadAndBootPreview();
-    for (const axis of ["Fuerza", "Músculo", "Velocidad", "Salto", "Resistencia", "Columna"]) {
-      assert.ok(new RegExp(axis, "i").test(html), `Missing 6-axis Lab capability: ${axis}`);
+    for (const axis of ["Fuerza", "Músculo", "Velocidad", "Salto", "Resistencia"]) {
+      assert.ok(new RegExp(axis, "i").test(html), `Missing 5-axis Lab capability: ${axis}`);
     }
-    assert.match(html, /Historial de Progreso/i);
+    assert.match(html, /Historial Real de Progreso/i);
     assert.doesNotMatch(html, /\+1 cda aceite/i, "Frontend must not show +1 cda aceite clutter");
     assert.doesNotMatch(html, /Comida Social/i, "Frontend must not show Comida Social clutter");
+    assert.doesNotMatch(html, /API Key/i, "UI must not expose Google AI Studio API Key inputs");
   },
 
   E2E_T1_F27_04() {
@@ -411,13 +414,13 @@ const CASES = {
   E2E_T3_24() {
     const { html } = loadAndBootPreview();
     assert.match(html, /7\.5|67\.5/, "Must display Home barbell plate range {7.5..67.5} kg");
-    assert.match(html, /240\s*fps/i, "Must display 240 fps MyJump lab");
-    assert.match(html, /Sargent/i);
+    assert.match(html, /Salto \(cm\)/i, "Must provide jump test input in Lab");
+    assert.match(html, /San Luis|Mendoza|C[oó]rdoba/i);
   },
 
   E2E_T3_25() {
     const { html } = loadAndBootPreview();
-    assert.match(html, /hasYest/, "Repetir ayer must be strictly conditional on yesterday meals");
+    assert.match(html, /viewNutritionPro/i, "Must include hidden Fitia Pro view");
     assert.match(html, /Undo|Deshacer/i, "Must include Undo toast");
     assert.match(html, /0\s*\/\s*6/, "Lab Studies must show 0/6 coverage");
   },

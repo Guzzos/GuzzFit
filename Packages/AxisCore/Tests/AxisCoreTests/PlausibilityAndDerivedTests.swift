@@ -1,0 +1,101 @@
+import Foundation
+import XCTest
+@testable import AxisCore
+
+final class PlausibilityAndDerivedTests: XCTestCase {
+    func testWeightPlausibilityRejects10KgIn24Hours() {
+        let now = Date()
+        let yesterday = now.addingTimeInterval(-12 * 3600)
+        let history = [
+            MeasurementEvent(logicalDate: "2026-11-24", recordedAtMs: Int64(yesterday.timeIntervalSince1970 * 1000), kind: .weightKg, value: 70.0, unit: "kg")
+        ]
+        let verdict = PlausibilityEngine.evaluateWeight(newKg: 80.0, at: now, history: history)
+        guard case let .reject(reason) = verdict else {
+            return XCTFail("Expected .reject for +10 kg in 12h, got \(verdict)")
+        }
+        XCTAssertTrue(reason.contains("24 h"))
+    }
+
+    func testWeightPlausibilityConfirms10KgIn30Days() {
+        let now = Date()
+        let monthAgo = now.addingTimeInterval(-30 * 86400)
+        let history = [
+            MeasurementEvent(logicalDate: "2026-10-26", recordedAtMs: Int64(monthAgo.timeIntervalSince1970 * 1000), kind: .weightKg, value: 70.0, unit: "kg")
+        ]
+        let verdict = PlausibilityEngine.evaluateWeight(newKg: 80.0, at: now, history: history)
+        guard case .confirm = verdict else {
+            return XCTFail("Expected .confirm for +10 kg in 30 days, got \(verdict)")
+        }
+    }
+
+    func testHeightAllowsModestGrowthAt17AndRejectsDrop() {
+        let now = Date()
+        let history = [
+            MeasurementEvent(logicalDate: "2026-10-01", recordedAtMs: Int64(now.addingTimeInterval(-45 * 86400).timeIntervalSince1970 * 1000), kind: .heightCm, value: 171.0, unit: "cm")
+        ]
+        XCTAssertEqual(PlausibilityEngine.evaluateHeight(newCm: 172.0, ageYears: 17, history: history), .accept)
+        guard case .reject = PlausibilityEngine.evaluateHeight(newCm: 169.0, ageYears: 17, history: history) else {
+            return XCTFail("Expected height drop > 1cm to be rejected")
+        }
+    }
+
+    func testDerivedStateZeroDataDefaultsToNilCompositionAndUnratedCapabilities() {
+        let state = DerivedStateEngine.derive(
+            profile: AthleteBaselineProfile(),
+            events: DerivedEventLog(),
+            now: Date()
+        )
+        XCTAssertNil(state.bodyComposition)
+        XCTAssertNil(state.naturalCeiling)
+        XCTAssertTrue(state.capabilities.allSatisfy { $0.scorePct == nil && $0.measuredLabel == "Sin evaluar" })
+        XCTAssertFalse(state.todayActions.isEmpty)
+    }
+
+    func testDerivedStateCascadesMeasuresToFFMIAndRegionalHydration() {
+        let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
+        let events = DerivedEventLog(
+            measurements: [
+                MeasurementEvent(logicalDate: "2026-11-25", recordedAtMs: nowMs, kind: .weightKg, value: 70.0, unit: "kg"),
+                MeasurementEvent(logicalDate: "2026-11-25", recordedAtMs: nowMs, kind: .heightCm, value: 171.0, unit: "cm"),
+                MeasurementEvent(logicalDate: "2026-11-25", recordedAtMs: nowMs, kind: .waistCm, value: 76.0, unit: "cm"),
+                MeasurementEvent(logicalDate: "2026-11-25", recordedAtMs: nowMs, kind: .neckCm, value: 37.0, unit: "cm"),
+                MeasurementEvent(logicalDate: "2026-11-25", recordedAtMs: nowMs, kind: .wristCm, value: 16.5, unit: "cm"),
+                MeasurementEvent(logicalDate: "2026-11-25", recordedAtMs: nowMs, kind: .ankleCm, value: 21.5, unit: "cm"),
+            ],
+            sleepNightsHours: [6.0, 6.2]
+        )
+        let mendozaProfile = AthleteBaselineProfile(goal: AthleteGoalInput(sex: .male, province: .mendoza, objective: .leanMuscleStages))
+        let state = DerivedStateEngine.derive(profile: mendozaProfile, events: events, now: Date())
+
+        XCTAssertNotNil(state.bodyComposition)
+        XCTAssertNotNil(state.naturalCeiling)
+        XCTAssertNotNil(state.goalPlan)
+        XCTAssertGreaterThanOrEqual(state.nutritionTargets.fatMinFloorG, 63.0)
+        XCTAssertTrue(state.nutritionTargets.climateNote.contains("Mendoza"))
+        XCTAssertEqual(state.capabilities.first(where: { $0.axis == .hypertrophy })?.scorePct != nil, true)
+    }
+
+    func testVolumetricCoachParsesTaperDimensionsAndPercentages() {
+        let res = CoachNLPEngine.parseVolumetric(
+            "taper 15x10x5 cm: 50% arroz, 35% pollo, 15% ensalada",
+            province: .sanLuis
+        )
+        XCTAssertEqual(res.totalVolumeCm3, 585.0, accuracy: 2.0)
+        XCTAssertEqual(res.estimatedItems.count, 3)
+        XCTAssertEqual(res.errorMarginPct, 12)
+        XCTAssertTrue(res.requiresUserConfirmation)
+    }
+
+    func testUserDatabaseV2RecordsEventsSleepAndContainers() throws {
+        let path = FileManager.default.temporaryDirectory
+            .appendingPathComponent("guzzfit_v2_\(UUID().uuidString).sqlite").path
+        let db = try UserDatabase(path: path)
+        try db.recordMeasurementEvent(MeasurementEvent(logicalDate: "2026-11-25", kind: .weightKg, value: 70.0, unit: "kg"))
+        try db.recordSleepSession(SleepSessionRecord(logicalDate: "2026-11-25", bedMs: 1_000_000, wakeMs: 29_800_000, source: "manual", isNap: false))
+        try db.saveUserContainer(UserContainerRecord(id: "vaso", name: "Mi Vaso", volumeMl: 300, calibrated: true))
+
+        XCTAssertEqual(try db.fetchMeasurementEvents(kind: .weightKg).count, 1)
+        XCTAssertEqual(try db.fetchSleepSessions().count, 1)
+        XCTAssertEqual(try db.fetchUserContainers().first?.volumeMl, 300)
+    }
+}

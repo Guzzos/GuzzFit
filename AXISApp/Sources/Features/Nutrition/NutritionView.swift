@@ -77,6 +77,7 @@ public struct NutritionView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: layout.cardSpacing) {
                     dailyMacroSummaryCard
+                    fitiaProSignalsCard
                     quickActionsBarCard
                     searchAndBarcodeCard
                     combosAndRecipesCard
@@ -116,7 +117,7 @@ public struct NutritionView: View {
     }
 
     private var dailyMacroSummaryCard: some View {
-        let rx = dailyStore.prescription
+        let targets = dailyStore.derivedState.nutritionTargets
         let proteinToday = dailyStore.totalProteinTodayG
         let carbsToday = dailyStore.todayMeals.reduce(0.0) { $0 + $1.totalCarbsG }
         let fatToday = dailyStore.todayMeals.reduce(0.0) { $0 + $1.totalFatG }
@@ -127,29 +128,80 @@ public struct NutritionView: View {
                     AxisMetricReadout(
                         label: "Calorías Hoy",
                         value: "\(Int(dailyStore.totalCaloriesToday.rounded()))",
-                        unit: "/ \(Int(rx.calorieTarget.rounded())) kcal",
+                        unit: "/ \(Int(targets.targetKcal.rounded())) kcal",
                         formula: FormulaCatalog.adaptiveTDEE
                     )
                     Spacer()
                     AxisMetricReadout(
                         label: "Hidratación",
                         value: "\(Int(dailyStore.waterIntakeMlToday.rounded()))",
-                        unit: "/ \(Int(rx.hydrationTargetMl.rounded())) ml",
+                        unit: "/ \(Int(targets.hydrationTargetMl.rounded())) ml",
                         formula: FormulaCatalog.heatIndexHydration
                     )
                 }
 
                 HStack(spacing: 12) {
-                    macroChip("Prot", current: proteinToday, target: rx.proteinTargetG, tint: palette.trafficGreen)
-                    macroChip("Carbs", current: carbsToday, target: rx.carbsTargetG, tint: palette.accent)
-                    macroChip("Grasas", current: fatToday, target: rx.fatTargetG, tint: palette.trafficYellow)
+                    macroChip("Prot", current: proteinToday, target: targets.proteinG, tint: palette.trafficGreen)
+                    macroChip("Carbs", current: carbsToday, target: targets.carbsG, tint: palette.accent)
+                    macroChip("Grasas", current: fatToday, target: targets.fatTargetG, tint: palette.trafficYellow)
                 }
+
+                Text(targets.climateNote)
+                    .font(.caption2)
+                    .foregroundStyle(palette.textSecondary)
 
                 if let statusBanner {
                     Text(statusBanner)
                         .font(AxisTypography.caption)
                         .foregroundStyle(palette.trafficGreen)
                 }
+            }
+        }
+    }
+
+    private var fitiaProSignalsCard: some View {
+        let targets = dailyStore.derivedState.nutritionTargets
+        let fatToday = dailyStore.todayMeals.reduce(0.0) { $0 + $1.totalFatG }
+        let fiberToday = dailyStore.todayMeals.reduce(0.0) { $0 + (($1.fiber100g ?? 0.0) * $1.weightGrams / 100.0) }
+        let addedSugar = dailyStore.todayMeals.reduce(0.0) { $0 + ($1.sugarClass == "added" ? (($1.sugars100g ?? 0.0) * $1.weightGrams / 100.0) : 0.0) }
+        let totalKcal = max(1.0, dailyStore.totalCaloriesToday)
+        let sugarReportedKcal = dailyStore.todayMeals.filter { $0.sugars100g != nil }.reduce(0.0) { $0 + $1.totalKcal }
+        let coveragePct = dailyStore.todayMeals.isEmpty ? 0.0 : (sugarReportedKcal / totalKcal) * 100.0
+        let signals = GoalEngine.evaluateClinicalSignals(
+            loggedFatG: fatToday,
+            fatMinFloorG: targets.fatMinFloorG,
+            loggedAddedSugarG: addedSugar,
+            addedSugarMaxG: targets.addedSugarMaxG,
+            loggedFiberG: fiberToday,
+            sugarDataCoveragePct: coveragePct,
+            sleepHours: dailyStore.derivedState.sleep.lastNightHours
+        )
+
+        return AxisCard {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text("Fitia Pro · Sub-macros y Salud")
+                        .font(AxisTypography.cardTitle)
+                        .foregroundStyle(palette.textPrimary)
+                    Spacer()
+                    Text("Cobertura \(Int(coveragePct.rounded()))%")
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(palette.textSecondary)
+                }
+
+                HStack(spacing: 10) {
+                    AxisMetricReadout(label: "Fibra", value: "\(Int(fiberToday.rounded()))", unit: "/ \(Int(targets.fiberMinG)) g")
+                    AxisMetricReadout(label: "Azúcar añ. (est.)", value: "\(Int(addedSugar.rounded()))", unit: "/ \(Int(targets.addedSugarMaxG)) g")
+                    AxisMetricReadout(label: "Piso Grasas", value: "\(Int(fatToday.rounded()))", unit: "/ \(Int(targets.fatMinFloorG)) g")
+                }
+
+                Text("Acné (\(signals.acneVerdict.rawValue)): \(signals.acneNote)")
+                    .font(AxisTypography.caption)
+                    .foregroundStyle(palette.textSecondary)
+
+                Text("Hormonal (\(signals.testosteroneVerdict.rawValue)): \(signals.testosteroneNote)")
+                    .font(AxisTypography.caption)
+                    .foregroundStyle(palette.textSecondary)
             }
         }
     }
@@ -169,7 +221,7 @@ public struct NutritionView: View {
     }
 
     private var hasYesterdayMeals: Bool {
-        ((try? container.databaseManager.userDatabase?.fetchMeals(logicalDate: yesterdayLogicalDate)) ?? []).isEmpty == false
+        ((try? container.databaseManager.userDatabase?.fetchMealLogs(logicalDate: yesterdayLogicalDate)) ?? []).isEmpty == false
     }
 
     private var quickActionsBarCard: some View {

@@ -14,7 +14,7 @@ public final class UserDatabase: Sendable {
     private let dbPool: DatabasePool
 
     private static let sqliteMagic = Data("SQLite format 3\0".utf8)
-    public static let currentSchemaVersion = 1
+    public static let currentSchemaVersion = 2
 
     public init(
         path: String,
@@ -69,7 +69,8 @@ public final class UserDatabase: Sendable {
         }
 
         var allMigrations: [(version: Int, migrate: @Sendable (Database) throws -> Void)] = [
-            (1, Self.migrateToV1)
+            (1, Self.migrateToV1),
+            (2, Self.migrateToV2),
         ]
         allMigrations.append(contentsOf: extraMigrations)
         let pending = allMigrations
@@ -458,5 +459,119 @@ public final class UserDatabase: Sendable {
                 value TEXT NOT NULL
             );
         """)
+    }
+
+    private static func migrateToV2(_ db: Database) throws {
+        // Additive columns on meal_logs for Fitia Pro sub-macros & meal slots
+        let mealCols = try Row.fetchAll(db, sql: "PRAGMA table_info(meal_logs)").map { ($0["name"] as? String) ?? "" }
+        if !mealCols.contains("sugars_100g") {
+            try db.execute(sql: "ALTER TABLE meal_logs ADD COLUMN sugars_100g REAL")
+        }
+        if !mealCols.contains("sugar_class") {
+            try db.execute(sql: "ALTER TABLE meal_logs ADD COLUMN sugar_class TEXT")
+        }
+        if !mealCols.contains("sat_fat_100g") {
+            try db.execute(sql: "ALTER TABLE meal_logs ADD COLUMN sat_fat_100g REAL")
+        }
+        if !mealCols.contains("mono_fat_100g") {
+            try db.execute(sql: "ALTER TABLE meal_logs ADD COLUMN mono_fat_100g REAL")
+        }
+        if !mealCols.contains("poly_fat_100g") {
+            try db.execute(sql: "ALTER TABLE meal_logs ADD COLUMN poly_fat_100g REAL")
+        }
+        if !mealCols.contains("meal_slot") {
+            try db.execute(sql: "ALTER TABLE meal_logs ADD COLUMN meal_slot TEXT")
+        }
+
+        try db.execute(sql: """
+            CREATE TABLE IF NOT EXISTS measurement_events (
+                id TEXT PRIMARY KEY,
+                logical_date TEXT NOT NULL,
+                recorded_at_ms INTEGER NOT NULL,
+                kind TEXT NOT NULL,
+                value REAL NOT NULL,
+                unit TEXT NOT NULL,
+                source TEXT NOT NULL,
+                plausibility TEXT NOT NULL,
+                protocol_note TEXT
+            );
+            CREATE INDEX IF NOT EXISTS idx_measurement_kind_ts ON measurement_events(kind, recorded_at_ms);
+
+            CREATE TABLE IF NOT EXISTS sleep_sessions (
+                id TEXT PRIMARY KEY,
+                logical_date TEXT NOT NULL,
+                bed_ms INTEGER NOT NULL,
+                wake_ms INTEGER,
+                source TEXT NOT NULL,
+                is_nap INTEGER NOT NULL DEFAULT 0
+            );
+            CREATE INDEX IF NOT EXISTS idx_sleep_sessions_date ON sleep_sessions(logical_date, bed_ms);
+
+            CREATE TABLE IF NOT EXISTS user_containers (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                volume_ml REAL NOT NULL,
+                inner_dims_cm TEXT,
+                calibrated INTEGER NOT NULL DEFAULT 0
+            );
+        """)
+    }
+
+    // MARK: - V2 Events (Measurements, Sleep Sessions, User Containers)
+
+    public func recordMeasurementEvent(_ event: MeasurementEvent) throws {
+        let record = MeasurementEventRecord(from: event)
+        try dbPool.write { db in
+            try record.insert(db)
+        }
+    }
+
+    public func fetchMeasurementEvents(kind: MeasurementKind? = nil) throws -> [MeasurementEvent] {
+        try dbPool.read { db in
+            let records: [MeasurementEventRecord]
+            if let kind {
+                records = try MeasurementEventRecord.fetchAll(
+                    db,
+                    sql: "SELECT * FROM measurement_events WHERE kind = ? ORDER BY recorded_at_ms ASC",
+                    arguments: [kind.rawValue]
+                )
+            } else {
+                records = try MeasurementEventRecord.fetchAll(
+                    db,
+                    sql: "SELECT * FROM measurement_events ORDER BY recorded_at_ms ASC"
+                )
+            }
+            return records.compactMap { $0.toEvent() }
+        }
+    }
+
+    public func recordSleepSession(_ session: SleepSessionRecord) throws {
+        try dbPool.write { db in
+            try session.save(db)
+        }
+    }
+
+    public func fetchSleepSessions() throws -> [SleepSessionRecord] {
+        try dbPool.read { db in
+            try SleepSessionRecord.fetchAll(
+                db,
+                sql: "SELECT * FROM sleep_sessions ORDER BY bed_ms ASC"
+            )
+        }
+    }
+
+    public func saveUserContainer(_ container: UserContainerRecord) throws {
+        try dbPool.write { db in
+            try container.save(db)
+        }
+    }
+
+    public func fetchUserContainers() throws -> [UserContainerRecord] {
+        try dbPool.read { db in
+            try UserContainerRecord.fetchAll(
+                db,
+                sql: "SELECT * FROM user_containers ORDER BY name ASC"
+            )
+        }
     }
 }

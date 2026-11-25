@@ -17,7 +17,7 @@ final class UserDatabaseTests: XCTestCase {
 
         XCTAssertEqual(diag.journalMode.lowercased(), "wal")
         XCTAssertGreaterThanOrEqual(diag.busyTimeoutMs, 5000)
-        XCTAssertEqual(diag.userVersion, 1)
+        XCTAssertEqual(diag.userVersion, UserDatabase.currentSchemaVersion)
         XCTAssertTrue(diag.integrityOK)
     }
 
@@ -149,7 +149,7 @@ final class UserDatabaseTests: XCTestCase {
             try UserDatabase(
                 path: path,
                 extraMigrations: [
-                    (2, { db in
+                    (UserDatabase.currentSchemaVersion + 1, { db in
                         try db.execute(sql: "CREATE TABLE temp_should_rollback (x INT)")
                         throw ForcedMigrationError()
                     })
@@ -162,7 +162,7 @@ final class UserDatabaseTests: XCTestCase {
 
         let reopened = try UserDatabase(path: path)
         let diag = try reopened.diagnostics()
-        XCTAssertEqual(diag.userVersion, 1)
+        XCTAssertEqual(diag.userVersion, UserDatabase.currentSchemaVersion)
         XCTAssertTrue(diag.integrityOK)
         XCTAssertEqual(try reopened.fetchMealLogs(logicalDate: "2026-11-22").count, 1)
     }

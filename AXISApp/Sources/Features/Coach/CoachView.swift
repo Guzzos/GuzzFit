@@ -94,21 +94,17 @@ public struct CoachView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
                     AxisPillBadge(
-                        settingsStore.byokGeminiEnabled ? "BYOK Gemini · PII Scrubbed" : "Coach Offline Rioplatense",
-                        systemImage: settingsStore.byokGeminiEnabled ? "lock.shield.fill" : "waveform",
-                        tint: settingsStore.byokGeminiEnabled ? palette.trafficGreen : palette.accent
+                        "Coach 100% Offline · Privacidad PII",
+                        systemImage: "lock.shield.fill",
+                        tint: palette.trafficGreen
                     )
                     Spacer()
                     AxisTrafficBadge(trafficLight: dailyStore.prescription.spineTrafficLight)
                 }
 
-                Text(
-                    settingsStore.byokGeminiEnabled
-                    ? "PIIScrubber anonimiza contexto (~500 tokens) antes de Gemini (\(settingsStore.geminiModelId)). SpineEngine y PrescriptionEngine validan cada ejercicio localmente."
-                    : "Motor offline 100% local (CoachNLPEngine + SpineEngine). Podés activar BYOK Gemini desde Ajustes."
-                )
-                .font(AxisTypography.caption)
-                .foregroundStyle(palette.textSecondary)
+                Text("Motor 100% local sin API keys ni envíos externos (CoachNLPEngine + Recipientes Volumétricos + SpineEngine).")
+                    .font(AxisTypography.caption)
+                    .foregroundStyle(palette.textSecondary)
 
                 if let statusMessage {
                     Text(statusMessage)
@@ -243,7 +239,7 @@ public struct CoachView: View {
         let draft = await container.geminiCoachService.processCoachInput(
             text,
             snapshot: dailyStore.snapshot,
-            byokEnabled: settingsStore.byokGeminiEnabled
+            byokEnabled: false
         )
         draftCard = draft
         editablePainEnabled = (draft.nlpParse.detectedPainLevel != nil)

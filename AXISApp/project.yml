@@ -41,3 +41,16 @@ targets:
     dependencies:
       - package: AxisCore
         product: AxisCore
+
+  AXISUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: UITests
+    settings:
+      base:
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: AXISApp

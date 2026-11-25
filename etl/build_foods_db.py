@@ -862,6 +862,10 @@ def build_sqlite_database(
                 folate_ug REAL,
                 omega3_g REAL,
                 cholesterol_mg REAL,
+                sugars_100g REAL,
+                sugar_class TEXT,
+                mono_fat_100g REAL,
+                poly_fat_100g REAL,
                 quality_score REAL NOT NULL
             );
 
@@ -888,9 +892,21 @@ def build_sqlite_database(
                 fiber_100g, sat_fat_100g, sodium_mg, potassium_mg, calcium_mg,
                 iron_mg, zinc_mg, phosphorus_mg, magnesium_mg,
                 vit_c_mg, vit_d_ug, vit_b12_ug, folate_ug, omega3_g, cholesterol_mg,
+                sugars_100g, sugar_class, mono_fat_100g, poly_fat_100g,
                 quality_score
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """
+
+        def infer_sugar_class(row: dict[str, Any]) -> str:
+            if row.get("sugar_class"):
+                return str(row["sugar_class"])
+            cat = normalize_text(row.get("category") or "")
+            name = normalize_text(row.get("name_es") or "")
+            if "fruta" in cat or any(w in name for w in ["banana", "manzana", "naranja", "pera", "durazno", "frutilla", "mandarina", "kiwi", "uva"]):
+                return "natural"
+            if "azuc" in cat or any(w in name for w in ["gaseosa", "alfajor", "galletita", "caramelo", "dulce", "azucar", "chocolate", "postre", "helado", "jugo"]):
+                return "added"
+            return "unknown"
 
         valid_params: list[tuple[Any, ...]] = []
         for row in rows:
@@ -936,6 +952,10 @@ def build_sqlite_database(
                 row.get("folate_ug"),
                 row.get("omega3_g"),
                 row.get("cholesterol_mg"),
+                row.get("sugars_100g"),
+                infer_sugar_class(row),
+                row.get("mono_fat_100g"),
+                row.get("poly_fat_100g"),
                 row.get("quality_score", 1.0),
             ))
 

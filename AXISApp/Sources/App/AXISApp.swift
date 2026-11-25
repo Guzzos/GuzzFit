@@ -56,7 +56,7 @@ public struct AXISApp: App {
                 onRollbackBak: { container.rollbackDatabaseFromBackup() },
                 onResetConfirmed: { container.resetUserDatabaseFromScratch() }
             )
-        } else if !container.settingsStore.hasCompletedOnboarding {
+        } else if !container.settingsStore.hasCompletedOnboarding && !CommandLine.arguments.contains("-SkipOnboarding") {
             OnboardingFlow(
                 dailyStore: container.dailyStore,
                 settingsStore: container.settingsStore

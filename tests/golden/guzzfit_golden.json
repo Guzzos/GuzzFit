@@ -1,0 +1,290 @@
+{
+  "calibratedMendoza" : {
+    "bodyComposition" : {
+      "bodyFatPct" : 10.891930615011972,
+      "ffmi" : 21.33157161844384,
+      "ffmiNormalized" : 21.89857161844384,
+      "leanMassKg" : 62.375648569491624,
+      "uncertaintyPct" : 3.5,
+      "weightTrend7dKg" : 70,
+      "whtr" : 0.4444444444444444
+    },
+    "capabilities" : [
+      {
+        "axis" : "Fuerza",
+        "measuredLabel" : "Sin evaluar",
+        "referenceBasis" : "Requiere 1ª serie registrada"
+      },
+      {
+        "axis" : "Músculo",
+        "measuredLabel" : "FFMI 21.9 ± 0.9",
+        "referenceBasis" : "vs tu techo Casey Butt",
+        "scorePct" : 84.10013306644731
+      },
+      {
+        "axis" : "Velocidad",
+        "measuredLabel" : "Sin evaluar",
+        "referenceBasis" : "Bloqueado en Fase 1"
+      },
+      {
+        "axis" : "Salto",
+        "measuredLabel" : "38.4 cm",
+        "referenceBasis" : "vs norma pub. 17 años (Taylor)",
+        "scorePct" : 69.81818181818181
+      },
+      {
+        "axis" : "Resistencia",
+        "measuredLabel" : "Sin evaluar",
+        "referenceBasis" : "Requiere 1ª carrera o caminata"
+      }
+    ],
+    "engineVersion" : 1,
+    "goalPlan" : {
+      "calorieSurplusOrDeficitKcal" : 300,
+      "currentLeanMassKg" : 62.375648569491624,
+      "estimatedWeeksForStage" : 19,
+      "explanation" : "Etapa de +3.0 kg magros (superávit moderado +300 kcal para cuidar composición y columna).",
+      "naturalCeilingLeanMassKg" : 74.48176413835846,
+      "nextStageTargetLeanKg" : 65.37564856949163,
+      "weeklyGainTargetKg" : 0.22
+    },
+    "naturalCeiling" : {
+      "armCm" : 42.40485,
+      "calfCm" : 42.470800000000004,
+      "chestCm" : 113.99929999999999,
+      "forearmCm" : 33.4761,
+      "maxBodyweightKg" : 83.58588021536279,
+      "maxLbmKg" : 74.48176413835846,
+      "neckCm" : 41.840849999999996,
+      "thighCm" : 64.48235
+    },
+    "nutritionTargets" : {
+      "addedSugarMaxG" : 25,
+      "carbsG" : 458,
+      "climateNote" : "Mendoza (769 m s.n.m. · 91% presión mar · 24°C \/ 35% HR)",
+      "fatMinFloorG" : 79,
+      "fatTargetG" : 94,
+      "fiberMinG" : 45,
+      "hydrationTargetMl" : 2630,
+      "proteinG" : 140,
+      "targetKcal" : 3239,
+      "tdeeKcal" : 2939
+    },
+    "sleep" : {
+      "caffeineFractionRemaining" : 0,
+      "ewmaDebtHours" : 0.29700000000000004,
+      "lastNightHours" : 8,
+      "napReason" : "Tu deuda de sueño es baja (0.3 h).",
+      "napRecommended" : false,
+      "napTitle" : "Hoy no conviene siesta"
+    },
+    "spineTrafficLight" : "green",
+    "todayActions" : [
+      {
+        "category" : "nutricion",
+        "id" : "protein_gap",
+        "reason" : "Es la pieza clave para tu objetivo de masa magra sin exceder azúcares añadidos.",
+        "title" : "Sumá 140 g de proteína hoy"
+      }
+    ],
+    "trainingEmphasisSets" : {
+
+    }
+  },
+  "calibratedSanLuis" : {
+    "bodyComposition" : {
+      "bodyFatPct" : 10.891930615011972,
+      "ffmi" : 21.33157161844384,
+      "ffmiNormalized" : 21.89857161844384,
+      "leanMassKg" : 62.375648569491624,
+      "uncertaintyPct" : 3.5,
+      "weightTrend7dKg" : 70,
+      "whtr" : 0.4444444444444444
+    },
+    "capabilities" : [
+      {
+        "axis" : "Fuerza",
+        "measuredLabel" : "Sin evaluar",
+        "referenceBasis" : "Requiere 1ª serie registrada"
+      },
+      {
+        "axis" : "Músculo",
+        "measuredLabel" : "FFMI 21.9 ± 0.9",
+        "referenceBasis" : "vs tu techo Casey Butt",
+        "scorePct" : 84.10013306644731
+      },
+      {
+        "axis" : "Velocidad",
+        "measuredLabel" : "Sin evaluar",
+        "referenceBasis" : "Bloqueado en Fase 1"
+      },
+      {
+        "axis" : "Salto",
+        "measuredLabel" : "38.4 cm",
+        "referenceBasis" : "vs norma pub. 17 años (Taylor)",
+        "scorePct" : 69.81818181818181
+      },
+      {
+        "axis" : "Resistencia",
+        "measuredLabel" : "Sin evaluar",
+        "referenceBasis" : "Requiere 1ª carrera o caminata"
+      }
+    ],
+    "engineVersion" : 1,
+    "goalPlan" : {
+      "calorieSurplusOrDeficitKcal" : 300,
+      "currentLeanMassKg" : 62.375648569491624,
+      "estimatedWeeksForStage" : 19,
+      "explanation" : "Etapa de +3.0 kg magros (superávit moderado +300 kcal para cuidar composición y columna).",
+      "naturalCeilingLeanMassKg" : 74.48176413835846,
+      "nextStageTargetLeanKg" : 65.37564856949163,
+      "weeklyGainTargetKg" : 0.22
+    },
+    "naturalCeiling" : {
+      "armCm" : 42.40485,
+      "calfCm" : 42.470800000000004,
+      "chestCm" : 113.99929999999999,
+      "forearmCm" : 33.4761,
+      "maxBodyweightKg" : 83.58588021536279,
+      "maxLbmKg" : 74.48176413835846,
+      "neckCm" : 41.840849999999996,
+      "thighCm" : 64.48235
+    },
+    "nutritionTargets" : {
+      "addedSugarMaxG" : 25,
+      "carbsG" : 458,
+      "climateNote" : "San Luis (709 m s.n.m. · 92% presión mar · 23°C \/ 42% HR)",
+      "fatMinFloorG" : 79,
+      "fatTargetG" : 94,
+      "fiberMinG" : 45,
+      "hydrationTargetMl" : 2570,
+      "proteinG" : 140,
+      "targetKcal" : 3239,
+      "tdeeKcal" : 2939
+    },
+    "sleep" : {
+      "caffeineFractionRemaining" : 0,
+      "ewmaDebtHours" : 0.29700000000000004,
+      "lastNightHours" : 8,
+      "napReason" : "Tu deuda de sueño es baja (0.3 h).",
+      "napRecommended" : false,
+      "napTitle" : "Hoy no conviene siesta"
+    },
+    "spineTrafficLight" : "green",
+    "todayActions" : [
+      {
+        "category" : "nutricion",
+        "id" : "protein_gap",
+        "reason" : "Es la pieza clave para tu objetivo de masa magra sin exceder azúcares añadidos.",
+        "title" : "Sumá 140 g de proteína hoy"
+      }
+    ],
+    "trainingEmphasisSets" : {
+
+    }
+  },
+  "generatedFrom" : "AxisCore v5.1",
+  "volumetricTaper" : {
+    "containerUsed" : "Taper 15×10×5 cm",
+    "detectedWaterMl" : 0,
+    "errorMarginPct" : 12,
+    "estimatedItems" : [
+      {
+        "carbsG" : 70.2,
+        "estimatedGrams" : 249,
+        "fatG" : 0.7,
+        "foodName" : "Arroz blanco cocido",
+        "kcal" : 324,
+        "proteinG" : 6.7,
+        "shareFraction" : 0.5
+      },
+      {
+        "carbsG" : 0,
+        "estimatedGrams" : 195,
+        "fatG" : 7,
+        "foodName" : "Pechuga de pollo cocida",
+        "kcal" : 322,
+        "proteinG" : 60.5,
+        "shareFraction" : 0.35
+      },
+      {
+        "carbsG" : 1.3,
+        "estimatedGrams" : 32,
+        "fatG" : 0.1,
+        "foodName" : "Ensalada mixta",
+        "kcal" : 7,
+        "proteinG" : 0.4,
+        "shareFraction" : 0.15
+      }
+    ],
+    "requiresUserConfirmation" : true,
+    "totalVolumeCm3" : 585
+  },
+  "zeroState" : {
+    "capabilities" : [
+      {
+        "axis" : "Fuerza",
+        "measuredLabel" : "Sin evaluar",
+        "referenceBasis" : "Requiere 1ª serie registrada"
+      },
+      {
+        "axis" : "Músculo",
+        "measuredLabel" : "Sin evaluar",
+        "referenceBasis" : "Cargá peso, altura, cintura y cuello"
+      },
+      {
+        "axis" : "Velocidad",
+        "measuredLabel" : "Sin evaluar",
+        "referenceBasis" : "Bloqueado en Fase 1"
+      },
+      {
+        "axis" : "Salto",
+        "measuredLabel" : "Sin evaluar",
+        "referenceBasis" : "Requiere test CMJ o Sargent"
+      },
+      {
+        "axis" : "Resistencia",
+        "measuredLabel" : "Sin evaluar",
+        "referenceBasis" : "Requiere 1ª carrera o caminata"
+      }
+    ],
+    "engineVersion" : 1,
+    "nutritionTargets" : {
+      "addedSugarMaxG" : 25,
+      "carbsG" : 450,
+      "climateNote" : "San Luis (709 m s.n.m. · 92% presión mar · 23°C \/ 42% HR)",
+      "fatMinFloorG" : 78,
+      "fatTargetG" : 92,
+      "fiberMinG" : 45,
+      "hydrationTargetMl" : 2570,
+      "proteinG" : 140,
+      "targetKcal" : 3189,
+      "tdeeKcal" : 2939
+    },
+    "sleep" : {
+      "caffeineFractionRemaining" : 0,
+      "ewmaDebtHours" : 0,
+      "napReason" : "Tu deuda de sueño es baja (0.0 h).",
+      "napRecommended" : false,
+      "napTitle" : "Hoy no conviene siesta"
+    },
+    "spineTrafficLight" : "green",
+    "todayActions" : [
+      {
+        "category" : "lab",
+        "id" : "calibrate_measures",
+        "reason" : "Peso, altura, cintura y cuello destraban tu FFMI real, objetivos por etapa y cuerpo 3D calibrado.",
+        "title" : "Cargá tus 4 medidas base en Lab"
+      },
+      {
+        "category" : "nutricion",
+        "id" : "protein_gap",
+        "reason" : "Es la pieza clave para tu objetivo de masa magra sin exceder azúcares añadidos.",
+        "title" : "Sumá 140 g de proteína hoy"
+      }
+    ],
+    "trainingEmphasisSets" : {
+
+    }
+  }
+}

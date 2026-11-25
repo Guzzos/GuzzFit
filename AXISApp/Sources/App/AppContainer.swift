@@ -32,6 +32,16 @@ public final class DailyStore {
     public var baselineFingerTaps: Int = 62
     public var latestFingerTapRatio: Double?
 
+    public private(set) var measurementEvents: [MeasurementEvent] = []
+    public private(set) var sleepSessions: [SleepSessionRecord] = []
+    public private(set) var userContainers: [UserContainerSpec] = UserContainerSpec.defaultArgentineContainers
+    public var athleteGoal: AthleteGoalInput = AthleteGoalInput()
+    public var activeSleepBedMs: Int64?
+    public private(set) var derivedState: DerivedState = DerivedStateEngine.derive(
+        profile: AthleteBaselineProfile(),
+        events: DerivedEventLog()
+    )
+
     public var logicalCutoffHour: Int
 
     private let databaseManager: DatabaseManager
@@ -117,7 +127,154 @@ public final class DailyStore {
         if let workouts = try? userDB.fetchWorkoutSets(logicalDate: day) {
             todayWorkouts = workouts
         }
+        if let events = try? userDB.fetchMeasurementEvents() {
+            measurementEvents = events
+        }
+        if let sleeps = try? userDB.fetchSleepSessions() {
+            sleepSessions = sleeps
+            activeSleepBedMs = sleeps.last(where: { $0.wakeMs == nil })?.bedMs
+        }
+        if let savedContainers = try? userDB.fetchUserContainers(), !savedContainers.isEmpty {
+            let defaultsById = Dictionary(uniqueKeysWithValues: UserContainerSpec.defaultArgentineContainers.map { ($0.id, $0) })
+            userContainers = savedContainers.map { rec in
+                var base = defaultsById[rec.id] ?? UserContainerSpec(id: rec.id, name: rec.name, volumeMl: rec.volumeMl)
+                base.volumeMl = rec.volumeMl
+                base.calibrated = rec.calibrated
+                return base
+            }
+        }
+        recomputeDerivedState(now: now)
         bodyMapDataVersion &+= 1
+    }
+
+    public func recomputeDerivedState(now: Date = Date()) {
+        let totalKcal = todayMeals.reduce(0.0) { $0 + $1.totalKcal }
+        let totalProt = todayMeals.reduce(0.0) { $0 + $1.totalProteinG }
+        let totalFat = todayMeals.reduce(0.0) { $0 + $1.totalFatG }
+        let totalSugar = todayMeals.reduce(0.0) { $0 + ($1.sugarClass == "added" ? (($1.sugars100g ?? 0.0) * $1.weightGrams / 100.0) : 0.0) }
+        let totalFiber = todayMeals.reduce(0.0) { $0 + (($1.fiber100g ?? 0.0) * $1.weightGrams / 100.0) }
+
+        let nightsFromSessions = sleepSessions.compactMap { $0.durationHours }
+        let combinedNights: [Double?] = nightsFromSessions.isEmpty ? recentSleepNightsHours : nightsFromSessions.map { Optional($0) }
+
+        let profile = AthleteBaselineProfile(
+            ageYears: snapshot.ageYears,
+            spinePhase: snapshot.phase,
+            clearance: snapshot.clearance,
+            latestLumbarPain: snapshot.latestPainScore,
+            redFlags: snapshot.latestRedFlags,
+            goal: athleteGoal
+        )
+        let events = DerivedEventLog(
+            measurements: measurementEvents,
+            sleepNightsHours: combinedNights,
+            loggedCaloriesToday: totalKcal,
+            loggedProteinTodayG: totalProt,
+            loggedFatTodayG: totalFat,
+            loggedAddedSugarTodayG: totalSugar,
+            loggedFiberTodayG: totalFiber,
+            loggedSetsToday: todayWorkouts.count,
+            enduranceMinutes7d: 0.0
+        )
+        derivedState = DerivedStateEngine.derive(profile: profile, events: events, now: now)
+    }
+
+    @discardableResult
+    public func recordValidatedMeasurement(
+        kind: MeasurementKind,
+        value: Double,
+        unit: String,
+        protocolNote: String? = "en ayunas",
+        confirmOverride: Bool = false,
+        now: Date = Date()
+    ) -> PlausibilityVerdict {
+        let verdict = PlausibilityEngine.evaluateMeasurement(
+            kind: kind,
+            value: value,
+            ageYears: snapshot.ageYears,
+            at: now,
+            history: measurementEvents
+        )
+        switch verdict {
+        case .reject:
+            return verdict
+        case .confirm where !confirmOverride:
+            return verdict
+        case .accept, .confirm:
+            let ev = MeasurementEvent(
+                logicalDate: LogicalClock.logicalDay(for: now, cutoffHour: logicalCutoffHour),
+                recordedAtMs: Int64(now.timeIntervalSince1970 * 1000),
+                kind: kind,
+                value: value,
+                unit: unit,
+                source: "lab_manual",
+                plausibility: confirmOverride ? .confirmed : .accept,
+                protocolNote: protocolNote
+            )
+            try? databaseManager.userDatabase?.recordMeasurementEvent(ev)
+            measurementEvents.append(ev)
+            if kind == .weightKg { snapshot.massKg = value }
+            if kind == .heightCm { snapshot.heightCm = value }
+            recomputeDerivedState(now: now)
+            refreshPrescription(now: now)
+            bodyMapDataVersion &+= 1
+            return .accept
+        }
+    }
+
+    public func toggleNightSleep(now: Date = Date()) {
+        let nowMs = Int64(now.timeIntervalSince1970 * 1000)
+        if let bedMs = activeSleepBedMs, nowMs > bedMs {
+            let rec = SleepSessionRecord(
+                id: "manual-\(bedMs)",
+                logicalDate: LogicalClock.logicalDay(for: now, cutoffHour: logicalCutoffHour),
+                bedMs: bedMs,
+                wakeMs: nowMs,
+                source: "manual_timer",
+                isNap: false
+            )
+            try? databaseManager.userDatabase?.recordSleepSession(rec)
+            sleepSessions.append(rec)
+            activeSleepBedMs = nil
+            UserDefaults.standard.removeObject(forKey: "guzzfit.sleep.active_bed_ms")
+            if let hrs = rec.durationHours {
+                recentSleepNightsHours.append(hrs)
+            }
+            recomputeDerivedState(now: now)
+            refreshPrescription(now: now)
+        } else {
+            let rec = SleepSessionRecord(
+                id: "manual-\(nowMs)",
+                logicalDate: LogicalClock.logicalDay(for: now, cutoffHour: logicalCutoffHour),
+                bedMs: nowMs,
+                wakeMs: nil,
+                source: "manual_timer",
+                isNap: false
+            )
+            try? databaseManager.userDatabase?.recordSleepSession(rec)
+            sleepSessions.append(rec)
+            activeSleepBedMs = nowMs
+            UserDefaults.standard.set(nowMs, forKey: "guzzfit.sleep.active_bed_ms")
+        }
+    }
+
+    public func saveCalibratedContainer(_ spec: UserContainerSpec) {
+        let rec = UserContainerRecord(
+            id: spec.id,
+            name: spec.name,
+            volumeMl: spec.volumeMl,
+            innerDimsCm: nil,
+            calibrated: true
+        )
+        try? databaseManager.userDatabase?.saveUserContainer(rec)
+        if let idx = userContainers.firstIndex(where: { $0.id == spec.id }) {
+            userContainers[idx] = spec
+            userContainers[idx].calibrated = true
+        } else {
+            var copy = spec
+            copy.calibrated = true
+            userContainers.append(copy)
+        }
     }
 
     public func recordPainCheckIn(
@@ -647,7 +804,7 @@ public final class SettingsStore {
         let savedEquipId = defaults.string(forKey: Keys.equipmentProfileId) ?? "casa"
         self.selectedEquipmentProfile = profiles[savedEquipId] ?? .casaDefault
 
-        self.byokGeminiEnabled = defaults.bool(forKey: Keys.byokGeminiEnabled)
+        self.byokGeminiEnabled = false
         self.geminiModelId = defaults.string(forKey: Keys.geminiModelId) ?? GeminiCoachService.defaultModelID
 
         let refreshEpoch = defaults.double(forKey: Keys.lastSideStoreRefreshEpoch)

@@ -14,24 +14,20 @@ public struct ProfileView: View {
     @Binding public var pushBackupsRoute: Bool
 
     @State private var showCoachSheet: Bool = false
+    @State private var showFFMIExplanation: Bool = false
     @State private var selectedAxisIndex: Int = 0
     @State private var selectedHistoryMetric: Int = 0
+    @State private var plausibilityNotice: String?
+
+    @State private var inputWeightKg: Double = 70.0
+    @State private var inputHeightCm: Double = 171.0
+    @State private var inputWaistCm: Double = 76.0
+    @State private var inputNeckCm: Double = 37.0
+    @State private var inputWristCm: Double = 16.5
+    @State private var inputAnkleCm: Double = 21.5
 
     public init(pushBackupsRoute: Binding<Bool> = .constant(false)) {
         self._pushBackupsRoute = pushBackupsRoute
-    }
-
-    private var ffmi: FFMIResult {
-        HypertrophyEngine.normalizedFFMI(
-            weightKg: dailyStore.snapshot.massKg,
-            heightM: dailyStore.snapshot.heightCm / 100.0,
-            bodyFatPct: 14.0,
-            method: .usNavy
-        )
-    }
-
-    private var whtr: Double {
-        HypertrophyEngine.whtr(waistCm: 76.0, heightCm: dailyStore.snapshot.heightCm)
     }
 
     private var biomarkerStatus: BiomarkerCoverageStatus {
@@ -46,9 +42,10 @@ public struct ProfileView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: layout.cardSpacing) {
                     athleteHeaderCard
-                    fourPillarRadarCard
+                    fiveCapabilityRadarCard
                     progressHistoryCard
-                    bodyMeasurements3DCard
+                    block1ProfileAndMeasuresCard
+                    block2PerformanceAndSleepCard
                     navigationSectionsCard
                 }
                 .padding(.horizontal, layout.horizontalPadding)
@@ -63,19 +60,23 @@ public struct ProfileView: View {
             .sheet(isPresented: $showCoachSheet) {
                 CoachView()
             }
+            .sheet(isPresented: $showFFMIExplanation) {
+                ffmiExplanationSheet
+            }
         }
     }
 
     private var athleteHeaderCard: some View {
         let rx = dailyStore.prescription
+        let comp = dailyStore.derivedState.bodyComposition
         return AxisCard {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Perfil Atlético Anónimo")
+                        Text("Mi Perfil Atlético")
                             .font(AxisTypography.sectionTitle)
                             .foregroundStyle(palette.textPrimary)
-                        Text("Fase \(dailyStore.snapshot.phase.rawValue) · \(String(format: "%.1f", dailyStore.snapshot.massKg)) kg · \(Int(dailyStore.snapshot.heightCm)) cm · \(dailyStore.snapshot.ageYears) años")
+                        Text("\(dailyStore.athleteGoal.province.displayName) · \(dailyStore.athleteGoal.sex.rawValue) · \(dailyStore.snapshot.ageYears) años")
                             .font(AxisTypography.caption)
                             .foregroundStyle(palette.textSecondary)
                     }
@@ -84,14 +85,20 @@ public struct ProfileView: View {
                 }
 
                 HStack(spacing: 14) {
+                    Button {
+                        showFFMIExplanation = true
+                    } label: {
+                        AxisMetricReadout(
+                            label: "FFMI Norm ⓘ",
+                            value: comp.map { String(format: "%.1f ± %.1f", $0.ffmiNormalized, 0.9) } ?? "Sin datos",
+                            formula: FormulaCatalog.ffmiKouri
+                        )
+                    }
+                    .buttonStyle(.plain)
+
                     AxisMetricReadout(
-                        label: "FFMI Norm",
-                        value: String(format: "%.1f ± %.1f", ffmi.ffmiNormalized, ffmi.uncertaintyBand),
-                        formula: FormulaCatalog.ffmiKouri
-                    )
-                    AxisMetricReadout(
-                        label: "WHtR",
-                        value: String(format: "%.2f", whtr)
+                        label: "Cintura/Altura",
+                        value: comp.map { String(format: "%.2f", $0.whtr) } ?? "Sin datos"
                     )
                     AxisMetricReadout(
                         label: "Consistencia",
@@ -103,42 +110,26 @@ public struct ProfileView: View {
         }
     }
 
-    private var fourPillarRadarCard: some View {
-        let rx = dailyStore.prescription
-        let spineScore = rx.spineTrafficLight == .green ? 0.90 : (rx.spineTrafficLight == .yellow ? 0.60 : 0.25)
-        let strengthScore = min(1.0, max(0.35, 0.62 + Double(dailyStore.todayWorkouts.count) * 0.08))
-        let muscleScore = min(1.0, max(0.40, ffmi.ffmiNormalized / 25.0))
-        let speedScore = rx.sprintsAllowed ? 0.85 : 0.45
-        let jumpScore = rx.plyometricsAllowed ? 0.82 : 0.42
-        let enduranceScore = min(1.0, max(0.35, rx.weeklyConsistencyPct / 100.0))
-
-        let axes: [(label: String, value: Double, detail: String)] = [
-            ("Fuerza", strengthScore, "Fuerza relativa (e1RM) y progresión semanal"),
-            ("Músculo", muscleScore, "Masa magra (FFMI \(String(format: "%.1f", ffmi.ffmiNormalized)) / límite natural)"),
-            ("Velocidad", speedScore, rx.sprintsAllowed ? "Sprint 20m y Vmax desbloqueados" : "Base aeróbica · Sprints en Fase 2"),
-            ("Salto", jumpScore, rx.plyometricsAllowed ? "Potencia vertical CMJ (240 fps)" : "Fuerza base · Pliometría en Fase 2"),
-            ("Resistencia", enduranceScore, "Capacidad aeróbica y consistencia semanal"),
-            ("Columna", spineScore, "Estabilidad y tolerancia lumbar L1–S1"),
-        ]
-
-        let activeAxis = axes[min(max(0, selectedAxisIndex), axes.count - 1)]
+    private var fiveCapabilityRadarCard: some View {
+        let caps = dailyStore.derivedState.capabilities
+        let activeAxis = caps[min(max(0, selectedAxisIndex), max(0, caps.count - 1))]
 
         return AxisCard {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    Text("Perfil de Capacidades")
+                    Text("Capacidades Atléticas")
                         .font(AxisTypography.cardTitle)
                         .foregroundStyle(palette.textPrimary)
                     Spacer()
-                    Text("\(Int((activeAxis.value * 100).rounded()))%")
+                    Text(activeAxis.scorePct.map { "\(Int($0.rounded()))%" } ?? "Sin evaluar")
                         .font(.subheadline.weight(.bold).monospacedDigit())
-                        .foregroundStyle(palette.accent)
+                        .foregroundStyle(activeAxis.scorePct != nil ? palette.accent : palette.textSecondary)
                 }
 
                 Canvas { context, size in
                     let center = CGPoint(x: size.width * 0.5, y: size.height * 0.5)
                     let radius = min(size.width, size.height) * 0.34
-                    let count = axes.count
+                    let count = max(3, caps.count)
                     let angles: [Double] = (0..<count).map { i in
                         -Double.pi / 2.0 + (Double(i) * 2.0 * Double.pi / Double(count))
                     }
@@ -167,9 +158,9 @@ public struct ProfileView: View {
                     }
 
                     var dataPath = Path()
-                    for (idx, item) in axes.enumerated() {
+                    for (idx, item) in caps.enumerated() {
                         let angle = angles[idx]
-                        let r = radius * CGFloat(item.value)
+                        let r = radius * CGFloat((item.scorePct ?? 0.0) / 100.0)
                         let pt = CGPoint(
                             x: center.x + CGFloat(cos(angle)) * r,
                             y: center.y + CGFloat(sin(angle)) * r
@@ -179,35 +170,21 @@ public struct ProfileView: View {
                     dataPath.closeSubpath()
                     context.fill(dataPath, with: .color(palette.accent.opacity(0.24)))
                     context.stroke(dataPath, with: .color(palette.accent), lineWidth: 2.2)
-
-                    for (idx, item) in axes.enumerated() {
-                        let angle = angles[idx]
-                        let r = radius * CGFloat(item.value)
-                        let pt = CGPoint(
-                            x: center.x + CGFloat(cos(angle)) * r,
-                            y: center.y + CGFloat(sin(angle)) * r
-                        )
-                        let dotRect = CGRect(x: pt.x - 4, y: pt.y - 4, width: 8, height: 8)
-                        context.fill(
-                            Path(ellipseIn: dotRect),
-                            with: .color(idx == selectedAxisIndex ? Color.white : palette.accent)
-                        )
-                    }
                 }
-                .frame(height: 195)
+                .frame(height: 185)
 
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-                    ForEach(Array(axes.enumerated()), id: \.offset) { idx, item in
+                    ForEach(Array(caps.enumerated()), id: \.offset) { idx, item in
                         Button {
                             selectedAxisIndex = idx
                         } label: {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(item.label)
+                                Text(item.axis.rawValue)
                                     .font(.caption2.weight(.semibold))
                                     .foregroundStyle(idx == selectedAxisIndex ? palette.textPrimary : palette.textSecondary)
-                                Text("\(Int((item.value * 100).rounded()))%")
+                                Text(item.scorePct.map { "\(Int($0.rounded()))%" } ?? "Sin eval.")
                                     .font(.caption.weight(.bold).monospacedDigit())
-                                    .foregroundStyle(idx == selectedAxisIndex ? palette.accent : palette.textPrimary)
+                                    .foregroundStyle(item.scorePct != nil ? palette.accent : palette.textSecondary)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 10)
@@ -223,7 +200,7 @@ public struct ProfileView: View {
                     }
                 }
 
-                Text("\(activeAxis.label): \(activeAxis.detail)")
+                Text("\(activeAxis.axis.rawValue): \(activeAxis.measuredLabel) · \(activeAxis.referenceBasis)")
                     .font(AxisTypography.caption)
                     .foregroundStyle(palette.textSecondary)
             }
@@ -231,24 +208,29 @@ public struct ProfileView: View {
     }
 
     private var progressHistoryCard: some View {
-        let metrics: [(title: String, value: String, series: [Double])] = [
-            ("Fuerza", "1.15× BW", [0.58, 0.62, 0.65, 0.68, 0.72, 0.75]),
-            ("Salto", "38.4 cm", [0.46, 0.49, 0.52, 0.53, 0.56, 0.58]),
-            ("Peso", String(format: "%.1f kg", dailyStore.snapshot.massKg), [0.68, 0.69, 0.69, 0.70, 0.70, 0.70]),
-            ("Columna", dailyStore.prescription.spineTrafficLight == .green ? "Óptima" : "Cuidado", [0.65, 0.72, 0.78, 0.84, 0.88, 0.92]),
+        let weightSeries = dailyStore.measurementEvents.filter { $0.kind == .weightKg }.map(\.value)
+        let strengthSeries = dailyStore.measurementEvents.filter { $0.kind == .e1rmKg }.map(\.value)
+        let jumpSeries = dailyStore.measurementEvents.filter { $0.kind == .cmjCm || $0.kind == .sargentCm }.map(\.value)
+        let waistSeries = dailyStore.measurementEvents.filter { $0.kind == .waistCm }.map(\.value)
+
+        let metrics: [(title: String, unit: String, series: [Double])] = [
+            ("Peso", "kg", weightSeries),
+            ("Fuerza", "kg", strengthSeries),
+            ("Salto", "cm", jumpSeries),
+            ("Cintura", "cm", waistSeries),
         ]
         let cur = metrics[min(max(0, selectedHistoryMetric), metrics.count - 1)]
 
         return AxisCard {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text("Historial de Progreso")
+                    Text("Historial Real de Progreso")
                         .font(AxisTypography.cardTitle)
                         .foregroundStyle(palette.textPrimary)
                     Spacer()
-                    Text(cur.value)
+                    Text(cur.series.last.map { String(format: "%.1f %@", $0, cur.unit) } ?? "Sin datos")
                         .font(.subheadline.weight(.bold).monospacedDigit())
-                        .foregroundStyle(palette.accent)
+                        .foregroundStyle(cur.series.isEmpty ? palette.textSecondary : palette.accent)
                 }
 
                 HStack(spacing: 6) {
@@ -267,29 +249,39 @@ public struct ProfileView: View {
                     }
                 }
 
-                Canvas { context, size in
-                    let pts = cur.series
-                    guard pts.count >= 2 else { return }
-                    var line = Path()
-                    for (idx, val) in pts.enumerated() {
-                        let x = size.width * CGFloat(idx) / CGFloat(pts.count - 1)
-                        let y = size.height * (1.0 - CGFloat(val)) * 0.8 + size.height * 0.1
-                        if idx == 0 { line.move(to: CGPoint(x: x, y: y)) }
-                        else { line.addLine(to: CGPoint(x: x, y: y)) }
+                if cur.series.count < 2 {
+                    Text(cur.series.isEmpty ? "Todavía no registraste mediciones reales de \(cur.title.lowercased())." : "Primer registro guardado (\(String(format: "%.1f", cur.series[0])) \(cur.unit)). Cargá un segundo registro para ver la curva.")
+                        .font(AxisTypography.caption)
+                        .foregroundStyle(palette.textSecondary)
+                        .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
+                } else {
+                    Canvas { context, size in
+                        let minV = cur.series.min() ?? 0
+                        let maxV = cur.series.max() ?? 1
+                        let span = max(0.1, maxV - minV)
+                        var line = Path()
+                        for (idx, val) in cur.series.enumerated() {
+                            let x = size.width * CGFloat(idx) / CGFloat(cur.series.count - 1)
+                            let norm = (val - minV) / span
+                            let y = size.height * (1.0 - CGFloat(norm)) * 0.78 + size.height * 0.11
+                            if idx == 0 { line.move(to: CGPoint(x: x, y: y)) }
+                            else { line.addLine(to: CGPoint(x: x, y: y)) }
+                        }
+                        context.stroke(line, with: .color(palette.accent), lineWidth: 2.5)
                     }
-                    context.stroke(line, with: .color(palette.accent), lineWidth: 2.5)
+                    .frame(height: 82)
                 }
-                .frame(height: 82)
             }
         }
     }
 
-    private var bodyMeasurements3DCard: some View {
+    private var block1ProfileAndMeasuresCard: some View {
         @Bindable var settings = settingsStore
+        @Bindable var store = dailyStore
         return AxisCard {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text("Medidas Corporales (Cuerpo 3D)")
+                    Text("1. Perfil, Objetivo y Medidas")
                         .font(AxisTypography.cardTitle)
                         .foregroundStyle(palette.textPrimary)
                     Spacer()
@@ -300,31 +292,129 @@ public struct ProfileView: View {
                     )
                 }
 
-                Stepper("Altura: \(Int(settings.bodyMeasurements.heightCm)) cm", value: $settings.bodyMeasurements.heightCm, in: 145...210, step: 1)
+                Picker("Sexo", selection: $store.athleteGoal.sex) {
+                    ForEach(AthleteSex.allCases, id: \.self) { s in
+                        Text(s.rawValue).tag(s)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .onChange(of: store.athleteGoal.sex) { _, _ in dailyStore.recomputeDerivedState() }
+
+                Picker("Provincia", selection: $store.athleteGoal.province) {
+                    ForEach(ArgentineProvince.allCases) { p in
+                        Text(p.displayName).tag(p)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .onChange(of: store.athleteGoal.province) { _, _ in dailyStore.recomputeDerivedState() }
+
+                Stepper("Peso: \(String(format: "%.1f", inputWeightKg)) kg", value: $inputWeightKg, in: 35...180, step: 0.5)
+                    .font(.caption.weight(.semibold))
+                Stepper("Altura: \(Int(inputHeightCm)) cm", value: $inputHeightCm, in: 145...210, step: 1)
+                    .font(.caption.weight(.semibold))
+                Stepper("Cintura (ayunas): \(Int(inputWaistCm)) cm", value: $inputWaistCm, in: 55...130, step: 1)
+                    .font(.caption.weight(.semibold))
+                Stepper("Cuello: \(Int(inputNeckCm)) cm", value: $inputNeckCm, in: 26...55, step: 1)
+                    .font(.caption.weight(.semibold))
+                Stepper("Muñeca: \(String(format: "%.1f", inputWristCm)) cm", value: $inputWristCm, in: 13...24, step: 0.5)
+                    .font(.caption.weight(.semibold))
+                Stepper("Tobillo: \(String(format: "%.1f", inputAnkleCm)) cm", value: $inputAnkleCm, in: 17...30, step: 0.5)
                     .font(.caption.weight(.semibold))
                 Stepper("Pecho: \(Int(settings.bodyMeasurements.chestCm)) cm", value: $settings.bodyMeasurements.chestCm, in: 75...135, step: 1)
-                    .font(.caption.weight(.semibold))
-                Stepper("Cintura: \(Int(settings.bodyMeasurements.waistCm)) cm", value: $settings.bodyMeasurements.waistCm, in: 60...120, step: 1)
                     .font(.caption.weight(.semibold))
                 Stepper("Brazo: \(Int(settings.bodyMeasurements.armCm)) cm", value: $settings.bodyMeasurements.armCm, in: 22...52, step: 1)
                     .font(.caption.weight(.semibold))
                 Stepper("Muslo: \(Int(settings.bodyMeasurements.thighCm)) cm", value: $settings.bodyMeasurements.thighCm, in: 38...78, step: 1)
                     .font(.caption.weight(.semibold))
 
+                if let plausibilityNotice {
+                    Text(plausibilityNotice)
+                        .font(AxisTypography.caption)
+                        .foregroundStyle(palette.trafficYellow)
+                }
+
                 HStack(spacing: 8) {
-                    Button("Aplicar al 3D") {
+                    Button("Guardar y recalcular todo") {
+                        let wVerdict = dailyStore.recordValidatedMeasurement(kind: .weightKg, value: inputWeightKg, unit: "kg")
+                        if case let .reject(reason) = wVerdict {
+                            plausibilityNotice = reason
+                            return
+                        }
+                        if case let .confirm(reason) = wVerdict {
+                            plausibilityNotice = reason
+                            return
+                        }
+                        _ = dailyStore.recordValidatedMeasurement(kind: .heightCm, value: inputHeightCm, unit: "cm")
+                        _ = dailyStore.recordValidatedMeasurement(kind: .waistCm, value: inputWaistCm, unit: "cm")
+                        _ = dailyStore.recordValidatedMeasurement(kind: .neckCm, value: inputNeckCm, unit: "cm")
+                        _ = dailyStore.recordValidatedMeasurement(kind: .wristCm, value: inputWristCm, unit: "cm")
+                        _ = dailyStore.recordValidatedMeasurement(kind: .ankleCm, value: inputAnkleCm, unit: "cm")
+                        settings.bodyMeasurements.weightKg = inputWeightKg
+                        settings.bodyMeasurements.heightCm = inputHeightCm
+                        settings.bodyMeasurements.waistCm = inputWaistCm
                         settings.bodyMeasurements.isCustom = true
+                        plausibilityNotice = "Medidas guardadas y cascada recalculada."
                     }
                     .buttonStyle(.borderedProminent)
                     .font(.caption.weight(.bold))
                     .frame(maxWidth: .infinity, minHeight: 40)
 
-                    Button("Usar Genérico") {
+                    Button("Genérico") {
                         settings.bodyMeasurements = .genericMaleDefault
+                        plausibilityNotice = "Cuerpo 3D en modo genérico."
                     }
                     .buttonStyle(.bordered)
                     .font(.caption.weight(.bold))
-                    .frame(maxWidth: .infinity, minHeight: 40)
+                    .frame(minHeight: 40)
+                }
+            }
+        }
+    }
+
+    private var block2PerformanceAndSleepCard: some View {
+        let sleepRec = dailyStore.derivedState.sleep
+        return AxisCard {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("2. Sueño Nocturno y Siestas")
+                    .font(AxisTypography.cardTitle)
+                    .foregroundStyle(palette.textPrimary)
+
+                Button {
+                    dailyStore.toggleNightSleep()
+                } label: {
+                    Label(
+                        dailyStore.activeSleepBedMs != nil ? "Me desperté (guardar noche)" : "Me voy a dormir",
+                        systemImage: dailyStore.activeSleepBedMs != nil ? "sun.max.fill" : "moon.zzz.fill"
+                    )
+                    .font(.caption.weight(.bold))
+                    .frame(maxWidth: .infinity, minHeight: 42)
+                }
+                .buttonStyle(.borderedProminent)
+
+                Text("\(sleepRec.napTitle) · \(sleepRec.napReason)")
+                    .font(AxisTypography.caption)
+                    .foregroundStyle(sleepRec.napRecommended ? palette.trafficYellow : palette.textSecondary)
+            }
+        }
+    }
+
+    private var ffmiExplanationSheet: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("¿Cómo se calcula tu FFMI?")
+                    .font(AxisTypography.sectionTitle)
+                Text("1. Porcentaje de grasa (US Navy): usa altura, cintura en ayunas y cuello (cinta métrica, banda de error ±3–4%).")
+                Text("2. Masa magra: Peso × (1 − %Grasa/100).")
+                Text("3. FFMI normalizado (Kouri): (Masa magra / Altura²) + 6,3 × (1,80 − Altura).")
+                Text("4. Techo genético natural (Casey Butt): estima tu potencial máximo según estatura, muñeca y tobillo.")
+                Spacer()
+            }
+            .padding()
+            .navigationTitle("Fórmula FFMI")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Cerrar") { showFFMIExplanation = false }
                 }
             }
         }
@@ -407,7 +497,7 @@ public struct ProfileView: View {
                     SettingsView()
                 } label: {
                     navRow(
-                        title: "Ajustes (04:00 AM Cutoff · BYOK Gemini)",
+                        title: "Ajustes (Idioma · Tema · Motor Blindado)",
                         subtitle: "Keychain seguro · Tema exterior · Onboarding",
                         systemImage: "gearshape.fill",
                         tint: palette.textSecondary

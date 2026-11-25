@@ -669,7 +669,9 @@ private struct BodySceneKit3DView: View {
     let isOutdoorHighContrast: Bool
     let measurements: SettingsStore.BodyMeasurementsProfile
 
-    private var scene: SCNScene {
+    @State private var cachedScene: SCNScene?
+
+    private func buildInitialScene() -> SCNScene {
         let s = SCNScene()
         s.background.contents = isOutdoorHighContrast ? UIColor(white: 0.96, alpha: 1.0) : UIColor.black
 
@@ -783,6 +785,7 @@ private struct BodySceneKit3DView: View {
         }
 
         let spin = SCNAction.repeatForever(SCNAction.rotateBy(x: 0, y: CGFloat.pi * 2, z: 0, duration: 16.0))
+        bodyRoot.name = "BodyRoot"
         bodyRoot.runAction(spin)
         s.rootNode.addChildNode(bodyRoot)
         return s
@@ -790,9 +793,20 @@ private struct BodySceneKit3DView: View {
 
     var body: some View {
         SceneView(
-            scene: scene,
+            scene: cachedScene,
             options: [.allowsCameraControl, .autoenablesDefaultLighting]
         )
+        .onAppear {
+            if cachedScene == nil {
+                cachedScene = buildInitialScene()
+            }
+        }
+        .onChange(of: measurements) { _, newM in
+            guard let root = cachedScene?.rootNode.childNode(withName: "BodyRoot", recursively: false) else { return }
+            let hScale: Float = newM.isCustom ? Float(max(0.85, min(1.20, newM.heightCm / 175.0))) : 1.0
+            let wScale: Float = newM.isCustom ? Float(max(0.84, min(1.26, newM.chestCm / 96.0))) : 1.0
+            root.scale = SCNVector3(wScale, hScale, wScale)
+        }
     }
 }
 #endif

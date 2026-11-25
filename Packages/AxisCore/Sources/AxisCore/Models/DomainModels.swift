@@ -68,6 +68,10 @@ public struct FoodItem: Codable, Sendable, FetchableRecord, PersistableRecord, E
     public var folateUg: Double?
     public var omega3G: Double?
     public var cholesterolMg: Double?
+    public var sugars100g: Double?
+    public var sugarClass: String?
+    public var monoFat100g: Double?
+    public var polyFat100g: Double?
     public var qualityScore: Double
 
     public init(
@@ -102,6 +106,10 @@ public struct FoodItem: Codable, Sendable, FetchableRecord, PersistableRecord, E
         folateUg: Double? = nil,
         omega3G: Double? = nil,
         cholesterolMg: Double? = nil,
+        sugars100g: Double? = nil,
+        sugarClass: String? = nil,
+        monoFat100g: Double? = nil,
+        polyFat100g: Double? = nil,
         qualityScore: Double = 1.0
     ) {
         self.id = id
@@ -135,6 +143,10 @@ public struct FoodItem: Codable, Sendable, FetchableRecord, PersistableRecord, E
         self.folateUg = folateUg
         self.omega3G = omega3G
         self.cholesterolMg = cholesterolMg
+        self.sugars100g = sugars100g
+        self.sugarClass = sugarClass
+        self.monoFat100g = monoFat100g
+        self.polyFat100g = polyFat100g
         self.qualityScore = qualityScore
     }
 
@@ -170,6 +182,10 @@ public struct FoodItem: Codable, Sendable, FetchableRecord, PersistableRecord, E
         case folateUg = "folate_ug"
         case omega3G = "omega3_g"
         case cholesterolMg = "cholesterol_mg"
+        case sugars100g = "sugars_100g"
+        case sugarClass = "sugar_class"
+        case monoFat100g = "mono_fat_100g"
+        case polyFat100g = "poly_fat_100g"
         case qualityScore = "quality_score"
     }
 }
@@ -198,6 +214,12 @@ public struct MealLogSnapshot: Codable, Sendable, FetchableRecord, PersistableRe
     public var sodiumMg: Double?
     public var potassiumMg: Double?
     public var omega3G: Double?
+    public var sugars100g: Double?
+    public var sugarClass: String?
+    public var satFat100g: Double?
+    public var monoFat100g: Double?
+    public var polyFat100g: Double?
+    public var mealSlot: String?
     public var weightGrams: Double
     public var state: FoodPreparationState
     public var trustBadge: FoodTrustBadge
@@ -225,6 +247,12 @@ public struct MealLogSnapshot: Codable, Sendable, FetchableRecord, PersistableRe
         sodiumMg: Double? = nil,
         potassiumMg: Double? = nil,
         omega3G: Double? = nil,
+        sugars100g: Double? = nil,
+        sugarClass: String? = nil,
+        satFat100g: Double? = nil,
+        monoFat100g: Double? = nil,
+        polyFat100g: Double? = nil,
+        mealSlot: String? = nil,
         weightGrams: Double,
         state: FoodPreparationState,
         trustBadge: FoodTrustBadge,
@@ -251,6 +279,12 @@ public struct MealLogSnapshot: Codable, Sendable, FetchableRecord, PersistableRe
         self.sodiumMg = sodiumMg
         self.potassiumMg = potassiumMg
         self.omega3G = omega3G
+        self.sugars100g = sugars100g
+        self.sugarClass = sugarClass
+        self.satFat100g = satFat100g
+        self.monoFat100g = monoFat100g
+        self.polyFat100g = polyFat100g
+        self.mealSlot = mealSlot
         self.weightGrams = weightGrams
         self.state = state
         self.trustBadge = trustBadge
@@ -284,6 +318,12 @@ public struct MealLogSnapshot: Codable, Sendable, FetchableRecord, PersistableRe
         case sodiumMg = "sodium_mg"
         case potassiumMg = "potassium_mg"
         case omega3G = "omega3_g"
+        case sugars100g = "sugars_100g"
+        case sugarClass = "sugar_class"
+        case satFat100g = "sat_fat_100g"
+        case monoFat100g = "mono_fat_100g"
+        case polyFat100g = "poly_fat_100g"
+        case mealSlot = "meal_slot"
         case weightGrams = "weight_grams"
         case state
         case trustBadge = "trust_badge"
@@ -474,5 +514,126 @@ public struct UserDatabaseDiagnostics: Codable, Sendable, Equatable {
         self.userVersion = userVersion
         self.integrityOK = integrityOK
         self.backupPath = backupPath
+    }
+}
+
+public struct SleepSessionRecord: Codable, Sendable, FetchableRecord, PersistableRecord, Equatable, Identifiable {
+    public static let databaseTableName = "sleep_sessions"
+
+    public var id: String
+    public var logicalDate: String
+    public var bedMs: Int64
+    public var wakeMs: Int64?
+    public var source: String
+    public var isNap: Bool
+
+    public init(
+        id: String = UUID().uuidString,
+        logicalDate: String,
+        bedMs: Int64,
+        wakeMs: Int64? = nil,
+        source: String = "manual",
+        isNap: Bool = false
+    ) {
+        self.id = id
+        self.logicalDate = logicalDate
+        self.bedMs = bedMs
+        self.wakeMs = wakeMs
+        self.source = source
+        self.isNap = isNap
+    }
+
+    public var durationHours: Double? {
+        guard let wakeMs, wakeMs >= bedMs else { return nil }
+        return Double(wakeMs - bedMs) / 3_600_000.0
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case logicalDate = "logical_date"
+        case bedMs = "bed_ms"
+        case wakeMs = "wake_ms"
+        case source
+        case isNap = "is_nap"
+    }
+}
+
+public struct MeasurementEventRecord: Codable, Sendable, FetchableRecord, PersistableRecord, Equatable, Identifiable {
+    public static let databaseTableName = "measurement_events"
+
+    public var id: String
+    public var logicalDate: String
+    public var recordedAtMs: Int64
+    public var kind: String
+    public var value: Double
+    public var unit: String
+    public var source: String
+    public var plausibility: String
+    public var protocolNote: String?
+
+    public init(from event: MeasurementEvent) {
+        self.id = event.id
+        self.logicalDate = event.logicalDate
+        self.recordedAtMs = event.recordedAtMs
+        self.kind = event.kind.rawValue
+        self.value = event.value
+        self.unit = event.unit
+        self.source = event.source
+        self.plausibility = event.plausibility.rawValue
+        self.protocolNote = event.protocolNote
+    }
+
+    public func toEvent() -> MeasurementEvent? {
+        guard let k = MeasurementKind(rawValue: kind) else { return nil }
+        let p = MeasurementPlausibilityStatus(rawValue: plausibility) ?? .accept
+        return MeasurementEvent(
+            id: id,
+            logicalDate: logicalDate,
+            recordedAtMs: recordedAtMs,
+            kind: k,
+            value: value,
+            unit: unit,
+            source: source,
+            plausibility: p,
+            protocolNote: protocolNote
+        )
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case logicalDate = "logical_date"
+        case recordedAtMs = "recorded_at_ms"
+        case kind
+        case value
+        case unit
+        case source
+        case plausibility
+        case protocolNote = "protocol_note"
+    }
+}
+
+public struct UserContainerRecord: Codable, Sendable, FetchableRecord, PersistableRecord, Equatable, Identifiable {
+    public static let databaseTableName = "user_containers"
+
+    public var id: String
+    public var name: String
+    public var volumeMl: Double
+    public var innerDimsCm: String?
+    public var calibrated: Bool
+
+    public init(id: String, name: String, volumeMl: Double, innerDimsCm: String? = nil, calibrated: Bool) {
+        self.id = id
+        self.name = name
+        self.volumeMl = volumeMl
+        self.innerDimsCm = innerDimsCm
+        self.calibrated = calibrated
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case name
+        case volumeMl = "volume_ml"
+        case innerDimsCm = "inner_dims_cm"
+        case calibrated
     }
 }

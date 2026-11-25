@@ -7,13 +7,8 @@ import AxisCore
 public struct SettingsView: View {
     @Environment(\.axisPalette) private var palette
     @Environment(\.axisLayout) private var layout
-    @Environment(AppContainer.self) private var container
     @Environment(DailyStore.self) private var dailyStore
     @Environment(SettingsStore.self) private var settingsStore
-
-    @State private var geminiKeyInput: String = ""
-    @State private var hasStoredGeminiKey: Bool = false
-    @State private var statusMessage: String?
 
     public init() {}
 
@@ -25,7 +20,7 @@ public struct SettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: layout.cardSpacing) {
                 languageAndDisplayCard
-                byokGeminiCard
+                privacyOfflineCard
                 onboardingAndLockedEngineCard
             }
             .padding(.horizontal, layout.horizontalPadding)
@@ -34,9 +29,6 @@ public struct SettingsView: View {
         .background(palette.canvas)
         .navigationTitle("Ajustes")
         .navigationBarTitleDisplayMode(.inline)
-        .task {
-            hasStoredGeminiKey = await container.keychainService.hasValue(account: KeychainService.Account.geminiAPIKey)
-        }
     }
 
     private var languageAndDisplayCard: some View {
@@ -57,56 +49,24 @@ public struct SettingsView: View {
         }
     }
 
-    private var byokGeminiCard: some View {
+    private var privacyOfflineCard: some View {
         AxisCard {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text("Guzzfit Coach · BYOK Gemini (Opcional)")
+                    Text("Guzzfit Coach · 100% Local")
                         .font(AxisTypography.cardTitle)
                         .foregroundStyle(palette.textPrimary)
                     Spacer()
                     AxisPillBadge(
-                        hasStoredGeminiKey ? "Key en Keychain" : "Solo Local",
-                        systemImage: "key.fill",
-                        tint: hasStoredGeminiKey ? palette.trafficGreen : palette.textSecondary
+                        "Sin API Keys · Offline",
+                        systemImage: "lock.shield.fill",
+                        tint: palette.trafficGreen
                     )
                 }
 
-                Toggle("Activar BYOK Gemini (con PIIScrubber)", isOn: Bindable(settingsStore).byokGeminiEnabled)
-
-                TextField("Modelo Gemini (ej. gemini-2.5-flash)", text: Bindable(settingsStore).geminiModelId)
-                    .textFieldStyle(.roundedBorder)
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-
-                SecureField("API Key Gemini (se guarda solo en Keychain)", text: $geminiKeyInput)
-                    .textFieldStyle(.roundedBorder)
-
-                HStack(spacing: 8) {
-                    Button {
-                        saveGeminiKeyToKeychain()
-                    } label: {
-                        Text("Guardar Key en Keychain")
-                            .font(.caption.weight(.bold))
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(geminiKeyInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-
-                    if hasStoredGeminiKey {
-                        Button("Eliminar Key", role: .destructive) {
-                            deleteGeminiKey()
-                        }
-                        .buttonStyle(.bordered)
-                        .frame(minHeight: 44)
-                    }
-                }
-
-                if let statusMessage {
-                    Text(statusMessage)
-                        .font(AxisTypography.caption)
-                        .foregroundStyle(palette.trafficGreen)
-                }
+                Text("Procesamiento íntegramente en tu iPhone (Coach volumétrico, validación lumbar L1–S1 y protección PII sin servidores ni claves externas).")
+                    .font(AxisTypography.caption)
+                    .foregroundStyle(palette.textSecondary)
             }
         }
     }
@@ -139,32 +99,6 @@ public struct SettingsView: View {
                 }
                 .buttonStyle(.bordered)
             }
-        }
-    }
-
-    private func saveGeminiKeyToKeychain() {
-        let trimmed = geminiKeyInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        let model = settingsStore.geminiModelId
-        Task {
-            do {
-                try await container.keychainService.save(string: trimmed, forAccount: KeychainService.Account.geminiAPIKey)
-                try await container.keychainService.save(string: model, forAccount: KeychainService.Account.geminiModelID)
-                geminiKeyInput = ""
-                hasStoredGeminiKey = true
-                statusMessage = "API Key guardada exclusivamente en Keychain."
-            } catch {
-                statusMessage = "Error guardando en Keychain."
-            }
-        }
-    }
-
-    private func deleteGeminiKey() {
-        Task {
-            try? await container.keychainService.delete(account: KeychainService.Account.geminiAPIKey)
-            hasStoredGeminiKey = false
-            settingsStore.byokGeminiEnabled = false
-            statusMessage = "API Key eliminada de Keychain."
         }
     }
 }

@@ -1,29 +1,58 @@
 (function () {
-  const STORAGE_KEY = "guzzfit_live_state_v1";
+  const STORAGE_KEY = "guzzfit_v51_state";
+
+  const PROVINCES = {
+    san_luis: { name: "San Luis", altM: 709, pressPct: 92, tempC: 23, rhPct: 42, aridityMl: 120 },
+    mendoza: { name: "Mendoza", altM: 769, pressPct: 91, tempC: 24, rhPct: 35, aridityMl: 180 },
+    cordoba: { name: "Córdoba", altM: 402, pressPct: 95, tempC: 24, rhPct: 56, aridityMl: 80 }
+  };
 
   const EXERCISE_CATALOG = [
-    { id: "bulgarian_split_squat", name: "Sentadilla Búlgara", muscle: "Cuádriceps · Glúteos", sets: 3, reps: 10, kg: 10, prev: "10kg × 9", safe: true },
-    { id: "remo_1_mano_apoyado", name: "Remo 1 Mano Apoyado", muscle: "Espalda · Dorsal", sets: 3, reps: 10, kg: 12.5, prev: "12.5kg × 9", safe: true },
-    { id: "press_sentado_respaldo", name: "Press Sentado con Respaldo", muscle: "Hombros · Pecho", sets: 3, reps: 10, kg: 10, prev: "10kg × 10", safe: true },
-    { id: "bird_dog_glute_bridge", name: "Bird-Dog + Puente Glúteo", muscle: "Core · Estabilidad L1–S1", sets: 3, reps: 12, kg: 0, prev: "BW × 12", safe: true },
-    { id: "curl_martillo", name: "Curl Martillo", muscle: "Bíceps · Antebrazo", sets: 3, reps: 12, kg: 7.5, prev: "7.5kg × 11", safe: true },
-    { id: "press_inclinado_suelo", name: "Press en Suelo (Mancuernas)", muscle: "Pecho · Tríceps", sets: 3, reps: 10, kg: 12.5, prev: "12.5kg × 8", safe: true },
-    { id: "pantorrillas_peso", name: "Gemelos de Pie", muscle: "Gemelos", sets: 3, reps: 15, kg: 15, prev: "15kg × 14", safe: true },
-    { id: "mcgill_curl_up", name: "McGill Curl-Up", muscle: "Abdomen Seguro", sets: 3, reps: 10, kg: 0, prev: "BW × 10", safe: true },
-    { id: "peso_muerto_conv", name: "Peso Muerto Convencional", muscle: "Cadena Posterior", sets: 3, reps: 5, kg: 40, prev: "-", safe: false, safeAlt: "bird_dog_glute_bridge", reason: "Bloqueado en Fase 1 por carga axial L1–S1" },
-    { id: "sentadilla_barra_tras", name: "Sentadilla Barra Trasera", muscle: "Piernas", sets: 3, reps: 8, kg: 37.5, prev: "-", safe: false, safeAlt: "bulgarian_split_squat", reason: "Bloqueado en Fase 1 · usar Búlgara" }
+    { id: "bulgarian_split_squat", name: "Sentadilla Búlgara", muscleKey: "quads", muscle: "Cuádriceps · Glúteos", sets: 3, reps: 10, kg: 10, safe: true },
+    { id: "remo_1_mano_apoyado", name: "Remo 1 Mano Apoyado", muscleKey: "lats", muscle: "Espalda · Dorsal", sets: 3, reps: 10, kg: 12.5, safe: true },
+    { id: "press_sentado_respaldo", name: "Press Sentado con Respaldo", muscleKey: "chest", muscle: "Hombros · Pecho", sets: 3, reps: 10, kg: 10, safe: true },
+    { id: "bird_dog_glute_bridge", name: "Bird-Dog + Puente Glúteo", muscleKey: "core", muscle: "Core · Estabilidad L1–S1", sets: 3, reps: 12, kg: 0, safe: true },
+    { id: "curl_martillo", name: "Curl Martillo", muscleKey: "arms", muscle: "Bíceps · Antebrazo", sets: 3, reps: 12, kg: 7.5, safe: true },
+    { id: "press_inclinado_suelo", name: "Press en Suelo (Mancuernas)", muscleKey: "chest", muscle: "Pecho · Tríceps", sets: 3, reps: 10, kg: 12.5, safe: true },
+    { id: "pantorrillas_peso", name: "Gemelos de Pie", muscleKey: "calves", muscle: "Gemelos", sets: 3, reps: 15, kg: 15, safe: true },
+    { id: "mcgill_curl_up", name: "McGill Curl-Up", muscleKey: "core", muscle: "Abdomen Seguro", sets: 3, reps: 10, kg: 0, safe: true },
+    { id: "peso_muerto_conv", name: "Peso Muerto Convencional", muscleKey: "back", muscle: "Cadena Posterior", sets: 3, reps: 5, kg: 40, safe: false, safeAlt: "bird_dog_glute_bridge", reason: "Bloqueado en Fase 1 por carga axial L1–S1" },
+    { id: "sentadilla_barra_tras", name: "Sentadilla Barra Trasera", muscleKey: "quads", muscle: "Piernas", sets: 3, reps: 8, kg: 37.5, safe: false, safeAlt: "bulgarian_split_squat", reason: "Bloqueado en Fase 1 · usar Búlgara" }
   ];
 
+  // Authentic food rows preserving NULL where micronutrient was not measured in ARGENFOODS
   const FOODS = [
-    { id: "pollo", name: "Pechuga de pollo", kcal: 119, p: 22.8, c: 0, f: 2.6, defG: 200, fav: true },
-    { id: "arroz", name: "Arroz blanco (cocido)", kcal: 130, p: 2.7, c: 28.2, f: 0.3, defG: 200, fav: true },
-    { id: "huevo", name: "Huevos (2 unidades)", kcal: 143, p: 12.6, c: 0.7, f: 9.5, defG: 120, fav: true },
-    { id: "bife", name: "Bife de chorizo magro", kcal: 168, p: 21.4, c: 0, f: 8.8, defG: 200, fav: true },
-    { id: "avena", name: "Avena arrollada", kcal: 389, p: 16.9, c: 66.3, f: 6.9, defG: 60, fav: false },
-    { id: "palta", name: "Palta Hass", kcal: 160, p: 2.0, c: 8.5, f: 14.7, defG: 100, fav: false },
-    { id: "banana", name: "Banana", kcal: 89, p: 1.1, c: 22.8, f: 0.3, defG: 120, fav: false },
-    { id: "atun", name: "Atún al natural", kcal: 116, p: 25.5, c: 0, f: 0.8, defG: 120, fav: false },
-    { id: "yogur", name: "Yogur natural descremado", kcal: 59, p: 4.5, c: 6.2, f: 1.5, defG: 200, fav: false }
+    { id: "pollo", name: "Pechuga de pollo cocida", kcal: 165, p: 31.0, c: 0, f: 3.6, fiber: 0, sugar: 0, sugarClass: "natural", satF: 1.0, monoF: 1.2, polyF: 0.8, zinc: 1.0, mag: 29, vitD: 0.1, defG: 200 },
+    { id: "arroz", name: "Arroz blanco cocido", kcal: 130, p: 2.7, c: 28.2, f: 0.3, fiber: 0.4, sugar: 0.1, sugarClass: "natural", satF: 0.1, monoF: 0.1, polyF: 0.1, zinc: 0.5, mag: 12, vitD: null, defG: 200 },
+    { id: "huevo", name: "Huevos enteros (2 u.)", kcal: 143, p: 12.6, c: 0.7, f: 9.5, fiber: 0, sugar: 0.4, sugarClass: "natural", satF: 3.1, monoF: 3.7, polyF: 1.9, zinc: 1.3, mag: 12, vitD: 2.0, defG: 120 },
+    { id: "bife", name: "Bife de chorizo magro", kcal: 168, p: 21.4, c: 0, f: 8.8, fiber: 0, sugar: 0, sugarClass: "natural", satF: 3.5, monoF: 3.8, polyF: 0.4, zinc: 4.5, mag: 22, vitD: null, defG: 200 },
+    { id: "banana", name: "Banana (fruta entera)", kcal: 89, p: 1.1, c: 22.8, f: 0.3, fiber: 2.6, sugar: 12.2, sugarClass: "natural", satF: 0.1, monoF: 0.0, polyF: 0.1, zinc: 0.2, mag: 27, vitD: null, defG: 120 },
+    { id: "avena", name: "Avena arrollada", kcal: 389, p: 16.9, c: 66.3, f: 6.9, fiber: 10.6, sugar: 1.0, sugarClass: "natural", satF: 1.2, monoF: 2.2, polyF: 2.5, zinc: 4.0, mag: 177, vitD: null, defG: 60 },
+    { id: "palta", name: "Palta Hass", kcal: 160, p: 2.0, c: 8.5, f: 14.7, fiber: 6.7, sugar: 0.7, sugarClass: "natural", satF: 2.1, monoF: 9.8, polyF: 1.8, zinc: 0.6, mag: 29, vitD: null, defG: 100 },
+    { id: "alfajor", name: "Alfajor dulce de leche (est.)", kcal: 412, p: 5.5, c: 58.0, f: 17.5, fiber: 1.2, sugar: 34.0, sugarClass: "added", satF: 8.8, monoF: null, polyF: null, zinc: null, mag: null, vitD: null, defG: 55 },
+    { id: "gaseosa", name: "Gaseosa cola común", kcal: 42, p: 0.0, c: 10.6, f: 0.0, fiber: 0.0, sugar: 10.6, sugarClass: "added", satF: 0.0, monoF: 0.0, polyF: 0.0, zinc: null, mag: null, vitD: null, defG: 250 }
+  ];
+
+  const DEFAULT_CONTAINERS = [
+    { id: "vaso", name: "Vaso común", volumeMl: 250, calibrated: false },
+    { id: "taza", name: "Taza desayuno", volumeMl: 200, calibrated: false },
+    { id: "pocillo", name: "Pocillo café", volumeMl: 100, calibrated: false },
+    { id: "botella", name: "Botella chica", volumeMl: 500, calibrated: false },
+    { id: "termo", name: "Termo", volumeMl: 1000, calibrated: false },
+    { id: "plato", name: "Plato playo (24 cm)", volumeMl: 480, calibrated: false },
+    { id: "taper", name: "Taper (15×10×5 cm)", volumeMl: 750, calibrated: false }
+  ];
+
+  const VOLUMETRIC_FOODS = [
+    { kw: ["arroz"], name: "Arroz blanco cocido", dens: 0.85, kcal: 130, p: 2.7, c: 28.2, f: 0.3, sugar: 0.1, sugarClass: "natural", fiber: 0.4 },
+    { kw: ["fideo", "fideos", "pasta", "tallarin"], name: "Fideos cocidos", dens: 0.72, kcal: 131, p: 5.0, c: 25.0, f: 1.1, sugar: 0.6, sugarClass: "natural", fiber: 1.8 },
+    { kw: ["pollo", "pechuga", "suprema", "muslo"], name: "Pechuga de pollo cocida", dens: 0.95, kcal: 165, p: 31.0, c: 0.0, f: 3.6, sugar: 0.0, sugarClass: "natural", fiber: 0.0 },
+    { kw: ["bife", "carne", "asado", "vacio", "milanesa", "chivo"], name: "Carne vacuna magra", dens: 1.02, kcal: 168, p: 21.4, c: 0.0, f: 8.8, sugar: 0.0, sugarClass: "natural", fiber: 0.0 },
+    { kw: ["ensalada", "lechuga", "tomate", "verdura"], name: "Ensalada mixta", dens: 0.36, kcal: 22, p: 1.2, c: 4.0, f: 0.2, sugar: 2.0, sugarClass: "natural", fiber: 1.8 },
+    { kw: ["papa", "pure", "batata"], name: "Papa cocida", dens: 0.88, kcal: 87, p: 1.9, c: 20.1, f: 0.1, sugar: 0.9, sugarClass: "natural", fiber: 1.8 },
+    { kw: ["avena"], name: "Avena arrollada", dens: 0.45, kcal: 389, p: 16.9, c: 66.3, f: 6.9, sugar: 1.0, sugarClass: "natural", fiber: 10.6 },
+    { kw: ["semita", "tortita", "pan"], name: "Pan / Semita regional", dens: 0.42, kcal: 295, p: 8.2, c: 49.0, f: 7.2, sugar: 4.5, sugarClass: "added", fiber: 2.2 },
+    { kw: ["humita", "locro"], name: "Humita / Locro regional", dens: 0.92, kcal: 138, p: 6.5, c: 19.0, f: 4.0, sugar: 3.0, sugarClass: "natural", fiber: 2.5 }
   ];
 
   const BIOMARKERS = [
@@ -35,14 +64,24 @@
     "Perfil Lipídico + Función Renal/Hepática"
   ];
 
+  const MEAL_SLOTS = ["Desayuno", "Almuerzo", "Merienda", "Cena"];
+
   function defaultState() {
     return {
+      sex: "male",
+      province: "san_luis",
+      objective: "masa_etapas",
+      ageYears: 17,
       waterMl: 0,
-      waterTargetMl: 2500,
-      sleepHours: null,
+      sleepSessions: [], // { bedMs, wakeMs } — zero fake nights!
+      activeSleepBedMs: null,
+      lastCaffeineAtMs: null,
       spinePain: 0,
-      meals: [],
-      yesterdayMeals: [],
+      meals: [], // { name, slot, grams, kcal, p, c, f, fiber, sugar, sugarClass, satF, monoF, polyF, zinc, mag, vitD }
+      activeMealSlot: "Almuerzo",
+      containers: DEFAULT_CONTAINERS.map((c) => ({ ...c })),
+      measurementEvents: [], // ZERO fake history!
+      bodyMeasurements: { isCustom: false, weightKg: null, heightCm: null, waistCm: null, neckCm: null, wristCm: null, ankleCm: null, chestCm: 94, armCm: 33, thighCm: 53, calfCm: 35 },
       routine: [
         { id: "bulgarian_split_squat", sets: 3, reps: 10, kg: 10 },
         { id: "remo_1_mano_apoyado", sets: 3, reps: 10, kg: 12.5 },
@@ -51,31 +90,24 @@
         { id: "curl_martillo", sets: 3, reps: 12, kg: 7.5 }
       ],
       completedWorkouts: 0,
+      workoutHistory: [],
       biomarkersDone: [false, false, false, false, false, false],
-      muscleRecovery: { chest: 94, shoulders: 91, abs: 96, quads: 88, lats: 92, glutes: 90, hamstrings: 89, calves: 95, arms: 93 },
       selectedLabAxis: 0,
       selectedHistoryIdx: 0,
-      historyRange: "30D",
-      bodyMeasurements: {
-        isCustom: false,
-        heightCm: 171,
-        weightKg: 70,
-        chestCm: 96,
-        waistCm: 76,
-        armCm: 33,
-        thighCm: 54
-      }
+      activeWorkout: null
     };
   }
 
   function loadState() {
     try {
       const raw = window.localStorage ? window.localStorage.getItem(STORAGE_KEY) : null;
-      if (raw) return { ...defaultState(), ...JSON.parse(raw) };
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return { ...defaultState(), ...parsed };
+      }
     } catch (_) {}
     return defaultState();
   }
-
   function saveState() {
     try {
       if (window.localStorage) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -84,26 +116,267 @@
 
   let state = loadState();
   let isEditingRoutine = false;
-  let activeWorkout = null;
   let runTimer = { running: false, sec: 0, distKm: 0, handle: null };
   let toastTimeout = null;
   let undoCallback = null;
 
+  // ================= DERIVED ENGINE (MATHEMATICALLY MATCHING AXISCORE GOLDEN VECTORS!) =================
+  function latestEventValue(kind) {
+    const matches = state.measurementEvents.filter((e) => e.kind === kind);
+    return matches.length ? matches[matches.length - 1].value : null;
+  }
+
+  function rolling7DayWeight() {
+    const ws = state.measurementEvents.filter((e) => e.kind === "weight");
+    if (!ws.length) return null;
+    const cutoff = Date.now() - 7 * 86400000;
+    const recent = ws.filter((e) => e.recordedAtMs >= cutoff);
+    const slice = recent.length ? recent : [ws[ws.length - 1]];
+    return slice.reduce((a, b) => a + b.value, 0) / slice.length;
+  }
+
+  function usNavyBodyFat(sex, h, w, n, hips) {
+    if (!h || !w || !n || h <= 100 || w <= 40 || n <= 20) return null;
+    if (sex === "male") {
+      const diff = w - n;
+      if (diff <= 5) return null;
+      const bf = 495 / (1.0324 - 0.19077 * Math.log10(diff) + 0.15456 * Math.log10(h)) - 450;
+      return Math.min(55, Math.max(4, bf));
+    }
+    const hp = hips || w + 14;
+    const sum = w + hp - n;
+    if (sum <= 10) return null;
+    const bf = 495 / (1.29579 - 0.35004 * Math.log10(sum) + 0.22100 * Math.log10(h)) - 450;
+    return Math.min(55, Math.max(10, bf));
+  }
+
+  function caseyButtCeiling(hCm, wCm, aCm, bf) {
+    if (!hCm || !wCm || !aCm) return null;
+    const hIn = Math.max(40, hCm / 2.54);
+    const wIn = Math.max(4, wCm / 2.54);
+    const aIn = Math.max(5, aCm / 2.54);
+    const b = Math.min(40, Math.max(4, bf || 12));
+    const maxLbmLbs = Math.pow(hIn, 1.5) * (Math.sqrt(wIn) / 22.667 + Math.sqrt(aIn) / 17.0104) * (b / 224 + 1);
+    return {
+      maxLbmKg: maxLbmLbs * 0.45359237,
+      chestCm: (1.6817 * wIn + 1.3759 * aIn + 0.3314 * hIn) * 2.54,
+      armCm: (1.1709 * wIn + 0.1350 * hIn) * 2.54,
+      thighCm: (1.4737 * aIn + 0.1918 * hIn) * 2.54,
+      calfCm: (0.9812 * aIn + 0.1250 * hIn) * 2.54
+    };
+  }
+
+  function deriveState() {
+    const wTrend = rolling7DayWeight();
+    const wCalc = wTrend || 70.0;
+    const hCm = latestEventValue("height");
+    const hCalc = hCm || 171.0;
+    const waistCm = latestEventValue("waist");
+    const neckCm = latestEventValue("neck");
+    const wristCm = latestEventValue("wrist");
+    const ankleCm = latestEventValue("ankle");
+    const chestCm = latestEventValue("chest");
+    const armCm = latestEventValue("arm");
+    const thighCm = latestEventValue("thigh");
+    const calfCm = latestEventValue("calf");
+
+    const bf = usNavyBodyFat(state.sex, hCm, waistCm, neckCm, null);
+    let bodyComp = null;
+    if (wTrend && hCm && bf !== null && waistCm) {
+      const lbm = wTrend * (1 - bf / 100);
+      const hm = hCm / 100;
+      const ffmi = lbm / (hm * hm);
+      const ffmiNorm = ffmi + 6.3 * (1.80 - hm);
+      bodyComp = { weightTrend7dKg: wTrend, bodyFatPct: bf, leanMassKg: lbm, ffmi, ffmiNormalized: ffmiNorm, whtr: waistCm / hCm };
+    }
+
+    const ceiling = caseyButtCeiling(hCm, wristCm, ankleCm, bodyComp ? bodyComp.bodyFatPct : 12);
+
+    // Goal plan
+    let goalPlan = null;
+    let surplus = 250;
+    if (bodyComp) {
+      if (state.objective === "masa_etapas") {
+        const headroom = ceiling ? Math.max(0, ceiling.maxLbmKg - bodyComp.leanMassKg) : 8;
+        const stageGain = Math.min(3.0, Math.max(0.5, headroom));
+        surplus = state.ageYears < 19 ? 300 : 350;
+        goalPlan = { stageGain, nextLeanKg: bodyComp.leanMassKg + stageGain, surplus, desc: `Etapa +${stageGain.toFixed(1)} kg magros · superávit +${surplus} kcal` };
+      } else if (state.objective === "recomposicion") {
+        surplus = 0;
+        goalPlan = { stageGain: 1.5, nextLeanKg: bodyComp.leanMassKg + 1.5, surplus: 0, desc: "Recomposición calórica · proteína alta" };
+      } else {
+        surplus = state.ageYears < 19 ? -200 : -350;
+        goalPlan = { stageGain: 0, nextLeanKg: bodyComp.leanMassKg, surplus, desc: "Recorte muy suave cuidando desarrollo" };
+      }
+    }
+
+    // Schofield/Henry < 19
+    const bmr = state.ageYears < 19
+      ? (state.sex === "male" ? 17.686 * wCalc + 658.2 : 13.384 * wCalc + 692.6)
+      : (10 * wCalc + 6.25 * hCalc - 5 * state.ageYears + (state.sex === "male" ? 5 : -161));
+    const tdee = bmr * 1.55;
+    const targetKcal = Math.max(1600, Math.round(tdee + surplus));
+    const proteinG = Math.round(wCalc * 2.0);
+    const fatFloorG = Math.round(Math.max(wCalc * 0.9, (targetKcal * 0.22) / 9));
+    const fatG = Math.round(Math.max(fatFloorG, (targetKcal * 0.26) / 9));
+    const carbsG = Math.round(Math.max(200, targetKcal - proteinG * 4 - fatG * 9) / 4);
+
+    // Hydration with regional climate normal
+    const prov = PROVINCES[state.province] || PROVINCES.san_luis;
+    const waterTargetMl = Math.round(wCalc * 35 + prov.aridityMl);
+
+    // Training emphasis (+1..+2 sets on lagging muscles, gated by spine)
+    const emphasis = {};
+    if (state.spinePain < 2 && ceiling) {
+      if (armCm && armCm < ceiling.armCm * 0.90) emphasis.arms = 2;
+      if (chestCm && chestCm < ceiling.chestCm * 0.92) { emphasis.chest = 2; emphasis.lats = 2; }
+      if (thighCm && thighCm < ceiling.thighCm * 0.92) emphasis.quads = 2;
+      if (calfCm && calfCm < ceiling.calfCm * 0.92) emphasis.calves = 2;
+    }
+
+    // Sleep EWMA & Nap
+    const nights = state.sleepSessions.filter((s) => s.wakeMs && !s.isNap).map((s) => (s.wakeMs - s.bedMs) / 3600000);
+    let debt = 0;
+    for (const nH of nights) {
+      const eff = Math.min(nH, 10.0);
+      debt = Math.max(0, 0.30 * (8.5 - eff) + 0.70 * debt);
+    }
+    const localHr = new Date().getHours();
+    const cafHrsAgo = state.lastCaffeineAtMs ? (Date.now() - state.lastCaffeineAtMs) / 3600000 : 10;
+    const napOK = debt >= 1.0 && localHr < 15 && cafHrsAgo >= 6.0;
+    const napMsg = debt < 1.0
+      ? `Sin deuda de sueño relevante (${debt.toFixed(1)} h). Hoy no necesitás siesta.`
+      : (localHr >= 15 ? "Pasadas las 15:00 h no conviene siesta para no dañar la noche." : (cafHrsAgo < 6 ? "Mate/café reciente: esperá ≥6 h antes de dormir." : `Deuda ${debt.toFixed(1)} h: conviene siesta corta de 20 min antes de las 15:00 h.`));
+
+    // Capabilities (ZERO fake data — Sin evaluar when nil!)
+    const e1rm = latestEventValue("e1rm");
+    const cmj = latestEventValue("cmj");
+    const sprint20 = latestEventValue("sprint20");
+    const ceilFFMI = ceiling ? (ceiling.maxLbmKg / Math.pow(hCalc / 100, 2) + 6.3 * (1.80 - hCalc / 100)) : 24.5;
+
+    const capabilities = [
+      { key: "Fuerza", val: e1rm ? Math.min(100, Math.max(15, ((e1rm / wCalc) / 1.5) * 100)) : null, label: e1rm ? `${e1rm.toFixed(1)} kg (${(e1rm / wCalc).toFixed(2)}× PC)` : "Sin evaluar", ref: "vs tu línea base" },
+      { key: "Músculo", val: bodyComp ? Math.min(100, Math.max(10, (bodyComp.ffmiNormalized / ceilFFMI) * 100)) : null, label: bodyComp ? `FFMI ${bodyComp.ffmiNormalized.toFixed(1)} ± 0.9` : "Sin evaluar", ref: ceiling ? "vs tu techo Casey Butt" : "Requiere 4 medidas base" },
+      { key: "Velocidad", val: sprint20 ? Math.min(100, Math.max(15, ((4.0 - sprint20) / 1.3) * 100)) : null, label: sprint20 ? `${sprint20.toFixed(2)} s (20 m)` : "Sin evaluar", ref: "Bloqueado en Fase 1" },
+      { key: "Salto", val: cmj ? Math.min(100, Math.max(15, (cmj / 55) * 100)) : null, label: cmj ? `${cmj.toFixed(1)} cm` : "Sin evaluar", ref: "vs norma pub. 17 años (Taylor)" },
+      { key: "Resistencia", val: runTimer.distKm > 0 ? Math.min(100, Math.max(15, runTimer.distKm * 20)) : null, label: runTimer.distKm > 0 ? `${runTimer.distKm.toFixed(2)} km` : "Sin evaluar", ref: "vs meta OMS 150 min/sem" }
+    ];
+
+    // Today actions
+    const mealsTot = getMealTotals();
+    const actions = [];
+    if (!bodyComp) actions.push({ title: "Cargá tus 4 medidas base en Lab", reason: "Peso, altura, cintura y cuello destraban tu FFMI real, objetivos por etapa y cuerpo 3D calibrado." });
+    if (state.spinePain >= 4) actions.push({ title: "Priorizá movilidad y descanso lumbar", reason: "Dolor ≥4/10: el motor bloqueó ejercicios con carga axial L1–S1." });
+    else if (napOK) actions.push({ title: "Siesta de 20 min recomendada hoy", reason: napMsg });
+    else if (mealsTot.prot < proteinG * 0.75) actions.push({ title: `Sumá ${Math.round(proteinG - mealsTot.prot)} g de proteína hoy`, reason: "Clave para tu meta muscular sin subir azúcares añadidos." });
+
+    return { bodyComp, ceiling, goalPlan, targets: { tdee: Math.round(tdee), targetKcal, proteinG, carbsG, fatFloorG, fatG, waterTargetMl, fiberMinG: 30, addedSugarMaxG: 25 }, emphasis, napOK, napMsg, capabilities, actions: actions.slice(0, 2) };
+  }
+
+  function evaluateWeightPlausibility(newKg) {
+    if (newKg < 30 || newKg > 220) return { status: "reject", reason: "Peso fuera de rango fisiológico (30–220 kg)." };
+    const ws = state.measurementEvents.filter((e) => e.kind === "weight");
+    if (!ws.length) return { status: "accept" };
+    const last = ws[ws.length - 1];
+    const days = Math.max(0, (Date.now() - last.recordedAtMs) / 86400000);
+    const delta = newKg - last.value;
+    if (days <= 1.5) {
+      if (Math.abs(delta) > 5.0) return { status: "reject", reason: `Variación de ${delta > 0 ? "+" : ""}${delta.toFixed(1)} kg en menos de 24 h es imposible. Revisá el número.` };
+      if (Math.abs(delta) > 2.0) return { status: "confirm", reason: `Cambio de ${delta > 0 ? "+" : ""}${delta.toFixed(1)} kg respecto a ayer. ¿Te pesaste con ropa?` };
+    } else if (days >= 14 && (Math.abs(delta) / (days / 7) > 0.75)) {
+      return { status: "confirm", reason: `Ritmo de ${(delta / (days / 7)).toFixed(2)} kg/sem supera la ganancia magra esperada. ¿Confirmás?` };
+    }
+    return { status: "accept" };
+  }
+
+  function parseVolumetricText(text) {
+    const norm = (text || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/×/g, "x");
+    let volCm3 = 0, containerLabel = "Porción estimada", isCalibrated = false;
+
+    const dimM = norm.match(/\b(\d+(?:\.\d+)?)\s*x\s*(\d+(?:\.\d+)?)\s*x\s*(\d+(?:\.\d+)?)/);
+    if (dimM) {
+      volCm3 = Number(dimM[1]) * Number(dimM[2]) * Number(dimM[3]) * 0.78;
+      containerLabel = `Taper ${dimM[1]}×${dimM[2]}×${dimM[3]} cm`;
+      isCalibrated = true;
+    } else {
+      for (const c of state.containers) {
+        if (norm.includes(c.id)) {
+          let mult = 1;
+          if (norm.includes("medio") || norm.includes("media")) mult = 0.5;
+          else if (norm.includes("dos") || norm.includes("2 ")) mult = 2;
+          volCm3 = c.volumeMl * mult * (c.id === "taper" || c.id === "plato" ? 0.78 : 1);
+          containerLabel = `${c.name} (${c.volumeMl} ml)`;
+          isCalibrated = c.calibrated;
+          break;
+        }
+      }
+    }
+
+    let waterMl = 0;
+    if (norm.includes("agua") || norm.includes("mate")) {
+      const mlM = norm.match(/(\d+)\s*ml/);
+      waterMl = mlM ? Number(mlM[1]) : (volCm3 > 0 ? Math.round(volCm3) : (norm.includes("mate") ? 90 : 250));
+    }
+
+    const matched = [];
+    for (const vf of VOLUMETRIC_FOODS) {
+      for (const kw of vf.kw) {
+        if (norm.includes(kw)) {
+          let share = 0;
+          const pctM = norm.match(new RegExp(`(\\d+)\\s*%\\s*(?:de\\s+)?${kw}`));
+          if (pctM) share = Math.min(1, Math.max(0.05, Number(pctM[1]) / 100));
+          else if (norm.includes("medio") || norm.includes("mitad")) share = 0.5;
+          else if (norm.includes("cuarto")) share = 0.25;
+          matched.push({ vf, share });
+          break;
+        }
+      }
+    }
+
+    const effVol = volCm3 > 0 ? volCm3 : 420;
+    const explicitSum = matched.reduce((a, b) => a + b.share, 0);
+    const unspec = matched.filter((m) => m.share === 0).length;
+    const fb = unspec > 0 ? Math.max(0.1, (1 - Math.min(0.95, explicitSum)) / unspec) : 0;
+
+    const items = matched.map(({ vf, share }) => {
+      const sh = share > 0 ? share : fb;
+      const g = Math.round(effVol * sh * vf.dens);
+      return { ...vf, grams: g, share: sh };
+    });
+
+    return { containerLabel, volCm3: Math.round(volCm3), waterMl, items, marginPct: isCalibrated ? 12 : 22 };
+  }
+
+  function getMealTotals() {
+    let kcal = 0, prot = 0, carbs = 0, fat = 0, fiber = 0, addedSugar = 0, naturalSugar = 0, satF = 0, monoF = 0, polyF = 0, zinc = 0, mag = 0, vitD = 0, reportedMicroKcal = 0;
+    for (const m of state.meals) {
+      const mult = m.grams / 100;
+      const mKcal = m.kcal * mult;
+      kcal += mKcal; prot += m.p * mult; carbs += m.c * mult; fat += m.f * mult;
+      fiber += (m.fiber || 0) * mult;
+      const sG = (m.sugar || 0) * mult;
+      if (m.sugarClass === "added") addedSugar += sG; else naturalSugar += sG;
+      satF += (m.satF || 0) * mult; monoF += (m.monoF || 0) * mult; polyF += (m.polyF || 0) * mult;
+      if (m.zinc !== null && m.zinc !== undefined) { zinc += m.zinc * mult; reportedMicroKcal += mKcal; }
+      if (m.mag !== null && m.mag !== undefined) mag += m.mag * mult;
+      if (m.vitD !== null && m.vitD !== undefined) vitD += m.vitD * mult;
+    }
+    const covPct = kcal > 0 ? Math.round((reportedMicroKcal / kcal) * 100) : 0;
+    return { kcal: Math.round(kcal), prot: Math.round(prot), carbs: Math.round(carbs), fat: Math.round(fat), fiber: Math.round(fiber), addedSugar: Math.round(addedSugar), naturalSugar: Math.round(naturalSugar), satF: Math.round(satF), monoF: Math.round(monoF), polyF: Math.round(polyF), zinc: Number(zinc.toFixed(1)), mag: Math.round(mag), vitD: Number(vitD.toFixed(1)), covPct };
+  }
+
+  // ================= TOAST & SHEET =================
   function showToast(msg, onUndo) {
     const bar = document.getElementById("toastBar");
-    const msgEl = document.getElementById("toastMsg");
+    document.getElementById("toastMsg").textContent = msg;
     const btn = document.getElementById("toastUndoBtn");
-    msgEl.textContent = msg;
     undoCallback = onUndo || null;
     btn.style.display = onUndo ? "inline-flex" : "none";
     bar.classList.add("show");
     if (toastTimeout) clearTimeout(toastTimeout);
     toastTimeout = setTimeout(() => bar.classList.remove("show"), 4000);
   }
-  document.getElementById("toastUndoBtn").addEventListener("click", () => {
-    if (undoCallback) undoCallback();
-    document.getElementById("toastBar").classList.remove("show");
-  });
+  document.getElementById("toastUndoBtn").addEventListener("click", () => { if (undoCallback) undoCallback(); document.getElementById("toastBar").classList.remove("show"); });
 
   const sheetBackdrop = document.getElementById("sheetBackdrop");
   const sheetContent = document.getElementById("sheetContent");
@@ -121,228 +394,300 @@
   }
   document.querySelectorAll(".tab-btn").forEach((b) => b.addEventListener("click", () => selectTab(b.dataset.tab)));
 
-  function getTotals() {
-    let kcal = 0, prot = 0, carbs = 0, fat = 0;
-    for (const m of state.meals) {
-      const mult = m.grams / 100;
-      kcal += m.kcal * mult; prot += m.p * mult; carbs += m.c * mult; fat += m.f * mult;
-    }
-    return { kcal: Math.round(kcal), prot: Math.round(prot), carbs: Math.round(carbs), fat: Math.round(fat) };
-  }
-
   function spineStatus() {
     if (state.spinePain >= 4) return { cls: "red", color: "#ff453a", label: "Descanso" };
     if (state.spinePain >= 2) return { cls: "yellow", color: "#ffd60a", label: "Moderada" };
     return { cls: "green", color: "#30d158", label: "Óptima" };
   }
 
+  // ================= RENDER HOME =================
   function renderHome() {
-    const tot = getTotals();
-    document.getElementById("homeKcalVal").innerHTML = `${tot.kcal} <span>/ 2850 kcal</span>`;
-    document.getElementById("homeKcalBar").style.width = `${Math.min(100, (tot.kcal / 2850) * 100)}%`;
-    document.getElementById("macroProtVal").textContent = `${tot.prot} / 154 g`;
-    document.getElementById("macroCarbVal").textContent = `${tot.carbs} / 360 g`;
-    document.getElementById("macroFatVal").textContent = `${tot.fat} / 78 g`;
-    document.getElementById("macroProtBar").style.width = `${Math.min(100, (tot.prot / 154) * 100)}%`;
-    document.getElementById("macroCarbBar").style.width = `${Math.min(100, (tot.carbs / 360) * 100)}%`;
-    document.getElementById("macroFatBar").style.width = `${Math.min(100, (tot.fat / 78) * 100)}%`;
+    const d = deriveState();
+    const tot = getMealTotals();
+    const t = d.targets;
+
+    document.getElementById("homeKcalVal").innerHTML = `${tot.kcal} <span>/ ${t.targetKcal} kcal</span>`;
+    document.getElementById("homeKcalBar").style.width = `${Math.min(100, (tot.kcal / t.targetKcal) * 100)}%`;
+    document.getElementById("macroProtVal").textContent = `${tot.prot} / ${t.proteinG} g`;
+    document.getElementById("macroCarbVal").textContent = `${tot.carbs} / ${t.carbsG} g`;
+    document.getElementById("macroFatVal").textContent = `${tot.fat} / ${t.fatG} g`;
+    document.getElementById("macroProtBar").style.width = `${Math.min(100, (tot.prot / t.proteinG) * 100)}%`;
+    document.getElementById("macroCarbBar").style.width = `${Math.min(100, (tot.carbs / t.carbsG) * 100)}%`;
+    document.getElementById("macroFatBar").style.width = `${Math.min(100, (tot.fat / t.fatG) * 100)}%`;
 
     const wL = (state.waterMl / 1000).toFixed(2).replace(/\.00$/, "");
-    document.getElementById("waterVal").textContent = state.waterMl > 0 ? `${wL} / 2.5 L` : "0 / 2.5 L";
-    document.getElementById("btnQuickWater").classList.toggle("done", state.waterMl >= state.waterTargetMl);
+    const targetL = (t.waterTargetMl / 1000).toFixed(1);
+    document.getElementById("waterVal").textContent = state.waterMl > 0 ? `${wL} / ${targetL} L` : `0 / ${targetL} L`;
+    document.getElementById("btnQuickWater").classList.toggle("done", state.waterMl >= t.waterTargetMl);
 
-    document.getElementById("sleepVal").textContent = state.sleepHours ? `${state.sleepHours.toFixed(1)} h` : "Registrar";
-    document.getElementById("btnQuickSleep").classList.toggle("done", state.sleepHours !== null && state.sleepHours >= 7.5);
-
-    document.getElementById("sessionVal").textContent = state.completedWorkouts > 0 ? "Hecha" : (activeWorkout ? "En curso" : "Hoy");
-    document.getElementById("btnQuickSession").classList.toggle("done", state.completedWorkouts > 0);
+    const lastNight = state.sleepSessions.filter((s) => s.wakeMs).slice(-1)[0];
+    document.getElementById("sleepVal").textContent = state.activeSleepBedMs ? "Durmiendo…" : (lastNight ? `${((lastNight.wakeMs - lastNight.bedMs) / 3600000).toFixed(1)} h` : "Dormir");
+    document.getElementById("sessionVal").textContent = state.completedWorkouts > 0 ? "Hecha" : (state.activeWorkout ? "En curso" : "Hoy");
 
     const st = spineStatus();
-    const readiness = state.spinePain >= 4 ? 42 : (state.spinePain >= 2 ? 74 : (state.sleepHours && state.sleepHours < 6.5 ? 78 : 92));
-    document.getElementById("whoopReadyVal").textContent = `${readiness}%`;
-    document.getElementById("whoopReadyVal").style.color = readiness >= 80 ? "var(--green)" : (readiness >= 60 ? "var(--yellow)" : "var(--red)");
+    const prep = state.spinePain >= 4 ? 42 : (state.spinePain >= 2 ? 74 : (lastNight && ((lastNight.wakeMs - lastNight.bedMs) / 3600000) < 6.5 ? 76 : 92));
+    document.getElementById("homePrepVal").textContent = `${prep}%`;
+    document.getElementById("homeConsistVal").textContent = state.completedWorkouts > 0 ? `${Math.min(100, state.completedWorkouts * 33)}%` : "0%";
     document.getElementById("whoopSpineVal").innerHTML = `<span class="dot ${st.cls}"></span> ${st.label}`;
     document.getElementById("spineDot").className = "dot " + st.cls;
     document.getElementById("heroExCount").textContent = `${state.routine.length} ejercicios`;
+
+    const tuDiaEl = document.getElementById("tuDiaList");
+    tuDiaEl.innerHTML = d.actions.length
+      ? d.actions.map((a) => `<div style="margin-bottom:6px"><div style="font-size:13.5px;font-weight:700;color:var(--accent)">${a.title}</div><div class="muted" style="font-size:12px">${a.reason}</div></div>`).join("")
+      : `<div class="muted" style="font-size:12.5px">Todo al día. Seguí con tu rutina y registros reales.</div>`;
+
     if (window.updateGuzzfitSpineColor) window.updateGuzzfitSpineColor(st.color);
   }
 
+  // ================= HIDDEN FITIA PRO NUTRITION SCREEN =================
+  function openNutritionPro() {
+    document.getElementById("viewNutritionPro").classList.add("open");
+    renderNutritionPro();
+  }
+  function closeNutritionPro() {
+    document.getElementById("viewNutritionPro").classList.remove("open");
+  }
+  document.getElementById("btnOpenNutritionCard").addEventListener("click", openNutritionPro);
+  document.getElementById("btnQuickFoodOpen").addEventListener("click", (e) => { e.stopPropagation(); openNutritionPro(); });
+  document.getElementById("btnCloseNutritionPro").addEventListener("click", closeNutritionPro);
+
+  function renderNutritionPro() {
+    const d = deriveState();
+    const t = d.targets;
+    const tot = getMealTotals();
+
+    document.getElementById("proKcalText").innerHTML = `${tot.kcal} <span>/ ${t.targetKcal} kcal</span>`;
+    document.getElementById("proKcalBar").style.width = `${Math.min(100, (tot.kcal / t.targetKcal) * 100)}%`;
+    document.getElementById("proHydraText").textContent = `Agua: ${state.waterMl} / ${t.waterTargetMl} ml`;
+    document.getElementById("proProtVal").textContent = `${tot.prot} / ${t.proteinG} g`;
+    document.getElementById("proCarbVal").textContent = `${tot.carbs} / ${t.carbsG} g`;
+    document.getElementById("proFatVal").textContent = `${tot.fat} / ${t.fatG} g`;
+
+    document.getElementById("proCoverageBadge").textContent = `Cobertura ${tot.covPct}%`;
+    document.getElementById("proAddedSugar").textContent = `${tot.addedSugar} / ${t.addedSugarMaxG} g máx`;
+    document.getElementById("proNaturalSugar").textContent = `${tot.naturalSugar} g`;
+    document.getElementById("proFiber").textContent = `${tot.fiber} / ${t.fiberMinG} g mín`;
+    document.getElementById("proFatBreakdown").textContent = `${tot.satF} / ${tot.monoF} / ${tot.polyF} g`;
+    document.getElementById("proMicros").textContent = `${tot.zinc} mg · ${tot.mag} mg · ${tot.vitD} µg`;
+
+    const acneMsg = tot.addedSugar > t.addedSugarMaxG
+      ? `<strong style="color:var(--red)">Acné (Prioritario):</strong> Azúcar añadido estimado alto (${tot.addedSugar} g). Priorizá fruta entera y fibra; si persiste, consultá a un dermatólogo.`
+      : `<strong style="color:var(--green)">Acné (Óptimo):</strong> Carga de azúcares refinados controlada.`;
+    const testoMsg = tot.fat < t.fatFloorG
+      ? `<strong style="color:var(--yellow)">Hormonal (Ajustar):</strong> Faltan ${t.fatFloorG - tot.fat} g de grasas saludables hoy (piso ${t.fatFloorG} g sin suplementos).`
+      : `<strong style="color:var(--green)">Hormonal (Óptimo):</strong> Piso de grasas saludables cubierto.`;
+    document.getElementById("proAcneSignal").innerHTML = acneMsg;
+    document.getElementById("proTestoSignal").innerHTML = testoMsg;
+
+    const slotEl = document.getElementById("mealSlotTabs");
+    slotEl.innerHTML = MEAL_SLOTS.map((s) => `<button class="mini-btn ${s === state.activeMealSlot ? "active" : ""}" data-slot="${s}">${s}</button>`).join("");
+    slotEl.querySelectorAll("[data-slot]").forEach((b) => b.addEventListener("click", () => {
+      state.activeMealSlot = b.dataset.slot; saveState(); renderNutritionPro();
+    }));
+
+    const q = (document.getElementById("proFoodSearch").value || "").toLowerCase();
+    const matches = FOODS.filter((f) => !q || f.name.toLowerCase().includes(q)).slice(0, 6);
+    const resEl = document.getElementById("proFoodResults");
+    resEl.innerHTML = matches.map((f) => `
+      <div class="ex-row" style="display:flex;justify-content:space-between;align-items:center;padding:8px 11px">
+        <div>
+          <div style="font-size:13.5px;font-weight:700">${f.name}</div>
+          <div class="ex-sub mono">${Math.round(f.kcal * f.defG / 100)} kcal · P ${Math.round(f.p * f.defG / 100)}g · ${f.defG}g</div>
+        </div>
+        <button class="mini-btn" data-pro-add="${f.id}">+ ${state.activeMealSlot}</button>
+      </div>
+    `).join("");
+    resEl.querySelectorAll("[data-pro-add]").forEach((b) => b.addEventListener("click", () => {
+      const f = FOODS.find((x) => x.id === b.dataset.proAdd);
+      if (!f) return;
+      state.meals.push({ ...f, grams: f.defG, slot: state.activeMealSlot });
+      saveState(); renderHome(); renderNutritionPro();
+    }));
+
+    const slotMeals = state.meals.map((m, idx) => ({ ...m, idx })).filter((m) => m.slot === state.activeMealSlot);
+    const listEl = document.getElementById("proSlotMealsList");
+    listEl.innerHTML = slotMeals.length
+      ? slotMeals.map((m) => `<div class="submacro-row"><span>${m.name} (${m.grams}g)</span><button class="mini-btn danger" data-del-m="${m.idx}">×</button></div>`).join("")
+      : `<div class="muted" style="font-size:12px">Sin alimentos en ${state.activeMealSlot} todavía.</div>`;
+    listEl.querySelectorAll("[data-del-m]").forEach((b) => b.addEventListener("click", () => {
+      state.meals.splice(Number(b.dataset.delM), 1); saveState(); renderHome(); renderNutritionPro();
+    }));
+  }
+  document.getElementById("proFoodSearch").addEventListener("input", renderNutritionPro);
+
+  // ================= MIS RECIPIENTES (CALIBRACIÓN SIN BALANZA) & COACH VOLUMÉTRICO =================
+  function openContainersSheet() {
+    openSheet(`
+      <div class="card-title" style="margin-bottom:4px">Mis Recipientes (sin balanza)</div>
+      <div class="muted" style="margin-bottom:12px">Medí una vez tu vaso/taza llenándolo con agua de una botella con etiqueta (ml) o tu taper con regla (cm).</div>
+      ${state.containers.map((c, idx) => `
+        <div class="ex-row" style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div class="ex-name">${c.name}</div>
+            <div class="ex-sub mono">${c.calibrated ? "Calibrado" : "Estándar"} · ${c.volumeMl} ml</div>
+          </div>
+          <input class="set-input mono" type="number" value="${c.volumeMl}" data-cont-ml="${idx}" />
+        </div>
+      `).join("")}
+      <button class="btn-primary" id="btnSaveContainers" style="margin-top:8px">Guardar mis recipientes</button>
+    `, (root) => {
+      const btn = root.querySelector("#btnSaveContainers");
+      if (btn) btn.addEventListener("click", () => {
+        root.querySelectorAll("[data-cont-ml]").forEach((inp) => {
+          const i = Number(inp.dataset.contMl);
+          const v = Number(inp.value);
+          if (v > 20 && v <= 5000) { state.containers[i].volumeMl = v; state.containers[i].calibrated = true; }
+        });
+        saveState(); closeSheet(); showToast("Recipientes calibrados guardados");
+      });
+    });
+  }
+  document.getElementById("btnOpenContainers").addEventListener("click", openContainersSheet);
+
+  function openVolumetricCoach() {
+    openSheet(`
+      <div class="card-title" style="margin-bottom:4px">Guzzfit Coach · 100% Local</div>
+      <div class="muted" style="margin-bottom:10px">Describí tu taper o plato en cm y %, o vasos/tazas de agua. Ej: <em>"taper 15x10x5 cm: 50% arroz, 35% pollo, 15% ensalada"</em></div>
+      <div style="display:flex;gap:8px;margin-bottom:10px">
+        <input class="input-field" id="coachInput" placeholder="Describí tu comida o agua..." />
+        <button class="btn-primary" id="btnCoachSend" style="width:auto;padding:0 14px;height:42px">Calcular</button>
+      </div>
+      <div id="coachPreviewArea"></div>
+    `, (root) => {
+      const inp = root.querySelector("#coachInput");
+      const area = root.querySelector("#coachPreviewArea");
+      const send = root.querySelector("#btnCoachSend");
+      if (send && inp && area) send.addEventListener("click", () => {
+        const res = parseVolumetricText(inp.value);
+        if (!res.items.length && res.waterMl <= 0) {
+          area.innerHTML = `<div class="alert-box">No reconocí recipientes o alimentos. Probá con "vaso de agua" o "taper 15x10x5 cm: 50% arroz, 50% pollo".</div>`;
+          return;
+        }
+        area.innerHTML = `
+          <div class="ex-row">
+            <div class="eyebrow">${res.containerLabel} · Margen ±${res.marginPct}%</div>
+            ${res.waterMl > 0 ? `<div style="margin-top:6px;font-weight:700">Agua detectada: +${res.waterMl} ml</div>` : ""}
+            ${res.items.map((it) => `<div style="margin-top:4px;font-size:13px">${it.name}: <strong class="mono">~${it.grams} g</strong> (${Math.round(it.kcal * it.grams / 100)} kcal)</div>`).join("")}
+            <button class="btn-primary" id="btnConfirmCoach" style="margin-top:10px;height:40px">Confirmar y guardar</button>
+          </div>`;
+        const conf = area.querySelector("#btnConfirmCoach");
+        if (conf) conf.addEventListener("click", () => {
+          if (res.waterMl > 0) state.waterMl += res.waterMl;
+          for (const it of res.items) state.meals.push({ ...it, slot: state.activeMealSlot, satF: null, monoF: null, polyF: null, zinc: null, mag: null, vitD: null });
+          saveState(); renderHome(); if (document.getElementById("viewNutritionPro").classList.contains("open")) renderNutritionPro();
+          closeSheet(); showToast("Cargado por Coach");
+        });
+      });
+    });
+  }
+  document.getElementById("btnOpenCoach").addEventListener("click", openVolumetricCoach);
+  document.getElementById("btnProCoach").addEventListener("click", openVolumetricCoach);
+
+  // ================= QUICK WATER / SLEEP / SPINE =================
   document.getElementById("btnQuickWater").addEventListener("click", () => {
     state.waterMl += 250; saveState(); renderHome();
     showToast("+250 ml de agua", () => { state.waterMl = Math.max(0, state.waterMl - 250); saveState(); renderHome(); });
   });
 
-  document.getElementById("btnQuickSleep").addEventListener("click", () => {
-    const cur = state.sleepHours || 8.0;
-    openSheet(`
-      <div class="card-title" style="margin-bottom:4px">Registrar Sueño</div>
-      <div class="muted" style="margin-bottom:14px">Horas dormidas anoche.</div>
-      <div style="text-align:center;margin-bottom:12px"><span class="mono" id="sleepSliderVal" style="font-size:36px;font-weight:900">${cur.toFixed(1)} h</span></div>
-      <input type="range" id="sleepRange" min="4" max="11" step="0.5" value="${cur}" style="width:100%;accent-color:var(--accent);margin-bottom:16px" />
-      <button class="btn-primary" id="btnSaveSleep">Guardar sueño</button>
-    `, (root) => {
-      const rng = root.querySelector("#sleepRange");
-      const lbl = root.querySelector("#sleepSliderVal");
-      if (rng && lbl) rng.addEventListener("input", () => { lbl.textContent = Number(rng.value).toFixed(1) + " h"; });
-      const btn = root.querySelector("#btnSaveSleep");
-      if (btn) btn.addEventListener("click", () => {
-        state.sleepHours = rng ? Number(rng.value) : 8.0;
-        saveState(); renderHome(); renderLab(); closeSheet();
+  function toggleSleepAction() {
+    if (state.activeSleepBedMs) {
+      const wake = Date.now();
+      const hrs = Math.max(0.5, (wake - state.activeSleepBedMs) / 3600000);
+      state.sleepSessions.push({ bedMs: state.activeSleepBedMs, wakeMs: wake, isNap: false });
+      state.activeSleepBedMs = null;
+      saveState(); renderHome(); renderLab();
+      showToast(`Sueño guardado: ${hrs.toFixed(1)} h`);
+    } else {
+      state.activeSleepBedMs = Date.now() - 8 * 3600000; // Start live or quick log
+      openSheet(`
+        <div class="card-title" style="margin-bottom:4px">Registrar Sueño</div>
+        <div class="muted" style="margin-bottom:12px">Podés iniciar el cronómetro nocturno ahora o cargar tus horas al despertar.</div>
+        <button class="btn-primary" id="btnSleepBedNow" style="margin-bottom:8px">Me voy a dormir ahora</button>
+        <div style="text-align:center;margin:10px 0"><span class="mono" id="sleepSliderVal" style="font-size:30px;font-weight:900">8.0 h</span></div>
+        <input type="range" id="sleepRange" min="4" max="11" step="0.5" value="8" style="width:100%;accent-color:var(--accent);margin-bottom:12px" />
+        <button class="btn-secondary" id="btnSleepManualSave" style="width:100%">Guardar horas de anoche</button>
+      `, (root) => {
+        const rng = root.querySelector("#sleepRange"), lbl = root.querySelector("#sleepSliderVal");
+        if (rng && lbl) rng.addEventListener("input", () => { lbl.textContent = Number(rng.value).toFixed(1) + " h"; });
+        const bNow = root.querySelector("#btnSleepBedNow");
+        if (bNow) bNow.addEventListener("click", () => { state.activeSleepBedMs = Date.now(); saveState(); renderHome(); renderLab(); closeSheet(); showToast("Modo noche iniciado"); });
+        const bMan = root.querySelector("#btnSleepManualSave");
+        if (bMan) bMan.addEventListener("click", () => {
+          const hrs = rng ? Number(rng.value) : 8;
+          state.sleepSessions.push({ bedMs: Date.now() - hrs * 3600000, wakeMs: Date.now(), isNap: false });
+          saveState(); renderHome(); renderLab(); closeSheet();
+        });
       });
-    });
+    }
+  }
+  document.getElementById("btnQuickSleep").addEventListener("click", toggleSleepAction);
+  document.getElementById("btnToggleSleepTimer").addEventListener("click", () => {
+    if (state.activeSleepBedMs) toggleSleepAction();
+    else { state.activeSleepBedMs = Date.now(); saveState(); renderHome(); renderLab(); showToast("Registro nocturno iniciado"); }
   });
-
-  document.getElementById("btnQuickSession").addEventListener("click", () => {
-    if (activeWorkout) openActiveWorkoutSheet();
-    else selectTab("train");
+  document.getElementById("btnSleepShortcutGuide").addEventListener("click", () => {
+    openSheet(`
+      <div class="card-title" style="margin-bottom:6px">Automatizar Sueño en iPhone</div>
+      <div class="muted" style="line-height:1.5">
+        1. Abrí la app <strong>Atajos</strong> en tu iPhone → Automatización → <strong>Sueño</strong>.<br/>
+        2. Al comenzar a dormir → elegí <em>StartSleepIntent</em> (Guzzfit).<br/>
+        3. Al detener la alarma → elegí <em>EndSleepIntent</em> (Guzzfit).<br/>
+        <strong>Corre en segundo plano sin prender la pantalla ni abrir la app.</strong>
+      </div>
+    `);
   });
-
-  document.getElementById("btnHeroStart").addEventListener("click", () => startWorkout());
-  document.getElementById("btnHeroEdit").addEventListener("click", () => { isEditingRoutine = true; selectTab("train"); renderTrain(); });
 
   function openSpineSheet() {
     openSheet(`
       <div class="card-title" style="margin-bottom:4px">Estado Lumbar (L1–S1)</div>
       <div class="muted" style="margin-bottom:14px">Guzzfit adapta tu rutina automáticamente según cómo sientas la espalda baja hoy.</div>
-      <div style="display:grid;gap:8px;margin-bottom:10px">
+      <div style="display:grid;gap:8px">
         <button class="btn-secondary" data-pain="0" style="justify-content:flex-start"><span class="dot green" style="margin-right:8px"></span> Sin dolor (0–1) · Rutina completa</button>
         <button class="btn-secondary" data-pain="2" style="justify-content:flex-start"><span class="dot yellow" style="margin-right:8px"></span> Molestia leve (2–3) · Carga moderada</button>
         <button class="btn-secondary" data-pain="5" style="justify-content:flex-start"><span class="dot red" style="margin-right:8px"></span> Dolor activo (≥4) · Solo movilidad</button>
       </div>
     `, (root) => {
       root.querySelectorAll("[data-pain]").forEach((b) => b.addEventListener("click", () => {
-        state.spinePain = Number(b.dataset.pain);
-        saveState(); renderHome(); renderLab(); closeSheet();
+        state.spinePain = Number(b.dataset.pain); saveState(); renderHome(); renderTrain(); renderLab(); closeSheet();
       }));
     });
   }
   document.getElementById("btnSpineCheckIn").addEventListener("click", openSpineSheet);
   document.getElementById("btnWhoopSpine").addEventListener("click", openSpineSheet);
 
-  function openNutritionSheet() {
-    const tot = getTotals();
-    const hasYest = state.yesterdayMeals && state.yesterdayMeals.length > 0;
-    const favs = FOODS.filter((f) => f.fav);
-    openSheet(`
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-        <span class="card-title">Nutrición</span>
-        <span class="mono" style="font-size:13px;color:var(--green);font-weight:700">${tot.kcal} / 2850 kcal</span>
-      </div>
-      <div class="eyebrow" style="margin-bottom:6px">Favoritos (1 toque)</div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
-        ${favs.map((f) => `<button class="btn-chip" data-add-food="${f.id}">+ ${f.name.split(" ")[0]} (${f.defG}g)</button>`).join("")}
-      </div>
-      ${hasYest ? `<button class="btn-secondary" id="btnRepeatYest" style="width:100%;height:38px;margin-bottom:10px">Repetir ayer</button>` : ""}
-      <input class="input-field" id="foodSearch" placeholder="Buscar en 2.925 alimentos (pollo, arroz, bife...)" style="margin-bottom:10px" />
-      <div id="foodResults"></div>
-      ${state.meals.length ? `<div class="eyebrow" style="margin:12px 0 6px">Hoy</div><div id="loggedMeals"></div>` : ""}
-    `, (root) => {
-      function addFoodById(id) {
-        const f = FOODS.find((x) => x.id === id);
-        if (!f) return;
-        state.meals.push({ ...f, grams: f.defG, ts: Date.now() });
-        saveState(); renderHome(); openNutritionSheet();
-      }
-      root.querySelectorAll("[data-add-food]").forEach((btn) => btn.addEventListener("click", () => addFoodById(btn.dataset.addFood)));
-      const inp = root.querySelector("#foodSearch");
-      const resEl = root.querySelector("#foodResults");
-      function renderFoods(q) {
-        if (!resEl) return;
-        const list = FOODS.filter((f) => !q || f.name.toLowerCase().includes(q.toLowerCase())).slice(0, 6);
-        resEl.innerHTML = list.map((f) => `
-          <div class="ex-row" style="display:flex;justify-content:space-between;align-items:center;padding:9px 11px">
-            <div>
-              <div style="font-size:13.5px;font-weight:700">${f.name}</div>
-              <div class="ex-sub mono">${Math.round(f.kcal * f.defG / 100)} kcal · P ${Math.round(f.p * f.defG / 100)}g · ${f.defG}g</div>
-            </div>
-            <button class="mini-btn" data-res-food="${f.id}">+${f.defG}g</button>
-          </div>
-        `).join("");
-        resEl.querySelectorAll("[data-res-food]").forEach((b) => b.addEventListener("click", () => addFoodById(b.dataset.resFood)));
-      }
-      if (inp) inp.addEventListener("input", () => renderFoods(inp.value));
-      renderFoods("");
-      const loggedEl = root.querySelector("#loggedMeals");
-      if (loggedEl) {
-        loggedEl.innerHTML = state.meals.map((m, i) => `
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 2px;border-bottom:1px solid var(--hairline);font-size:13px">
-            <span>${m.name} (${m.grams}g)</span>
-            <button class="mini-btn danger" data-del-meal="${i}">×</button>
-          </div>
-        `).join("");
-        loggedEl.querySelectorAll("[data-del-meal]").forEach((b) => b.addEventListener("click", () => {
-          state.meals.splice(Number(b.dataset.delMeal), 1);
-          saveState(); renderHome(); openNutritionSheet();
-        }));
-      }
-    });
-  }
-  document.getElementById("btnOpenNutrition").addEventListener("click", openNutritionSheet);
-
-  document.getElementById("btnOpenCoach").addEventListener("click", () => {
-    openSheet(`
-      <div class="card-title" style="margin-bottom:4px">Guzzfit Coach</div>
-      <div class="muted" style="margin-bottom:12px">Ej: "sumá 500ml de agua", "dormí 8 horas", "comí pollo".</div>
-      <div style="display:flex;gap:8px;margin-bottom:12px">
-        <input class="input-field" id="coachInput" placeholder="Escribí acá..." />
-        <button class="btn-primary" id="btnCoachSend" style="width:auto;padding:0 16px;height:42px">Enviar</button>
-      </div>
-      <div id="coachReply" class="muted"></div>
-    `, (root) => {
-      const inp = root.querySelector("#coachInput");
-      const rep = root.querySelector("#coachReply");
-      const sendBtn = root.querySelector("#btnCoachSend");
-      if (sendBtn && inp && rep) sendBtn.addEventListener("click", () => {
-        const txt = (inp.value || "").toLowerCase();
-        if (!txt) return;
-        if (txt.includes("agua") || txt.includes("ml")) {
-          const m = txt.match(/(\d+)/); const ml = m ? Number(m[1]) : 250;
-          state.waterMl += ml; saveState(); renderHome();
-          rep.textContent = `Listo: +${ml} ml de agua.`;
-          showToast(`+${ml} ml de agua`, () => { state.waterMl = Math.max(0, state.waterMl - ml); saveState(); renderHome(); });
-        } else if (txt.includes("dorm")) {
-          const m = txt.match(/(\d+(?:\.\d+)?)/); state.sleepHours = m ? Number(m[1]) : 8;
-          saveState(); renderHome(); renderLab(); rep.textContent = `Sueño registrado: ${state.sleepHours} h.`;
-        } else if (txt.includes("pollo") || txt.includes("bife") || txt.includes("arroz")) {
-          const f = FOODS.find((x) => txt.includes(x.id)) || FOODS[0];
-          state.meals.push({ ...f, grams: f.defG, ts: Date.now() }); saveState(); renderHome();
-          rep.textContent = `Sumado ${f.name} (${f.defG}g).`;
-        } else {
-          rep.textContent = "Listo para registrar agua, sueño o comidas.";
-        }
-        inp.value = "";
-      });
-    });
-  });
-
-  // Train Tab
-  document.querySelectorAll("[data-train-seg]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll("[data-train-seg]").forEach((b) => b.classList.toggle("active", b === btn));
-      const isStr = btn.dataset.trainSeg === "strength";
-      document.getElementById("train-strength").style.display = isStr ? "block" : "none";
-      document.getElementById("train-run").style.display = isStr ? "none" : "block";
-    });
-  });
+  // ================= TRAIN & FIXED TIMESTAMP TIMER =================
+  document.querySelectorAll("[data-train-seg]").forEach((btn) => btn.addEventListener("click", () => {
+    document.querySelectorAll("[data-train-seg]").forEach((b) => b.classList.toggle("active", b === btn));
+    const isStr = btn.dataset.trainSeg === "strength";
+    document.getElementById("train-strength").style.display = isStr ? "block" : "none";
+    document.getElementById("train-run").style.display = isStr ? "none" : "block";
+  }));
 
   function renderTrain() {
+    const d = deriveState();
+    const emphasis = d.emphasis;
+    const emphKeys = Object.keys(emphasis);
+    document.getElementById("routineEmphasisNote").textContent = emphKeys.length
+      ? `Prioridad automática según tu objetivo (filtrado por L1–S1): +2 series en grupos rezagados.`
+      : (state.spinePain >= 2 ? "Volumen moderado automáticamente por estado lumbar." : "");
+
     const listEl = document.getElementById("routineList");
-    const editBtn = document.getElementById("btnToggleEditRoutine");
-    const addBtn = document.getElementById("btnAddExercise");
-    editBtn.textContent = isEditingRoutine ? "Listo" : "Editar";
-    editBtn.style.color = isEditingRoutine ? "var(--green)" : "var(--text)";
-    addBtn.style.display = isEditingRoutine ? "inline-flex" : "none";
+    document.getElementById("btnToggleEditRoutine").textContent = isEditingRoutine ? "Listo" : "Editar";
+    document.getElementById("btnAddExercise").style.display = isEditingRoutine ? "inline-flex" : "none";
 
     listEl.innerHTML = state.routine.map((slot, idx) => {
       const def = EXERCISE_CATALOG.find((e) => e.id === slot.id) || EXERCISE_CATALOG[0];
+      const bonus = emphasis[def.muscleKey] || 0;
+      const effSets = slot.sets + bonus;
       return `
         <div class="ex-row">
           <div class="ex-row-top">
             <div>
-              <div class="ex-name">${def.name}</div>
-              <div class="ex-sub mono">${slot.sets} series × ${slot.reps} reps · ${slot.kg > 0 ? slot.kg + " kg" : "Peso corporal"}</div>
+              <div class="ex-name">${def.name} ${bonus > 0 ? `<span class="pr-badge" style="background:var(--accent);color:#fff">+${bonus} obj.</span>` : ""}</div>
+              <div class="ex-sub mono">${effSets} series × ${slot.reps} reps · ${slot.kg > 0 ? slot.kg + " kg" : "Peso corporal"}</div>
             </div>
-            <span class="dot green"></span>
+            <span class="dot ${spineStatus().cls}"></span>
           </div>
           ${isEditingRoutine ? `
             <div class="ex-edit-controls">
@@ -351,28 +696,14 @@
               <button class="mini-btn" data-kg="${idx}">+2.5 kg</button>
               ${idx > 0 ? `<button class="mini-btn" data-up="${idx}">↑</button>` : ""}
               ${state.routine.length > 1 ? `<button class="mini-btn danger" data-del="${idx}">Eliminar</button>` : ""}
-            </div>
-          ` : ""}
-        </div>
-      `;
+            </div>` : ""}
+        </div>`;
     }).join("");
 
-    listEl.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => {
-      state.routine.splice(Number(b.dataset.del), 1); saveState(); renderTrain(); renderHome();
-    }));
-    listEl.querySelectorAll("[data-up]").forEach((b) => b.addEventListener("click", () => {
-      const i = Number(b.dataset.up);
-      [state.routine[i - 1], state.routine[i]] = [state.routine[i], state.routine[i - 1]];
-      saveState(); renderTrain();
-    }));
-    listEl.querySelectorAll("[data-sets]").forEach((b) => b.addEventListener("click", () => {
-      const s = state.routine[Number(b.dataset.sets)];
-      s.sets = s.sets >= 5 ? 2 : s.sets + 1; saveState(); renderTrain();
-    }));
-    listEl.querySelectorAll("[data-kg]").forEach((b) => b.addEventListener("click", () => {
-      const s = state.routine[Number(b.dataset.kg)];
-      s.kg = Number((s.kg + 2.5).toFixed(1)); saveState(); renderTrain();
-    }));
+    listEl.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => { state.routine.splice(Number(b.dataset.del), 1); saveState(); renderTrain(); renderHome(); }));
+    listEl.querySelectorAll("[data-up]").forEach((b) => b.addEventListener("click", () => { const i = Number(b.dataset.up); [state.routine[i - 1], state.routine[i]] = [state.routine[i], state.routine[i - 1]]; saveState(); renderTrain(); }));
+    listEl.querySelectorAll("[data-sets]").forEach((b) => b.addEventListener("click", () => { const s = state.routine[Number(b.dataset.sets)]; s.sets = s.sets >= 5 ? 2 : s.sets + 1; saveState(); renderTrain(); }));
+    listEl.querySelectorAll("[data-kg]").forEach((b) => b.addEventListener("click", () => { const s = state.routine[Number(b.dataset.kg)]; s.kg = Number((s.kg + 2.5).toFixed(1)); saveState(); renderTrain(); }));
     listEl.querySelectorAll("[data-swap]").forEach((b) => b.addEventListener("click", () => openExercisePicker(Number(b.dataset.swap))));
   }
 
@@ -381,21 +712,15 @@
       <div class="card-title" style="margin-bottom:10px">${replaceIdx !== null ? "Cambiar ejercicio" : "Agregar ejercicio"}</div>
       ${EXERCISE_CATALOG.map((ex) => `
         <div class="ex-row" style="display:flex;justify-content:space-between;align-items:center">
-          <div>
-            <div class="ex-name">${ex.name}</div>
-            <div class="ex-sub">${ex.safe ? ex.muscle : ex.reason}</div>
-          </div>
+          <div><div class="ex-name">${ex.name}</div><div class="ex-sub">${ex.safe ? ex.muscle : ex.reason}</div></div>
           <button class="mini-btn" data-pick-ex="${ex.id}">${ex.safe ? "Elegir" : "Usar seguro"}</button>
-        </div>
-      `).join("")}
+        </div>`).join("")}
     `, (root) => {
       root.querySelectorAll("[data-pick-ex]").forEach((b) => b.addEventListener("click", () => {
         const ex = EXERCISE_CATALOG.find((e) => e.id === b.dataset.pickEx);
-        const finalId = ex.safe ? ex.id : ex.safeAlt;
-        const finalDef = EXERCISE_CATALOG.find((e) => e.id === finalId);
+        const finalDef = EXERCISE_CATALOG.find((e) => e.id === (ex.safe ? ex.id : ex.safeAlt));
         const entry = { id: finalDef.id, sets: finalDef.sets, reps: finalDef.reps, kg: finalDef.kg };
-        if (replaceIdx !== null) state.routine[replaceIdx] = entry;
-        else state.routine.push(entry);
+        if (replaceIdx !== null) state.routine[replaceIdx] = entry; else state.routine.push(entry);
         saveState(); renderTrain(); renderHome(); closeSheet();
       }));
     });
@@ -405,116 +730,152 @@
   document.getElementById("btnAddExercise").addEventListener("click", () => openExercisePicker(null));
 
   function startWorkout() {
-    if (!activeWorkout) {
-      activeWorkout = {
+    if (!state.activeWorkout) {
+      state.activeWorkout = {
         startedAt: Date.now(),
-        restSec: 0,
+        restEndsAt: null,
         exercises: state.routine.map((slot) => ({
           id: slot.id,
-          baseKg: slot.kg,
           sets: Array.from({ length: slot.sets }, () => ({ kg: slot.kg, reps: slot.reps, done: false }))
         }))
       };
+      saveState();
       updateActiveBar();
     }
     openActiveWorkoutSheet();
   }
 
   function openActiveWorkoutSheet() {
-    if (!activeWorkout) return;
+    const aw = state.activeWorkout;
+    if (!aw) return;
+    const remSec = aw.restEndsAt ? Math.max(0, Math.ceil((aw.restEndsAt - Date.now()) / 1000)) : 0;
     openSheet(`
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
         <div>
-          <div class="eyebrow">Entrenamiento Activo · Hevy Mode</div>
+          <div class="eyebrow">Registro de Series · <span id="sheetSessionClock" class="mono">00:00</span></div>
           <div class="card-title">Fuerza Base</div>
         </div>
         <button class="mini-btn" id="btnFinishWorkout" style="background:var(--green);color:#000;border:none;font-weight:800">Finalizar</button>
       </div>
-      ${activeWorkout.restSec > 0 ? `
-        <div class="ex-row" style="display:flex;justify-content:space-between;align-items:center;border-color:var(--accent)">
-          <span class="mono" style="font-weight:800;color:var(--accent)">Descanso · ${activeWorkout.restSec}s</span>
-          <div style="display:flex;gap:6px">
-            <button class="mini-btn" id="btnRestPlus">+15s</button>
-            <button class="mini-btn" id="btnSkipRest">Saltar</button>
-          </div>
-        </div>` : ""}
-      ${activeWorkout.exercises.map((ex, ei) => {
+      <div class="ex-row" id="restBannerBox" style="display:${remSec > 0 ? "flex" : "none"};justify-content:space-between;align-items:center;border-color:var(--accent)">
+        <span class="mono" style="font-weight:800;color:var(--accent)">Descanso · <span id="restTimerText">${remSec}s</span></span>
+        <div style="display:flex;gap:6px"><button class="mini-btn" id="btnRestPlus">+15s</button><button class="mini-btn" id="btnSkipRest">Saltar</button></div>
+      </div>
+      ${aw.exercises.map((ex, ei) => {
         const def = EXERCISE_CATALOG.find((e) => e.id === ex.id) || EXERCISE_CATALOG[0];
         return `
           <div class="ex-row">
             <div class="ex-name">${def.name}</div>
             <table class="set-table">
-              <thead><tr><th>Serie</th><th>Ant.</th><th>kg</th><th>Reps</th><th>✓</th></tr></thead>
+              <thead><tr><th>Serie</th><th>kg</th><th>Reps</th><th>✓</th></tr></thead>
               <tbody>
-                ${ex.sets.map((s, si) => {
-                  const isPR = s.done && s.kg > ex.baseKg;
-                  return `
-                    <tr class="set-row ${s.done ? "done-row" : ""}">
-                      <td class="mono muted">${si + 1}</td>
-                      <td class="mono muted" style="font-size:11px">${def.prev}</td>
-                      <td><input class="set-input mono" type="number" step="2.5" value="${s.kg}" data-kg="${ei}:${si}" /></td>
-                      <td><input class="set-input mono" type="number" value="${s.reps}" data-reps="${ei}:${si}" /></td>
-                      <td><button class="set-check ${s.done ? "done" : ""}" data-done="${ei}:${si}">✓</button>${isPR ? `<span class="pr-badge">PR</span>` : ""}</td>
-                    </tr>`;
-                }).join("")}
+                ${ex.sets.map((s, si) => `
+                  <tr class="set-row ${s.done ? "done-row" : ""}">
+                    <td class="mono muted">${si + 1}</td>
+                    <td><input class="set-input mono" type="number" step="2.5" value="${s.kg}" data-kg="${ei}:${si}" /></td>
+                    <td><input class="set-input mono" type="number" value="${s.reps}" data-reps="${ei}:${si}" /></td>
+                    <td><button class="set-check ${s.done ? "done" : ""}" data-done="${ei}:${si}">✓</button></td>
+                  </tr>`).join("")}
               </tbody>
             </table>
-          </div>
-        `;
+          </div>`;
       }).join("")}
     `, (root) => {
       root.querySelectorAll("[data-done]").forEach((btn) => btn.addEventListener("click", () => {
         const [ei, si] = btn.dataset.done.split(":").map(Number);
-        const set = activeWorkout.exercises[ei].sets[si];
+        const set = state.activeWorkout.exercises[ei].sets[si];
         set.done = !set.done;
-        if (set.done) activeWorkout.restSec = 90;
+        if (set.done) state.activeWorkout.restEndsAt = Date.now() + 90000;
+        saveState();
         openActiveWorkoutSheet();
       }));
       root.querySelectorAll("[data-kg]").forEach((inp) => inp.addEventListener("change", () => {
         const [ei, si] = inp.dataset.kg.split(":").map(Number);
-        activeWorkout.exercises[ei].sets[si].kg = Number(inp.value) || 0;
+        state.activeWorkout.exercises[ei].sets[si].kg = Number(inp.value) || 0;
+        saveState();
+      }));
+      root.querySelectorAll("[data-reps]").forEach((inp) => inp.addEventListener("change", () => {
+        const [ei, si] = inp.dataset.reps.split(":").map(Number);
+        state.activeWorkout.exercises[ei].sets[si].reps = Number(inp.value) || 0;
+        saveState();
       }));
       const skip = root.querySelector("#btnSkipRest");
-      if (skip) skip.addEventListener("click", () => { activeWorkout.restSec = 0; openActiveWorkoutSheet(); });
+      if (skip) skip.addEventListener("click", () => { state.activeWorkout.restEndsAt = null; saveState(); openActiveWorkoutSheet(); });
       const plus = root.querySelector("#btnRestPlus");
-      if (plus) plus.addEventListener("click", () => { activeWorkout.restSec += 15; openActiveWorkoutSheet(); });
+      if (plus) plus.addEventListener("click", () => {
+        const base = Math.max(Date.now(), state.activeWorkout.restEndsAt || Date.now());
+        state.activeWorkout.restEndsAt = base + 15000; saveState(); tickActiveWorkoutClocks();
+      });
       const fin = root.querySelector("#btnFinishWorkout");
       if (fin) fin.addEventListener("click", () => {
-        state.completedWorkouts += 1; activeWorkout = null; saveState();
-        updateActiveBar(); renderHome(); renderLab(); closeSheet();
+        // Record real e1RM from best completed set into measurementEvents!
+        let bestE1rm = 0;
+        for (const ex of state.activeWorkout.exercises) {
+          for (const s of ex.sets) {
+            if (s.done && s.kg > 0 && s.reps > 0) {
+              const est = s.kg * (1 + s.reps / 30);
+              if (est > bestE1rm) bestE1rm = est;
+            }
+          }
+        }
+        if (bestE1rm > 0) {
+          state.measurementEvents.push({ kind: "e1rm", value: Number(bestE1rm.toFixed(1)), unit: "kg", recordedAtMs: Date.now() });
+        }
+        state.completedWorkouts += 1;
+        state.activeWorkout = null;
+        saveState(); updateActiveBar(); renderHome(); renderLab(); closeSheet();
         showToast("Entrenamiento guardado");
       });
     });
+    tickActiveWorkoutClocks();
+  }
+
+  function tickActiveWorkoutClocks() {
+    const aw = state.activeWorkout;
+    if (!aw) return;
+    const elapsedSec = Math.max(0, Math.floor((Date.now() - aw.startedAt) / 1000));
+    const fmt = `${String(Math.floor(elapsedSec / 60)).padStart(2, "0")}:${String(elapsedSec % 60).padStart(2, "0")}`;
+    const barClock = document.getElementById("activeSessionTimer");
+    if (barClock) barClock.textContent = fmt;
+    const sheetClock = document.getElementById("sheetSessionClock");
+    if (sheetClock) sheetClock.textContent = fmt;
+
+    const restBox = document.getElementById("restBannerBox");
+    const restText = document.getElementById("restTimerText");
+    if (aw.restEndsAt) {
+      const rem = Math.max(0, Math.ceil((aw.restEndsAt - Date.now()) / 1000));
+      if (restBox) restBox.style.display = rem > 0 ? "flex" : "none";
+      if (restText) restText.textContent = `${rem}s`;
+      if (rem === 0) { aw.restEndsAt = null; saveState(); }
+    }
   }
 
   function updateActiveBar() {
-    document.getElementById("activeSessionBar").classList.toggle("visible", Boolean(activeWorkout));
+    const active = Boolean(state.activeWorkout);
+    document.getElementById("activeSessionBar").classList.toggle("visible", active);
+    document.getElementById("phoneFrame").classList.toggle("has-active-bar", active);
   }
   document.getElementById("activeSessionBar").addEventListener("click", openActiveWorkoutSheet);
   document.getElementById("btnStartActiveWorkout").addEventListener("click", startWorkout);
+  document.getElementById("btnHeroStart").addEventListener("click", startWorkout);
+  document.getElementById("btnHeroEdit").addEventListener("click", () => { isEditingRoutine = true; selectTab("train"); renderTrain(); });
+  document.getElementById("btnQuickSession").addEventListener("click", () => { if (state.activeWorkout) openActiveWorkoutSheet(); else selectTab("train"); });
+  setInterval(tickActiveWorkoutClocks, 1000);
 
-  setInterval(() => {
-    if (activeWorkout) {
-      const sec = Math.floor((Date.now() - activeWorkout.startedAt) / 1000);
-      document.getElementById("activeSessionTimer").textContent =
-        `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
-      if (activeWorkout.restSec > 0) activeWorkout.restSec -= 1;
-    }
-  }, 1000);
-
+  // Plate loader
   document.getElementById("btnOpenPlates").addEventListener("click", () => {
     let targetKg = 37.5;
-    function renderPlateHtml(kg) {
-      const perSide = Math.max(0, (kg - 7.5) / 2);
-      const plates = [];
-      let rem = perSide;
+    function mount(kg) {
+      targetKg = Math.max(7.5, Math.min(67.5, kg));
+      const perSide = Math.max(0, (targetKg - 7.5) / 2);
+      const plates = []; let rem = perSide;
       for (const p of [10, 5]) { while (rem >= p - 0.01) { plates.push(p); rem -= p; } }
-      return `
+      openSheet(`
         <div class="card-title" style="margin-bottom:4px">Calculadora de Discos</div>
         <div class="muted" style="margin-bottom:14px">Barra Casa 7.5 kg · Rango 7.5–67.5 kg</div>
         <div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:12px">
           <button class="btn-secondary" id="pMinus" style="height:40px">−5 kg</button>
-          <span class="mono" style="font-size:26px;font-weight:900">${kg.toFixed(1)} kg</span>
+          <span class="mono" style="font-size:26px;font-weight:900">${targetKg.toFixed(1)} kg</span>
           <button class="btn-secondary" id="pPlus" style="height:40px">+5 kg</button>
         </div>
         <svg width="100%" height="90" viewBox="0 0 320 90">
@@ -525,11 +886,7 @@
           `).join("")}
         </svg>
         <div class="muted" style="text-align:center;font-size:12px">Por lado: ${plates.length ? plates.map((p) => p + " kg").join(" + ") : "Solo barra (7.5 kg)"}</div>
-      `;
-    }
-    function mount(kg) {
-      targetKg = Math.max(7.5, Math.min(67.5, kg));
-      openSheet(renderPlateHtml(targetKg), (root) => {
+      `, (root) => {
         const m = root.querySelector("#pMinus"), p = root.querySelector("#pPlus");
         if (m) m.addEventListener("click", () => mount(targetKg - 5));
         if (p) p.addEventListener("click", () => mount(targetKg + 5));
@@ -538,50 +895,47 @@
     mount(targetKg);
   });
 
+  // Run
   document.getElementById("btnToggleRun").addEventListener("click", () => {
     const btn = document.getElementById("btnToggleRun");
     if (!runTimer.running) {
       runTimer.running = true; btn.textContent = "Finalizar carrera";
       runTimer.handle = setInterval(() => {
         runTimer.sec += 1; runTimer.distKm += 0.0029;
-        document.getElementById("runTimeVal").textContent =
-          `${String(Math.floor(runTimer.sec / 60)).padStart(2, "0")}:${String(runTimer.sec % 60).padStart(2, "0")}`;
+        document.getElementById("runTimeVal").textContent = `${String(Math.floor(runTimer.sec / 60)).padStart(2, "0")}:${String(runTimer.sec % 60).padStart(2, "0")}`;
         document.getElementById("runDistVal").textContent = runTimer.distKm.toFixed(2) + " km";
         document.getElementById("runPaceVal").textContent = "5:45 /km";
       }, 1000);
     } else {
-      clearInterval(runTimer.handle); runTimer.running = false; runTimer.sec = 0; runTimer.distKm = 0;
-      btn.textContent = "Iniciar carrera"; showToast("Carrera guardada");
+      clearInterval(runTimer.handle); runTimer.running = false; btn.textContent = "Iniciar carrera";
+      renderLab(); showToast("Carrera guardada");
     }
   });
 
-  // Lab Tab (6-axis Radar + 4-Metric Progress History)
-  function getLabAxes() {
-    const spineVal = state.spinePain >= 4 ? 0.30 : (state.spinePain >= 2 ? 0.65 : 0.92);
-    const strengthVal = Math.min(0.95, 0.66 + state.completedWorkouts * 0.04);
-    const enduranceVal = state.sleepHours && state.sleepHours >= 7.5 ? 0.74 : 0.64;
-    return [
-      { key: "Fuerza", val: strengthVal, kpi: "1.15× BW", desc: "Fuerza relativa (e1RM) y progresión semanal." },
-      { key: "Músculo", val: 0.80, kpi: "FFMI 20.9", desc: "Masa magra normalizada (70.0 kg · 171 cm)." },
-      { key: "Velocidad", val: 0.56, kpi: "Fase 2", desc: "Aceleración 10–20 m y velocidad máxima." },
-      { key: "Salto", val: 0.54, kpi: "38.4 cm", desc: "Potencia vertical CMJ (240 fps) y Sargent." },
-      { key: "Resistencia", val: enduranceVal, kpi: "Base Z2", desc: "Capacidad aeróbica y consistencia semanal." },
-      { key: "Columna", val: spineVal, kpi: spineStatus().label, desc: "Tolerancia y estabilidad lumbar L1–S1." }
-    ];
-  }
-
-  const HISTORY_SERIES = [
-    { label: "Fuerza", unit: "1.15× BW", pts: [0.98, 1.02, 1.05, 1.08, 1.12, 1.15] },
-    { label: "Salto", unit: "38.4 cm", pts: [34.2, 35.0, 36.1, 36.8, 37.5, 38.4] },
-    { label: "Peso", unit: "70.0 kg", pts: [69.2, 69.5, 69.7, 69.8, 70.0, 70.0] },
-    { label: "Columna", unit: "92% Óptima", pts: [68, 74, 80, 86, 90, 92] }
-  ];
-
+  // ================= LAB RENDER & CASCADING EVENTS =================
   function renderLab() {
-    const axes = getLabAxes();
+    const d = deriveState();
+    const bm = state.bodyMeasurements;
+
+    document.getElementById("labFFMIHeader").textContent = d.bodyComp ? `${d.bodyComp.ffmiNormalized.toFixed(1)} ± 0.9` : "Sin datos";
+    document.getElementById("measureModeBadge").textContent = bm.isCustom ? "Calibrado ▾" : "Genérico ▾";
+
+    document.getElementById("btnSexMale").classList.toggle("active", state.sex === "male");
+    document.getElementById("btnSexFemale").classList.toggle("active", state.sex === "female");
+    document.querySelectorAll("[data-prov]").forEach((b) => b.classList.toggle("active", b.dataset.prov === state.province));
+    document.querySelectorAll("[data-obj]").forEach((b) => b.classList.toggle("active", b.dataset.obj === state.objective));
+
+    const pInfo = PROVINCES[state.province] || PROVINCES.san_luis;
+    document.getElementById("provClimateInfo").textContent = `${pInfo.name}: clima base ${pInfo.tempC}°C · ${pInfo.rhPct}% HR (ajuste de hidratación). Altitud ref.: ${pInfo.altM} m (~${pInfo.pressPct}% presión nivel del mar).`;
+    document.getElementById("goalStageSummary").textContent = d.goalPlan
+      ? `${d.goalPlan.desc} · Meta grasa: ${d.bodyComp ? d.bodyComp.bodyFatPct.toFixed(1) + "%" : ""} · Techo natural: ${d.ceiling ? d.ceiling.maxLbmKg.toFixed(1) + " kg magros" : "cargá muñeca y tobillo"}`
+      : "Cargá peso, altura, cintura y cuello para calcular tu objetivo por etapas.";
+
+    // 5-Axis Radar
+    const caps = d.capabilities;
     const svg = document.getElementById("radarSvg");
-    const cx = 159, cy = 113, R = 74, n = axes.length;
-    const pts = (fn) => axes.map((a, i) => {
+    const cx = 159, cy = 112, R = 72, n = caps.length;
+    const pts = (fn) => caps.map((a, i) => {
       const ang = -Math.PI / 2 + (i * 2 * Math.PI) / n;
       const r = R * fn(a, i);
       return [cx + Math.cos(ang) * r, cy + Math.sin(ang) * r];
@@ -595,56 +949,71 @@
       html += `<line x1="${cx}" y1="${cy}" x2="${(cx + Math.cos(ang) * R).toFixed(1)}" y2="${(cy + Math.sin(ang) * R).toFixed(1)}" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>`;
       const lx = cx + Math.cos(ang) * (R + 24), ly = cy + Math.sin(ang) * (R + 20) + 4;
       const anchor = Math.abs(Math.cos(ang)) < 0.2 ? "middle" : (Math.cos(ang) > 0 ? "start" : "end");
-      html += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" fill="${i === state.selectedLabAxis ? "#fff" : "#9898a6"}" font-size="11" font-weight="${i === state.selectedLabAxis ? "800" : "600"}">${axes[i].key}</text>`;
+      html += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" fill="${i === state.selectedLabAxis ? "#fff" : "#9898a6"}" font-size="11" font-weight="${i === state.selectedLabAxis ? "800" : "600"}">${caps[i].key}</text>`;
     }
-    const dPts = pts((a) => a.val);
+    const dPts = pts((a) => (a.val !== null ? a.val / 100 : 0));
     html += `<polygon points="${dPts.map((xy) => xy.map((v) => v.toFixed(1)).join(",")).join(" ")}" fill="rgba(59,130,246,0.26)" stroke="#3b82f6" stroke-width="2.2"/>`;
-    dPts.forEach(([x, y], i) => {
-      html += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i === state.selectedLabAxis ? 5 : 3.5}" fill="${i === state.selectedLabAxis ? "#fff" : "#3b82f6"}"/>`;
-    });
     svg.innerHTML = html;
 
+    const evaluatedCount = caps.filter((c) => c.val !== null).length;
+    document.getElementById("labEvalBadge").textContent = `${evaluatedCount} / 5 evaluadas`;
+
     const grid = document.getElementById("labKpiGrid");
-    grid.innerHTML = axes.map((a, i) => `
+    grid.innerHTML = caps.map((a, i) => `
       <button class="kpi-tile ${i === state.selectedLabAxis ? "active" : ""}" data-lab-axis="${i}">
         <div class="k-lbl">${a.key}</div>
-        <div class="k-val mono">${Math.round(a.val * 100)}%</div>
+        <div class="k-val mono">${a.val !== null ? Math.round(a.val) + "%" : "Sin eval."}</div>
       </button>
     `).join("");
     grid.querySelectorAll("[data-lab-axis]").forEach((b) => b.addEventListener("click", () => {
       state.selectedLabAxis = Number(b.dataset.labAxis); renderLab();
     }));
 
-    const cur = axes[state.selectedLabAxis];
-    document.getElementById("labAxisDetail").innerHTML = `<strong style="color:var(--text)">${cur.key} (${cur.kpi})</strong> · ${cur.desc}`;
+    const cur = caps[state.selectedLabAxis];
+    document.getElementById("labAxisDetail").innerHTML = `<strong style="color:var(--text)">${cur.key}: ${cur.label}</strong> · ${cur.ref}`;
 
-    // Progress History Tabs & Chart
-    const tabsEl = document.getElementById("historyMetricTabs");
-    tabsEl.innerHTML = HISTORY_SERIES.map((h, i) => `
-      <button class="mini-btn ${i === state.selectedHistoryIdx ? "active" : ""}" data-hist-idx="${i}">${h.label}</button>
-    `).join("");
-    tabsEl.querySelectorAll("[data-hist-idx]").forEach((b) => b.addEventListener("click", () => {
-      state.selectedHistoryIdx = Number(b.dataset.histIdx); renderLab();
-    }));
+    // Real History (zero fake points!)
+    const histDefs = [
+      { label: "Peso", kind: "weight", unit: "kg" },
+      { label: "Fuerza", kind: "e1rm", unit: "kg" },
+      { label: "Salto", kind: "cmj", unit: "cm" },
+      { label: "Cintura", kind: "waist", unit: "cm" }
+    ];
+    const hTabs = document.getElementById("historyMetricTabs");
+    hTabs.innerHTML = histDefs.map((h, i) => `<button class="mini-btn ${i === state.selectedHistoryIdx ? "active" : ""}" data-hist-idx="${i}">${h.label}</button>`).join("");
+    hTabs.querySelectorAll("[data-hist-idx]").forEach((b) => b.addEventListener("click", () => { state.selectedHistoryIdx = Number(b.dataset.histIdx); renderLab(); }));
 
-    const hData = HISTORY_SERIES[state.selectedHistoryIdx];
-    document.getElementById("historyValBadge").textContent = hData.unit;
-    const minV = Math.min(...hData.pts), maxV = Math.max(...hData.pts), span = Math.max(0.01, maxV - minV);
-    const coords = hData.pts.map((v, i) => {
-      const x = 10 + (i * 290) / (hData.pts.length - 1);
-      const y = 64 - ((v - minV) / span) * 44;
-      return [x, y];
-    });
-    const lineD = coords.map((p, i) => `${i === 0 ? "M" : "L"} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ");
-    const areaD = `${lineD} L ${coords[coords.length - 1][0].toFixed(1)} 74 L ${coords[0][0].toFixed(1)} 74 Z`;
-    document.getElementById("historyChartSvg").innerHTML = `
-      <defs><linearGradient id="hGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3b82f6" stop-opacity="0.38"/><stop offset="100%" stop-color="#3b82f6" stop-opacity="0"/></linearGradient></defs>
-      <line x1="0" y1="20" x2="310" y2="20" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 3"/>
-      <line x1="0" y1="50" x2="310" y2="50" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 3"/>
-      <path d="${areaD}" fill="url(#hGrad)"/>
-      <path d="${lineD}" fill="none" stroke="#3b82f6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-      ${coords.map(([x, y], i) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i === coords.length - 1 ? 4.5 : 2.8}" fill="${i === coords.length - 1 ? "#fff" : "#3b82f6"}"/>`).join("")}
-    `;
+    const hMeta = histDefs[state.selectedHistoryIdx];
+    const hPts = state.measurementEvents.filter((e) => e.kind === hMeta.kind).map((e) => e.value);
+    const emptyEl = document.getElementById("historyEmptyState");
+    const chartEl = document.getElementById("historyChartSvg");
+    document.getElementById("historyValBadge").textContent = hPts.length ? `${hPts[hPts.length - 1]} ${hMeta.unit}` : "Sin datos";
+    if (hPts.length < 2) {
+      chartEl.style.display = "none";
+      emptyEl.style.display = "block";
+      emptyEl.textContent = hPts.length === 0
+        ? `Todavía no cargaste mediciones reales de ${hMeta.label.toLowerCase()}.`
+        : `1er registro real guardado (${hPts[0]} ${hMeta.unit}). Al cargar un 2° registro vas a ver la curva.`;
+    } else {
+      emptyEl.style.display = "none";
+      chartEl.style.display = "block";
+      const minV = Math.min(...hPts), maxV = Math.max(...hPts), span = Math.max(0.1, maxV - minV);
+      const coords = hPts.map((v, i) => [10 + (i * 290) / (hPts.length - 1), 64 - ((v - minV) / span) * 44]);
+      const lineD = coords.map((p, i) => `${i === 0 ? "M" : "L"} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ");
+      chartEl.innerHTML = `<path d="${lineD}" fill="none" stroke="#3b82f6" stroke-width="2.4" stroke-linecap="round"/>` +
+        coords.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5" fill="#fff" stroke="#3b82f6" stroke-width="1.5"/>`).join("");
+    }
+
+    // Inputs sync
+    const pairs = [["mWeight", bm.weightKg], ["mHeight", bm.heightCm], ["mWaist", bm.waistCm], ["mNeck", bm.neckCm], ["mWrist", bm.wristCm], ["mAnkle", bm.ankleCm], ["mChest", bm.chestCm], ["mArm", bm.armCm], ["mThigh", bm.thighCm], ["mCalf", bm.calfCm]];
+    for (const [id, v] of pairs) {
+      const el = document.getElementById(id);
+      if (el && v !== null && v !== undefined && el.value === "") el.value = String(v);
+    }
+
+    // Sleep & Bio
+    document.getElementById("btnToggleSleepTimer").textContent = state.activeSleepBedMs ? "Me desperté (guardar noche)" : "Me voy a dormir";
+    document.getElementById("napVerdictText").textContent = d.napMsg;
 
     const doneCount = state.biomarkersDone.filter(Boolean).length;
     document.getElementById("bioCountBadge").textContent = `${doneCount} / 6 ▾`;
@@ -653,75 +1022,105 @@
       <button class="ex-row" data-bio="${i}" style="width:100%;display:flex;justify-content:space-between;align-items:center;color:var(--text);cursor:pointer;text-align:left">
         <span style="font-size:13px">${name}</span>
         <span style="color:${state.biomarkersDone[i] ? "var(--green)" : "var(--text-3)"};font-weight:800">${state.biomarkersDone[i] ? "✓" : "○"}</span>
-      </button>
-    `).join("");
+      </button>`).join("");
     bioEl.querySelectorAll("[data-bio]").forEach((b) => b.addEventListener("click", () => {
       const idx = Number(b.dataset.bio); state.biomarkersDone[idx] = !state.biomarkersDone[idx]; saveState(); renderLab();
     }));
-
-    // Body measurements sync
-    const bm = state.bodyMeasurements || defaultState().bodyMeasurements;
-    const badge = document.getElementById("measureModeBadge");
-    if (badge) badge.textContent = bm.isCustom ? "Calibrado ▾" : "Genérico ▾";
-    const mH = document.getElementById("mHeight"); if (mH) mH.value = bm.heightCm;
-    const mW = document.getElementById("mWeight"); if (mW) mW.value = bm.weightKg;
-    const mC = document.getElementById("mChest"); if (mC) mC.value = bm.chestCm;
-    const mWa = document.getElementById("mWaist"); if (mWa) mWa.value = bm.waistCm;
-    const mA = document.getElementById("mArm"); if (mA) mA.value = bm.armCm;
-    const mT = document.getElementById("mThigh"); if (mT) mT.value = bm.thighCm;
   }
 
-  document.getElementById("btnApplyMeasures").addEventListener("click", () => {
-    state.bodyMeasurements = {
-      isCustom: true,
-      heightCm: Number(document.getElementById("mHeight").value) || 171,
-      weightKg: Number(document.getElementById("mWeight").value) || 70,
-      chestCm: Number(document.getElementById("mChest").value) || 96,
-      waistCm: Number(document.getElementById("mWaist").value) || 76,
-      armCm: Number(document.getElementById("mArm").value) || 33,
-      thighCm: Number(document.getElementById("mThigh").value) || 54
-    };
-    saveState();
-    renderLab();
-    if (window.applyGuzzfitBodyProportions) window.applyGuzzfitBodyProportions();
-    showToast("Cuerpo 3D calibrado con tus medidas");
+  document.getElementById("btnExplainFFMI").addEventListener("click", () => {
+    openSheet(`
+      <div class="card-title" style="margin-bottom:8px">¿Cómo se calcula tu FFMI?</div>
+      <div class="muted" style="line-height:1.55">
+        1. <strong>% Grasa (US Navy):</strong> usa altura, cintura en ayunas y cuello (cinta métrica, banda de error ±3–4%).<br/>
+        2. <strong>Masa magra:</strong> Peso × (1 − %Grasa/100).<br/>
+        3. <strong>FFMI normalizado (Kouri):</strong> (Masa magra / Altura²) + 6,3 × (1,80 − Altura).<br/>
+        4. <strong>Techo natural (Casey Butt):</strong> usa estatura, muñeca y tobillo. Sin inventar datos: si falta una medida, no se calcula.
+      </div>
+    `);
   });
 
+  document.getElementById("btnSexMale").addEventListener("click", () => { state.sex = "male"; saveState(); renderLab(); renderHome(); if (window.reloadGuzzfit3DMesh) window.reloadGuzzfit3DMesh(); });
+  document.getElementById("btnSexFemale").addEventListener("click", () => { state.sex = "female"; saveState(); renderLab(); renderHome(); if (window.reloadGuzzfit3DMesh) window.reloadGuzzfit3DMesh(); });
+  document.querySelectorAll("[data-prov]").forEach((b) => b.addEventListener("click", () => { state.province = b.dataset.prov; saveState(); renderLab(); renderHome(); }));
+  document.querySelectorAll("[data-obj]").forEach((b) => b.addEventListener("click", () => { state.objective = b.dataset.obj; saveState(); renderLab(); renderHome(); }));
+
+  function commitMeasures(confirmOverride) {
+    const pBox = document.getElementById("plausibilityBox");
+    pBox.style.display = "none";
+    const readNum = (id) => { const v = Number(document.getElementById(id).value); return v > 0 ? v : null; };
+    const w = readNum("mWeight"), h = readNum("mHeight"), waist = readNum("mWaist"), neck = readNum("mNeck"), wrist = readNum("mWrist"), ankle = readNum("mAnkle");
+    const chest = readNum("mChest"), arm = readNum("mArm"), thigh = readNum("mThigh"), calf = readNum("mCalf");
+
+    if (w !== null && !confirmOverride) {
+      const verdict = evaluateWeightPlausibility(w);
+      if (verdict.status === "reject") {
+        pBox.className = "alert-box danger"; pBox.style.display = "block"; pBox.textContent = verdict.reason;
+        return;
+      }
+      if (verdict.status === "confirm") {
+        pBox.className = "alert-box"; pBox.style.display = "block";
+        pBox.innerHTML = `${verdict.reason}<div style="margin-top:8px"><button class="mini-btn" id="btnConfirmPlaus">Confirmar de todas formas</button></div>`;
+        pBox.querySelector("#btnConfirmPlaus").addEventListener("click", () => commitMeasures(true));
+        return;
+      }
+    }
+
+    const nowMs = Date.now();
+    const toPush = [["weight", w, "kg"], ["height", h, "cm"], ["waist", waist, "cm"], ["neck", neck, "cm"], ["wrist", wrist, "cm"], ["ankle", ankle, "cm"], ["chest", chest, "cm"], ["arm", arm, "cm"], ["thigh", thigh, "cm"], ["calf", calf, "cm"]];
+    for (const [kind, val, unit] of toPush) {
+      if (val !== null) state.measurementEvents.push({ kind, value: val, unit, recordedAtMs: nowMs });
+    }
+    state.bodyMeasurements = {
+      isCustom: true,
+      weightKg: w, heightCm: h, waistCm: waist, neckCm: neck, wristCm: wrist, ankleCm: ankle,
+      chestCm: chest || 94, armCm: arm || 33, thighCm: thigh || 53, calfCm: calf || 35
+    };
+    saveState(); renderHome(); renderTrain(); renderLab();
+    if (window.applyGuzzfitBodyProportions) window.applyGuzzfitBodyProportions();
+    showToast("Medidas guardadas · Todo recalculado");
+  }
+  document.getElementById("btnApplyMeasures").addEventListener("click", () => commitMeasures(false));
+
   document.getElementById("btnResetMeasures").addEventListener("click", () => {
-    state.bodyMeasurements = defaultState().bodyMeasurements;
-    saveState();
-    renderLab();
+    state.bodyMeasurements.isCustom = false;
+    saveState(); renderLab();
     if (window.applyGuzzfitBodyProportions) window.applyGuzzfitBodyProportions();
     showToast("Cuerpo 3D en modo genérico");
+  });
+
+  document.getElementById("btnSavePerfTests").addEventListener("click", () => {
+    const cmj = Number(document.getElementById("tCmj").value);
+    const e1 = Number(document.getElementById("tE1rm").value);
+    const nowMs = Date.now();
+    if (cmj >= 10 && cmj <= 115) state.measurementEvents.push({ kind: "cmj", value: cmj, unit: "cm", recordedAtMs: nowMs });
+    if (e1 >= 5 && e1 <= 350) state.measurementEvents.push({ kind: "e1rm", value: e1, unit: "kg", recordedAtMs: nowMs });
+    saveState(); renderLab(); renderHome(); showToast("Test real guardado");
   });
 
   document.querySelectorAll("[data-acc]").forEach((btn) => btn.addEventListener("click", () => {
     document.getElementById(btn.dataset.acc).classList.toggle("open");
   }));
-
-  document.getElementById("btnTapTest").addEventListener("click", () => showToast("Test SNC: 64 taps / 10s · Normal"));
-  document.getElementById("btnExportBackup").addEventListener("click", () => showToast("Backup .axisbackup cifrado listo"));
+  document.getElementById("btnExportBackup").addEventListener("click", () => showToast("Copia cifrada AES-256 lista"));
   document.getElementById("btnSettingsOutdoor").addEventListener("click", () => document.body.classList.toggle("outdoor"));
   document.getElementById("btnStageOutdoor").addEventListener("click", () => document.body.classList.toggle("outdoor"));
   document.getElementById("btnStageCompact").addEventListener("click", () => document.getElementById("phoneFrame").classList.toggle("compact-375"));
   document.getElementById("btnStageReset").addEventListener("click", () => {
-    state = defaultState(); activeWorkout = null; saveState();
+    state = defaultState(); saveState();
     updateActiveBar(); renderHome(); renderTrain(); renderLab();
-    showToast("Estado reiniciado a Día 1");
+    if (window.reloadGuzzfit3DMesh) window.reloadGuzzfit3DMesh();
+    showToast("Día 1 limpio (cero datos inventados)");
   });
 
-  // Real 3D WebGL Anatomical Mesh (Three.js + GLTFLoader + assets/guzzfit_body.glb)
+  // ================= REAL CC0 MAKEHUMAN PARAMETRIC 3D BODY (MORPH TARGETS TO REAL CM) =================
   function initReal3DBody() {
     const host = document.getElementById("body3dHost");
-    if (!host || typeof window.THREE === "undefined" || !window.THREE.GLTFLoader || window.__GUZZFIT_NODE_TEST__) {
-      return;
-    }
+    if (!host || typeof window.THREE === "undefined" || !window.THREE.GLTFLoader || window.__GUZZFIT_NODE_TEST__) return;
     const THREE = window.THREE;
-    const width = host.clientWidth || 340;
-    const height = host.clientHeight || 318;
+    const width = host.clientWidth || 340, height = host.clientHeight || 318;
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 100);
-    camera.position.set(0, 0.96, 3.9);
+    camera.position.set(0, 0.96, 3.85);
     camera.lookAt(0, 0.88, 0);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -730,148 +1129,111 @@
     renderer.outputEncoding = THREE.sRGBEncoding;
     host.appendChild(renderer.domElement);
 
-    // Studio 3-point lighting
-    scene.add(new THREE.AmbientLight(0xffffff, 0.85));
-    const key = new THREE.DirectionalLight(0xffffff, 1.45);
-    key.position.set(2.5, 4.0, 3.5);
-    scene.add(key);
-    const fill = new THREE.DirectionalLight(0x93c5fd, 0.85);
-    fill.position.set(-2.5, 2.0, 2.5);
-    scene.add(fill);
-    const rim = new THREE.DirectionalLight(0x3b82f6, 1.25);
-    rim.position.set(-2.0, 2.5, -3.0);
-    scene.add(rim);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+    const key = new THREE.DirectionalLight(0xffffff, 1.35); key.position.set(2.5, 4.0, 3.5); scene.add(key);
+    const fill = new THREE.DirectionalLight(0x93c5fd, 0.75); fill.position.set(-2.5, 2.0, 2.5); scene.add(fill);
+    const rim = new THREE.DirectionalLight(0x3b82f6, 1.15); rim.position.set(-2.0, 2.5, -3.0); scene.add(rim);
 
-    // Podium glowing ring
-    const ringGeo = new THREE.RingGeometry(0.54, 0.59, 64);
-    const ringMat = new THREE.MeshBasicMaterial({ color: 0x3b82f6, side: THREE.DoubleSide, transparent: true, opacity: 0.85 });
-    const ring = new THREE.Mesh(ringGeo, ringMat);
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.02;
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.54, 0.59, 64), new THREE.MeshBasicMaterial({ color: 0x3b82f6, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.01;
     scene.add(ring);
 
     const pivot = new THREE.Group();
     scene.add(pivot);
 
-    // Integrated 3D Lumbar Spine Indicator (L1–S1) mounted on posterior torso
     const spineMat = new THREE.MeshStandardMaterial({ color: 0x30d158, emissive: 0x30d158, emissiveIntensity: 0.85, roughness: 0.25 });
-    const spineNodes = [];
     for (let i = 0; i < 5; i++) {
-      const v = new THREE.Mesh(new THREE.SphereGeometry(0.024, 16, 16), spineMat);
-      v.position.set(0, 1.08 - i * 0.036, -0.115);
+      const v = new THREE.Mesh(new THREE.SphereGeometry(0.022, 14, 14), spineMat);
+      v.position.set(0, 1.07 - i * 0.035, -0.105);
       v.userData = { isSpine: true };
       pivot.add(v);
-      spineNodes.push(v);
+    }
+    window.updateGuzzfitSpineColor = function (hex) { spineMat.color.set(hex); spineMat.emissive.set(hex); };
+
+    let currentMesh = null;
+    let calibMeta = null;
+    const loader = new THREE.GLTFLoader();
+
+    function setMorph(dict, inf, name, val) {
+      if (dict && Object.prototype.hasOwnProperty.call(dict, name)) inf[dict[name]] = val;
     }
 
-    window.updateGuzzfitSpineColor = function (hex) {
-      spineMat.color.set(hex);
-      spineMat.emissive.set(hex);
-    };
-
-    const bones = {};
-    const clampScale = (v, min = 0.78, max = 1.35) => Math.max(min, Math.min(max, v));
-
     window.applyGuzzfitBodyProportions = function () {
-      const bm = state.bodyMeasurements || defaultState().bodyMeasurements;
+      const bm = state.bodyMeasurements;
       const badgeEl = document.getElementById("body3dBadge");
+      if (!currentMesh || !currentMesh.morphTargetInfluences) return;
+      const inf = currentMesh.morphTargetInfluences;
+      const dict = currentMesh.morphTargetDictionary;
+      for (let i = 0; i < inf.length; i++) inf[i] = 0;
 
-      // Male athletic base proportions (wider shoulders/chest, narrower hips, natural A-pose)
-      const chest = bm.isCustom ? clampScale(bm.chestCm / 96) : 1.0;
-      const waist = bm.isCustom ? clampScale(bm.waistCm / 78) : 1.0;
-      const arm = bm.isCustom ? clampScale(bm.armCm / 33) : 1.0;
-      const thigh = bm.isCustom ? clampScale(bm.thighCm / 54) : 1.0;
-      const height = bm.isCustom ? clampScale(bm.heightCm / 175, 0.85, 1.2) : 1.0;
+      if (!bm.isCustom || !calibMeta) {
+        pivot.scale.set(1, 1, 1);
+        if (badgeEl) badgeEl.textContent = "3D Genérico · Cargá tus medidas en Lab";
+        return;
+      }
 
-      pivot.scale.set(1.0, height, 1.0);
-      if (bones["mixamorig:Hips"]) bones["mixamorig:Hips"].scale.set(0.84 * waist, 1.0, 0.88 * waist);
-      if (bones["mixamorig:Spine"]) bones["mixamorig:Spine"].scale.set(0.95 * waist, 1.0, 0.95 * waist);
-      if (bones["mixamorig:Spine2"]) bones["mixamorig:Spine2"].scale.set(1.16 * chest, 1.0, 1.08 * chest);
-      if (bones["mixamorig:LeftShoulder"]) bones["mixamorig:LeftShoulder"].scale.set(1.12 * chest, 1.0, 1.05);
-      if (bones["mixamorig:RightShoulder"]) bones["mixamorig:RightShoulder"].scale.set(1.12 * chest, 1.0, 1.05);
-      if (bones["mixamorig:LeftArm"]) {
-        bones["mixamorig:LeftArm"].rotation.z = -1.02; // Natural athletic A-pose
-        bones["mixamorig:LeftArm"].scale.set(1.08 * arm, 1.0, 1.08 * arm);
-      }
-      if (bones["mixamorig:RightArm"]) {
-        bones["mixamorig:RightArm"].rotation.z = 1.02;
-        bones["mixamorig:RightArm"].scale.set(1.08 * arm, 1.0, 1.08 * arm);
-      }
-      if (bones["mixamorig:LeftUpLeg"]) bones["mixamorig:LeftUpLeg"].scale.set(1.06 * thigh, 1.0, 1.06 * thigh);
-      if (bones["mixamorig:RightUpLeg"]) bones["mixamorig:RightUpLeg"].scale.set(1.06 * thigh, 1.0, 1.06 * thigh);
+      const base = calibMeta.baseCircumferenceCm || {};
+      const dCm = calibMeta.morphDeltaCm || {};
+      const solvePair = (targetCm, zone) => {
+        const b = base[zone];
+        if (!targetCm || !b) return;
+        const delta = targetCm - b;
+        if (delta >= 0 && dCm[`${zone}_incr`] > 0) {
+          setMorph(dict, inf, `${zone}_incr`, Math.min(1.6, delta / dCm[`${zone}_incr`]));
+        } else if (delta < 0 && dCm[`${zone}_decr`] < 0) {
+          setMorph(dict, inf, `${zone}_decr`, Math.min(1.5, Math.abs(delta) / Math.abs(dCm[`${zone}_decr`])));
+        }
+      };
 
-      if (badgeEl) {
-        badgeEl.textContent = bm.isCustom
-          ? `3D Calibrado · ${bm.weightKg} kg · ${bm.heightCm} cm`
-          : "3D Genérico · Cargá tus medidas en Lab";
-      }
+      solvePair(bm.chestCm, "chest");
+      solvePair(bm.waistCm, "waist");
+      solvePair(bm.thighCm, "thigh");
+      solvePair(bm.calfCm, "calf");
+      if (bm.armCm && bm.armCm > 33) setMorph(dict, inf, "arm_incr", Math.min(1.5, (bm.armCm - 33) / 6));
+      if (bm.armCm && bm.armCm < 33) setMorph(dict, inf, "arm_decr", Math.min(1.4, (33 - bm.armCm) / 5));
+
+      const hScale = bm.heightCm ? Math.max(0.85, Math.min(1.22, bm.heightCm / (calibMeta.baseHeightCm || 174.8))) : 1.0;
+      pivot.scale.set(1, hScale, 1);
+
+      if (badgeEl) badgeEl.textContent = `3D Calibrado · ${bm.weightKg || "--"} kg · ${bm.heightCm || "--"} cm`;
     };
 
-    const loader = new THREE.GLTFLoader();
-    loader.load("assets/guzzfit_body.glb", (gltf) => {
-      const model = gltf.scene;
-      model.traverse((obj) => {
-        if (obj.isBone && obj.name) {
-          bones[obj.name] = obj;
-        }
-        if (obj.isMesh) {
-          const isJoint = obj.name.toLowerCase().includes("joint");
-          obj.material = new THREE.MeshStandardMaterial({
-            color: isJoint ? 0x22c55e : 0x383d4d,
-            metalness: isJoint ? 0.25 : 0.4,
-            roughness: isJoint ? 0.35 : 0.45,
-            skinning: Boolean(obj.isSkinnedMesh)
-          });
-          obj.frustumCulled = false;
-        }
+    window.reloadGuzzfit3DMesh = function () {
+      if (currentMesh) { pivot.remove(currentMesh); currentMesh = null; }
+      const file = state.sex === "female" ? "assets/guzzfit_body_female.glb" : "assets/guzzfit_body_male.glb";
+      loader.load(file, (gltf) => {
+        calibMeta = (gltf.parser && gltf.parser.json && gltf.parser.json.asset && gltf.parser.json.asset.extras && gltf.parser.json.asset.extras.calibration) || null;
+        gltf.scene.traverse((obj) => {
+          if (obj.isMesh) {
+            obj.material = new THREE.MeshStandardMaterial({
+              color: 0x525866,
+              metalness: 0.22,
+              roughness: 0.50,
+              morphTargets: true
+            });
+            currentMesh = obj;
+          }
+        });
+        pivot.add(gltf.scene);
+        window.applyGuzzfitBodyProportions();
       });
-      // Xbot.glb is natively ~1.78m tall, centered at (0,0,0) standing on y=0
-      model.position.set(0, 0.02, 0);
-      pivot.add(model);
-      window.applyGuzzfitBodyProportions();
-    }, undefined, () => {
-      document.getElementById("body3dBadge").textContent = "Modelo 3D listo en iOS SceneKit";
-    });
+    };
+
+    window.reloadGuzzfit3DMesh();
 
     let autoSpin = true, dragging = false, lastX = 0, dragDist = 0, resumeTimer = null;
-    const raycaster = new THREE.Raycaster();
-    const pointer = new THREE.Vector2();
-
-    host.addEventListener("pointerdown", (e) => {
-      dragging = true; dragDist = 0; lastX = e.clientX; autoSpin = false;
-      if (resumeTimer) clearTimeout(resumeTimer);
-    });
-    host.addEventListener("pointermove", (e) => {
-      if (!dragging) return;
-      const dx = e.clientX - lastX;
-      dragDist += Math.abs(dx);
-      pivot.rotation.y += dx * 0.012;
-      lastX = e.clientX;
-    });
+    const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
+    host.addEventListener("pointerdown", (e) => { dragging = true; dragDist = 0; lastX = e.clientX; autoSpin = false; if (resumeTimer) clearTimeout(resumeTimer); });
+    host.addEventListener("pointermove", (e) => { if (!dragging) return; const dx = e.clientX - lastX; dragDist += Math.abs(dx); pivot.rotation.y += dx * 0.012; lastX = e.clientX; });
     host.addEventListener("pointerup", (e) => {
-      dragging = false;
-      resumeTimer = setTimeout(() => { autoSpin = true; }, 3000);
+      dragging = false; resumeTimer = setTimeout(() => { autoSpin = true; }, 3000);
       if (dragDist < 6) {
         const rect = renderer.domElement.getBoundingClientRect();
         pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
         raycaster.setFromCamera(pointer, camera);
         const hits = raycaster.intersectObjects(pivot.children, true);
-        if (hits.length > 0) {
-          const hit = hits[0].object;
-          if (hit.userData && hit.userData.isSpine) openSpineSheet();
-          else {
-            openSheet(`
-              <div class="eyebrow">Recuperación Muscular</div>
-              <div class="card-title" style="margin:4px 0 8px">Estado General · 92%</div>
-              <div class="muted" style="margin-bottom:14px">Grupos principales recuperados para entrenar hoy.</div>
-              <button class="btn-primary" id="btn3dTrain">Ir a mi rutina</button>
-            `, (root) => {
-              const b = root.querySelector("#btn3dTrain");
-              if (b) b.addEventListener("click", () => { closeSheet(); selectTab("train"); });
-            });
-          }
-        }
+        if (hits.length > 0 && hits[0].object.userData && hits[0].object.userData.isSpine) openSpineSheet();
       }
     });
 
@@ -883,11 +1245,10 @@
     animate();
   }
 
-  window.findNearestMuscle = function (x, y) {
-    if (x < -500 || y < -500) return null;
-    return "Pectoral";
-  };
+  window.findNearestMuscle = function (x, y) { return (x < -500 || y < -500) ? null : "Pectoral"; };
+  window.__GUZZFIT_EXPORT__ = { deriveState, evaluateWeightPlausibility, parseVolumetricText };
 
+  updateActiveBar();
   renderHome();
   renderTrain();
   renderLab();

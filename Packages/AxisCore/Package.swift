@@ -12,6 +12,10 @@ let package = Package(
             name: "AxisCore",
             targets: ["AxisCore"]
         ),
+        .executable(
+            name: "axis-golden",
+            targets: ["AxisGoldenCLI"]
+        ),
     ],
     dependencies: [
         .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.0.0"),
@@ -25,6 +29,10 @@ let package = Package(
             swiftSettings: [
                 .define("SQLITE_ENABLE_FTS5"),
             ]
+        ),
+        .executableTarget(
+            name: "AxisGoldenCLI",
+            dependencies: ["AxisCore"]
         ),
         .testTarget(
             name: "AxisCoreTests",

@@ -62,6 +62,11 @@ public struct HomeFeedView: View {
                 whoopReadinessStripCard
                     .padding(.horizontal, layout.horizontalPadding)
 
+                if !dailyStore.derivedState.todayActions.isEmpty {
+                    tuDiaSmartCard
+                        .padding(.horizontal, layout.horizontalPadding)
+                }
+
                 InteractiveBodyMapView(isExpanded: $isBodyMapExpanded)
                     .padding(.horizontal, layout.horizontalPadding)
 
@@ -118,7 +123,7 @@ public struct HomeFeedView: View {
         return AxisCard {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Readiness")
+                    Text("Preparación")
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(palette.textSecondary)
                     Text("\(Int(rx.readinessScore.rounded()))%")
@@ -158,8 +163,29 @@ public struct HomeFeedView: View {
         }
     }
 
+    private var tuDiaSmartCard: some View {
+        AxisCard {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Tu Día")
+                    .font(AxisTypography.cardTitle)
+                    .foregroundStyle(palette.textPrimary)
+
+                ForEach(dailyStore.derivedState.todayActions) { action in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(action.title)
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(palette.accent)
+                        Text(action.reason)
+                            .font(AxisTypography.caption)
+                            .foregroundStyle(palette.textSecondary)
+                    }
+                }
+            }
+        }
+    }
+
     private var compactEnergyStripCard: some View {
-        let rx = dailyStore.prescription
+        let targets = dailyStore.derivedState.nutritionTargets
         return Button {
             onOpenNutrition()
         } label: {
@@ -173,7 +199,7 @@ public struct HomeFeedView: View {
                             Text("\(Int(dailyStore.totalCaloriesToday.rounded()))")
                                 .font(.title3.weight(.bold).monospacedDigit())
                                 .foregroundStyle(palette.textPrimary)
-                            Text("/ \(Int(rx.calorieTarget.rounded())) kcal")
+                            Text("/ \(Int(targets.targetKcal.rounded())) kcal")
                                 .font(.caption.monospacedDigit())
                                 .foregroundStyle(palette.textSecondary)
                         }
@@ -185,12 +211,12 @@ public struct HomeFeedView: View {
                         Text("Proteína")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(palette.textSecondary)
-                        Text("\(Int(dailyStore.totalProteinTodayG.rounded())) / \(Int(rx.proteinTargetG.rounded())) g")
+                        Text("\(Int(dailyStore.totalProteinTodayG.rounded())) / \(Int(targets.proteinG.rounded())) g")
                             .font(.subheadline.weight(.bold).monospacedDigit())
                             .foregroundStyle(palette.trafficGreen)
                     }
 
-                    Image(systemName: "plus.circle.fill")
+                    Image(systemName: "chevron.right.circle.fill")
                         .font(.title3)
                         .foregroundStyle(palette.textPrimary)
                 }
@@ -228,7 +254,7 @@ public struct HomeFeedView: View {
 
                 HStack(spacing: 14) {
                     AxisMetricReadout(
-                        label: "Readiness",
+                        label: "Preparación",
                         value: "\(Int(rx.readinessScore.rounded()))%",
                         isHero: false
                     )

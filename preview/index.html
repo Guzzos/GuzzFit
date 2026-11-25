@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Guzzfit — iPhone 13 · OLED</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'/>" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -25,30 +26,30 @@
             </button>
           </div>
 
-          <!-- 1. Fitia-Style Daily Summary (Calorías + Macros FIRST) -->
-          <div class="card">
+          <!-- 1. Fitia Summary Card (Tapping opens Hidden Fitia Pro screen!) -->
+          <div class="card" id="btnOpenNutritionCard" role="button" tabindex="0" style="cursor:pointer">
             <div class="fitia-top">
               <div>
-                <div class="eyebrow">Resumen del Día · Nutrición</div>
+                <div class="eyebrow">Resumen del Día · Nutrición ▸</div>
                 <div class="fitia-kcal mono" id="homeKcalVal">0 <span>/ 2850 kcal</span></div>
               </div>
-              <button class="btn-chip" id="btnOpenNutrition" style="background:var(--cta-bg);color:var(--cta-fg);border:none;font-weight:800">+ Comida</button>
+              <button class="btn-chip" id="btnQuickFoodOpen" style="background:var(--cta-bg);color:var(--cta-fg);border:none;font-weight:800">+ Comida</button>
             </div>
             <div class="kcal-track"><div class="kcal-fill" id="homeKcalBar" style="width:0%"></div></div>
             <div class="macro-grid">
               <div class="macro-item">
                 <div class="macro-lbl">Proteína</div>
-                <div class="macro-val mono" id="macroProtVal">0 / 154 g</div>
+                <div class="macro-val mono" id="macroProtVal">0 / 140 g</div>
                 <div class="macro-bar"><div id="macroProtBar" style="width:0%;background:var(--green)"></div></div>
               </div>
               <div class="macro-item">
-                <div class="macro-lbl">Carbs</div>
-                <div class="macro-val mono" id="macroCarbVal">0 / 360 g</div>
+                <div class="macro-lbl">Carbos</div>
+                <div class="macro-val mono" id="macroCarbVal">0 / 340 g</div>
                 <div class="macro-bar"><div id="macroCarbBar" style="width:0%;background:var(--accent)"></div></div>
               </div>
               <div class="macro-item">
                 <div class="macro-lbl">Grasas</div>
-                <div class="macro-val mono" id="macroFatVal">0 / 78 g</div>
+                <div class="macro-val mono" id="macroFatVal">0 / 74 g</div>
                 <div class="macro-bar"><div id="macroFatBar" style="width:0%;background:var(--yellow)"></div></div>
               </div>
             </div>
@@ -62,7 +63,7 @@
             </button>
             <button class="q-pill" id="btnQuickSleep">
               <span class="q-label"><span style="color:var(--yellow)">●</span> Sueño</span>
-              <span class="q-val mono" id="sleepVal">Registrar</span>
+              <span class="q-val mono" id="sleepVal">Dormir</span>
             </button>
             <button class="q-pill" id="btnQuickSession">
               <span class="q-label"><span style="color:var(--green)">●</span> Sesión</span>
@@ -70,16 +71,16 @@
             </button>
           </div>
 
-          <!-- 3. Whoop-Style Readiness & Spine Strip -->
+          <!-- 3. Estado Hoy (100% Español: Preparación · Consistencia · Columna) -->
           <div class="card" style="padding:12px">
             <div class="whoop-grid">
               <div class="whoop-tile">
-                <div class="eyebrow">Readiness</div>
-                <div class="whoop-val mono" id="whoopReadyVal" style="color:var(--green)">92%</div>
+                <div class="eyebrow">Preparación</div>
+                <div class="whoop-val mono" id="homePrepVal" style="color:var(--green)">92%</div>
               </div>
               <div class="whoop-tile">
                 <div class="eyebrow">Consistencia</div>
-                <div class="whoop-val mono" style="color:var(--accent)">80%</div>
+                <div class="whoop-val mono" id="homeConsistVal" style="color:var(--accent)">0%</div>
               </div>
               <button class="whoop-tile" id="btnWhoopSpine">
                 <div class="eyebrow">Columna</div>
@@ -88,7 +89,13 @@
             </div>
           </div>
 
-          <!-- 4. Real 3D Anatomical Body (Three.js + GLB) -->
+          <!-- 4. Smart Daily Companion Card ("Tu Día") -->
+          <div class="card" id="tuDiaCard">
+            <div class="eyebrow" style="margin-bottom:6px">Tu Día · Acompañante</div>
+            <div id="tuDiaList"></div>
+          </div>
+
+          <!-- 5. Real CC0 MakeHuman Parametric 3D Body -->
           <div class="card" style="padding:12px">
             <div class="card-head" style="margin-bottom:8px">
               <span class="card-title">Tu Cuerpo 3D</span>
@@ -99,11 +106,11 @@
             </div>
             <div class="body3d-wrap">
               <div id="body3dHost"></div>
-              <span class="body3d-badge" id="body3dBadge">Cargando modelo 3D...</span>
+              <span class="body3d-badge" id="body3dBadge">3D Genérico · Cargá tus medidas en Lab</span>
             </div>
           </div>
 
-          <!-- 5. Sesión de Hoy -->
+          <!-- 6. Sesión de Hoy -->
           <div class="card">
             <div class="eyebrow">Sesión de Hoy</div>
             <div style="font-size:19px;font-weight:800;margin-top:3px">Fuerza Base · Casa</div>
@@ -136,6 +143,7 @@
                 </div>
                 <button class="btn-chip" id="btnToggleEditRoutine">Editar</button>
               </div>
+              <div id="routineEmphasisNote" class="muted" style="font-size:12px;margin-bottom:8px"></div>
               <div id="routineList"></div>
               <button class="btn-secondary" id="btnAddExercise" style="width:100%;margin-top:6px;display:none">+ Agregar ejercicio</button>
               <button class="btn-primary" id="btnStartActiveWorkout" style="margin-top:10px">Iniciar entrenamiento</button>
@@ -146,7 +154,7 @@
             <div class="card">
               <div class="card-head">
                 <div>
-                  <div class="eyebrow">Carrera Outdoor · Strava Mode</div>
+                  <div class="eyebrow">Carrera Exterior · GPS</div>
                   <div class="card-title" style="margin-top:2px">Rodaje Aeróbico</div>
                 </div>
                 <span class="btn-chip"><span class="dot green"></span> GPS</span>
@@ -170,113 +178,189 @@
           </div>
         </section>
 
-        <!-- ================= LAB TAB ================= -->
+        <!-- ================= LAB TAB (3 UNIFIED BLOCKS + ZERO FAKE DATA) ================= -->
         <section class="view-section" id="tab-lab">
           <div class="top-bar">
             <span class="brand" style="font-size:20px;letter-spacing:0">Lab</span>
-            <span class="btn-chip mono">70.0 kg · 171 cm</span>
+            <button class="btn-chip mono" id="btnExplainFFMI">FFMI: <span id="labFFMIHeader">Sin datos</span> ⓘ</button>
           </div>
 
+          <!-- 5-Axis Athletic Capabilities Radar (Columna separated per V6; starts at Sin evaluar) -->
           <div class="card">
             <div class="card-head" style="margin-bottom:4px">
               <span class="card-title">Capacidades Atléticas</span>
-              <span class="mono" style="font-size:13px;font-weight:700;color:var(--accent)">FFMI 20.9</span>
+              <span class="mono" style="font-size:12px;font-weight:700;color:var(--text-2)" id="labEvalBadge">Sin evaluar</span>
             </div>
             <div class="radar-box">
-              <svg id="radarSvg" width="318" height="226" viewBox="0 0 318 226" role="img" aria-label="Radar de 6 capacidades"></svg>
+              <svg id="radarSvg" width="318" height="224" viewBox="0 0 318 224" role="img" aria-label="Radar de 5 capacidades"></svg>
             </div>
             <div class="kpi-grid" id="labKpiGrid"></div>
             <div class="axis-detail" id="labAxisDetail"></div>
           </div>
 
-          <!-- Progress History Card (Fuerza · Salto · Peso · Columna) -->
+          <!-- Real Progress History (Empty until real events recorded!) -->
           <div class="card">
             <div class="card-head" style="margin-bottom:8px">
-              <span class="card-title">Historial de Progreso</span>
-              <span class="mono" style="font-size:13px;font-weight:700;color:var(--accent)" id="historyValBadge">1.15× BW</span>
+              <span class="card-title">Historial Real de Progreso</span>
+              <span class="mono" style="font-size:12.5px;font-weight:700;color:var(--accent)" id="historyValBadge">Sin datos</span>
             </div>
             <div class="pill-tabs" id="historyMetricTabs"></div>
-            <svg id="historyChartSvg" width="100%" height="78" viewBox="0 0 310 78"></svg>
+            <div id="historyEmptyState" class="muted" style="font-size:12.5px;padding:10px 0"></div>
+            <svg id="historyChartSvg" width="100%" height="78" viewBox="0 0 310 78" style="display:none"></svg>
           </div>
 
-          <div class="lab-row" id="labRowMeasurements">
-            <button class="lab-row-btn" data-acc="labRowMeasurements">
-              <span>Medidas Corporales (Cuerpo 3D)</span>
+          <!-- BLOQUE 1: Mi Perfil, Objetivo y Medidas (Cascades everywhere + Plausibility) -->
+          <div class="lab-row open" id="labRowBlock1">
+            <button class="lab-row-btn" data-acc="labRowBlock1">
+              <span>1. Mi Perfil, Objetivo y Medidas</span>
               <span class="muted" id="measureModeBadge">Genérico ▾</span>
             </button>
             <div class="lab-row-body">
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
-                <div><label class="eyebrow">Altura (cm)</label><input class="input-field mono" id="mHeight" type="number" value="171" style="height:36px;margin-top:3px" /></div>
-                <div><label class="eyebrow">Peso (kg)</label><input class="input-field mono" id="mWeight" type="number" step="0.5" value="70" style="height:36px;margin-top:3px" /></div>
-                <div><label class="eyebrow">Pecho (cm)</label><input class="input-field mono" id="mChest" type="number" value="96" style="height:36px;margin-top:3px" /></div>
-                <div><label class="eyebrow">Cintura (cm)</label><input class="input-field mono" id="mWaist" type="number" value="76" style="height:36px;margin-top:3px" /></div>
-                <div><label class="eyebrow">Brazo (cm)</label><input class="input-field mono" id="mArm" type="number" value="33" style="height:36px;margin-top:3px" /></div>
-                <div><label class="eyebrow">Muslo (cm)</label><input class="input-field mono" id="mThigh" type="number" value="54" style="height:36px;margin-top:3px" /></div>
+              <div class="eyebrow" style="margin-bottom:4px">Sexo (Cuerpo 3D y US Navy)</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px">
+                <button class="mini-btn" id="btnSexMale">Hombre</button>
+                <button class="mini-btn" id="btnSexFemale">Mujer</button>
               </div>
-              <div style="display:flex;gap:8px">
-                <button class="btn-primary" id="btnApplyMeasures" style="height:40px;font-size:13px">Aplicar al 3D</button>
-                <button class="btn-secondary" id="btnResetMeasures" style="height:40px;font-size:13px;white-space:nowrap">Usar Genérico</button>
+
+              <div class="eyebrow" style="margin-bottom:4px">Provincia (Clima y Coach regional)</div>
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px">
+                <button class="mini-btn" data-prov="san_luis">San Luis</button>
+                <button class="mini-btn" data-prov="mendoza">Mendoza</button>
+                <button class="mini-btn" data-prov="cordoba">Córdoba</button>
+              </div>
+              <div class="muted" id="provClimateInfo" style="font-size:11.5px;margin-bottom:10px"></div>
+
+              <div class="eyebrow" style="margin-bottom:4px">Objetivo Real por Etapas</div>
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px">
+                <button class="mini-btn" data-obj="masa_etapas">Masa</button>
+                <button class="mini-btn" data-obj="recomposicion">Recomp.</button>
+                <button class="mini-btn" data-obj="definicion">Definir</button>
+              </div>
+              <div id="goalStageSummary" class="muted" style="font-size:11.5px;margin-bottom:10px"></div>
+
+              <div class="eyebrow" style="margin-bottom:4px">Medidas (en ayunas, cinta sin apretar)</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px">
+                <div><label class="eyebrow" for="mWeight">Peso (kg)</label><input class="input-field mono" id="mWeight" type="number" step="0.5" placeholder="Ej: 70" style="height:35px;margin-top:2px" /></div>
+                <div><label class="eyebrow" for="mHeight">Altura (cm)</label><input class="input-field mono" id="mHeight" type="number" placeholder="Ej: 171" style="height:35px;margin-top:2px" /></div>
+                <div><label class="eyebrow" for="mWaist">Cintura (cm)</label><input class="input-field mono" id="mWaist" type="number" placeholder="Ej: 76" style="height:35px;margin-top:2px" /></div>
+                <div><label class="eyebrow" for="mNeck">Cuello (cm)</label><input class="input-field mono" id="mNeck" type="number" placeholder="Ej: 37" style="height:35px;margin-top:2px" /></div>
+                <div><label class="eyebrow" for="mWrist">Muñeca (cm)</label><input class="input-field mono" id="mWrist" type="number" step="0.5" placeholder="Ej: 16.5" style="height:35px;margin-top:2px" /></div>
+                <div><label class="eyebrow" for="mAnkle">Tobillo (cm)</label><input class="input-field mono" id="mAnkle" type="number" step="0.5" placeholder="Ej: 21.5" style="height:35px;margin-top:2px" /></div>
+                <div><label class="eyebrow" for="mChest">Pecho (cm)</label><input class="input-field mono" id="mChest" type="number" placeholder="Ej: 96" style="height:35px;margin-top:2px" /></div>
+                <div><label class="eyebrow" for="mArm">Brazo (cm)</label><input class="input-field mono" id="mArm" type="number" placeholder="Ej: 33" style="height:35px;margin-top:2px" /></div>
+                <div><label class="eyebrow" for="mThigh">Muslo (cm)</label><input class="input-field mono" id="mThigh" type="number" placeholder="Ej: 54" style="height:35px;margin-top:2px" /></div>
+                <div><label class="eyebrow" for="mCalf">Gemelo (cm)</label><input class="input-field mono" id="mCalf" type="number" placeholder="Ej: 36" style="height:35px;margin-top:2px" /></div>
+              </div>
+
+              <div id="plausibilityBox" style="display:none"></div>
+
+              <div style="display:flex;gap:8px;margin-top:6px">
+                <button class="btn-primary" id="btnApplyMeasures" style="height:40px;font-size:13px">Guardar y recalcular todo</button>
+                <button class="btn-secondary" id="btnResetMeasures" style="height:40px;font-size:13px;white-space:nowrap">Genérico</button>
               </div>
             </div>
           </div>
 
-          <div class="lab-row" id="labRowAthletics">
-            <button class="lab-row-btn" data-acc="labRowAthletics">
-              <span>Salto &amp; Velocidad (240 fps)</span>
-              <span class="muted">MyJump · Sargent ▾</span>
+          <!-- BLOQUE 2: Rendimiento y Salud (240 fps + Biomarcadores + Sueño/Siesta) -->
+          <div class="lab-row" id="labRowBlock2">
+            <button class="lab-row-btn" data-acc="labRowBlock2">
+              <span>2. Rendimiento y Salud</span>
+              <span class="muted mono" id="bioCountBadge" style="white-space:nowrap">0 / 6 ▾</span>
             </button>
             <div class="lab-row-body">
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
-                <div style="background:var(--surface-2);padding:10px;border-radius:12px">
-                  <div class="eyebrow">Salto CMJ (240 fps)</div>
-                  <div class="mono" style="font-size:18px;font-weight:800;margin-top:4px">38.4 cm</div>
-                </div>
-                <div style="background:var(--surface-2);padding:10px;border-radius:12px">
-                  <div class="eyebrow">Sargent Pared</div>
-                  <div class="mono" style="font-size:18px;font-weight:800;margin-top:4px">41.0 cm</div>
-                </div>
+              <div class="eyebrow" style="margin-bottom:6px">Registrar Test Real (Salto / Fuerza / Sprint)</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:12px">
+                <div><label class="eyebrow" for="tCmj">Salto (cm)</label><input class="input-field mono" id="tCmj" type="number" step="0.5" placeholder="cm" style="height:34px;margin-top:2px" /></div>
+                <div><label class="eyebrow" for="tE1rm">e1RM (kg)</label><input class="input-field mono" id="tE1rm" type="number" step="0.5" placeholder="kg" style="height:34px;margin-top:2px" /></div>
+                <div style="display:flex;align-items:flex-end"><button class="btn-primary" id="btnSavePerfTests" style="height:34px;font-size:12px">Guardar</button></div>
               </div>
-              <button class="btn-secondary" id="btnTapTest" style="width:100%;height:40px;font-size:13px">Test SNC · Finger-Tap 10s</button>
+
+              <div class="eyebrow" style="margin-bottom:6px">Sueño Nocturno y Atajo iOS</div>
+              <div style="display:flex;gap:8px;margin-bottom:8px">
+                <button class="btn-primary" id="btnToggleSleepTimer" style="height:38px;font-size:12.5px">Me voy a dormir</button>
+                <button class="btn-secondary" id="btnSleepShortcutGuide" style="height:38px;font-size:12px;white-space:nowrap">Atajo iOS</button>
+              </div>
+              <div class="muted" id="napVerdictText" style="font-size:12px;margin-bottom:12px"></div>
+
+              <div class="eyebrow" style="margin-bottom:6px">Estudios Médicos</div>
+              <div id="bioList"></div>
             </div>
           </div>
 
-          <div class="lab-row" id="labRowStudies">
-            <button class="lab-row-btn" data-acc="labRowStudies">
-              <span>Estudios &amp; Biomarcadores</span>
-              <span class="muted mono" id="bioCountBadge">0 / 6 ▾</span>
-            </button>
-            <div class="lab-row-body" id="bioList"></div>
-          </div>
-
-          <div class="lab-row" id="labRowBackups">
-            <button class="lab-row-btn" data-acc="labRowBackups">
-              <span>Fotos &amp; Backups (FaceID)</span>
-              <span class="muted">Local cifrado ▾</span>
+          <!-- BLOQUE 3: Backups y Ajustes -->
+          <div class="lab-row" id="labRowBlock3">
+            <button class="lab-row-btn" data-acc="labRowBlock3">
+              <span>3. Backups y Ajustes</span>
+              <span class="muted">Offline · 100% Español ▾</span>
             </button>
             <div class="lab-row-body">
-              <div class="muted" style="margin-bottom:10px">Copias cifradas AES-256 listas para SideStore sin perder datos.</div>
-              <button class="btn-secondary" id="btnExportBackup" style="width:100%;height:40px;font-size:13px">Exportar backup cifrado</button>
-            </div>
-          </div>
-
-          <div class="lab-row" id="labRowSettings">
-            <button class="lab-row-btn" data-acc="labRowSettings">
-              <span>Ajustes</span>
-              <span class="muted">Idioma · Tema ▾</span>
-            </button>
-            <div class="lab-row-body">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
                 <span style="font-size:13px;font-weight:600">Modo Exterior Alto Contraste</span>
                 <button class="mini-btn" id="btnSettingsOutdoor">Activar</button>
               </div>
+              <button class="btn-secondary" id="btnExportBackup" style="width:100%;height:38px;font-size:13px;margin-bottom:10px">Exportar copia cifrada</button>
               <div style="background:var(--surface-2);border-radius:12px;padding:10px 12px;font-size:12px;color:var(--text-2);line-height:1.45">
-                <strong style="color:var(--green)">Motor Científico Blindado</strong><br/>
-                Las fórmulas, el corte 04:00 AM y las protecciones lumbares L1–S1 están bloqueadas para evitar descalibraciones.
+                <strong style="color:var(--green)">Motor Científico Blindado · 100% Local</strong><br/>
+                Todo corre dentro de tu teléfono sin claves ni servidores externos. Las fórmulas y protecciones lumbares L1–S1 están bloqueadas para evitar descalibraciones.
               </div>
             </div>
           </div>
         </section>
       </div>
+
+      <!-- ================= HIDDEN FULL-SCREEN FITIA PRO VIEW (NO 4TH TAB!) ================= -->
+      <section class="hidden-pro-view" id="viewNutritionPro" aria-label="Nutrición Detallada">
+        <div class="top-bar" style="padding-bottom:8px">
+          <button class="btn-chip" id="btnCloseNutritionPro">← Volver</button>
+          <span class="card-title">Nutrición Detallada</span>
+          <button class="btn-chip" id="btnOpenContainers">Recipientes</button>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">
+            <span class="fitia-kcal mono" id="proKcalText" style="font-size:22px">0 <span>/ 2850 kcal</span></span>
+            <span class="mono" style="font-size:12px;color:var(--accent);font-weight:700" id="proHydraText">Agua: 0 / 2500 ml</span>
+          </div>
+          <div class="kcal-track"><div class="kcal-fill" id="proKcalBar" style="width:0%"></div></div>
+          <div class="macro-grid">
+            <div class="macro-item"><div class="macro-lbl">Proteína</div><div class="macro-val mono" id="proProtVal">0 g</div></div>
+            <div class="macro-item"><div class="macro-lbl">Carbos</div><div class="macro-val mono" id="proCarbVal">0 g</div></div>
+            <div class="macro-item"><div class="macro-lbl">Grasas</div><div class="macro-val mono" id="proFatVal">0 g</div></div>
+          </div>
+        </div>
+
+        <!-- Sub-macros & Data Coverage -->
+        <div class="card">
+          <div class="card-head" style="margin-bottom:6px">
+            <span class="card-title">Sub-macros y Micronutrientes</span>
+            <span class="cov-pill mono" id="proCoverageBadge">Cobertura 0%</span>
+          </div>
+          <div class="submacro-row"><span>Azúcar añadido (estimado)</span><strong class="mono" id="proAddedSugar">0 / 25 g max</strong></div>
+          <div class="submacro-row"><span>Fructosa / natural (fruta entera)</span><strong class="mono" id="proNaturalSugar">0 g</strong></div>
+          <div class="submacro-row"><span>Fibra dietética</span><strong class="mono" id="proFiber">0 / 35 g mín</strong></div>
+          <div class="submacro-row"><span>Grasas Saturadas / Mono / Poli</span><strong class="mono" id="proFatBreakdown">0 / 0 / 0 g</strong></div>
+          <div class="submacro-row"><span>Zinc · Magnesio · Vit D (con cobertura)</span><strong class="mono" id="proMicros">0 mg · 0 mg · 0 µg</strong></div>
+        </div>
+
+        <!-- Acne & Testosterone Guardrails -->
+        <div class="card">
+          <div class="eyebrow" style="margin-bottom:6px">Impacto Fisiológico Hoy</div>
+          <div id="proAcneSignal" class="muted" style="font-size:12.5px;margin-bottom:8px;line-height:1.45"></div>
+          <div id="proTestoSignal" class="muted" style="font-size:12.5px;line-height:1.45"></div>
+        </div>
+
+        <!-- 4 Meal Slots + Search & Coach -->
+        <div class="card">
+          <div class="card-head" style="margin-bottom:8px">
+            <span class="card-title">Comidas del Día</span>
+            <button class="btn-chip" id="btnProCoach">Coach Volumétrico</button>
+          </div>
+          <div class="pill-tabs" id="mealSlotTabs"></div>
+          <input class="input-field" id="proFoodSearch" placeholder="Buscar alimento (pollo, arroz, bife, fruta...)" style="margin:8px 0" />
+          <div id="proFoodResults"></div>
+          <div id="proSlotMealsList" style="margin-top:10px"></div>
+        </div>
+      </section>
 
       <div class="toast" id="toastBar">
         <span id="toastMsg"></span>

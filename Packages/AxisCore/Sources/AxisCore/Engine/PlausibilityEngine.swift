@@ -5,6 +5,7 @@ public enum MeasurementKind: String, Codable, Sendable, CaseIterable {
     case heightCm = "height"
     case neckCm = "neck"
     case chestCm = "chest"
+    case shouldersCm = "shoulders"
     case waistCm = "waist"
     case hipsCm = "hips"
     case armCm = "arm"
@@ -16,6 +17,7 @@ public enum MeasurementKind: String, Codable, Sendable, CaseIterable {
     case sargentCm = "sargent"
     case sprint20s = "sprint20"
     case e1rmKg = "e1rm"
+    case restingHrBpm = "resting_hr"
 }
 
 public enum MeasurementPlausibilityStatus: String, Codable, Sendable, Equatable {
@@ -157,6 +159,8 @@ public enum PlausibilityEngine: Sendable {
             return (value >= 25.0 && value <= 60.0) ? .accept : .reject(reason: "Cuello fuera de rango (25–60 cm).")
         case .chestCm:
             return (value >= 65.0 && value <= 160.0) ? .accept : .reject(reason: "Pecho fuera de rango (65–160 cm).")
+        case .shouldersCm:
+            return (value >= 75.0 && value <= 165.0) ? .accept : .reject(reason: "Hombros fuera de rango (75–165 cm).")
         case .hipsCm:
             return (value >= 65.0 && value <= 160.0) ? .accept : .reject(reason: "Cadera fuera de rango (65–160 cm).")
         case .armCm:
@@ -175,6 +179,8 @@ public enum PlausibilityEngine: Sendable {
             return (value >= 2.2 && value <= 7.0) ? .accept : .reject(reason: "Tiempo 20 m fuera de rango (2.2–7.0 s).")
         case .e1rmKg:
             return (value >= 5.0 && value <= 350.0) ? .accept : .reject(reason: "Carga e1RM fuera de rango (5–350 kg).")
+        case .restingHrBpm:
+            return (value >= 35.0 && value <= 120.0) ? .accept : .reject(reason: "FC reposo fuera de rango (35–120 lpm).")
         }
     }
 

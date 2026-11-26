@@ -151,9 +151,91 @@ public struct NutritionClinicalSignals: Codable, Sendable, Equatable {
     public var testosteroneNote: String
 }
 
+public struct AutoActivityEstimate: Codable, Sendable, Equatable {
+    public var factor: Double
+    public var level: ActivityLevel
+    public var label: String
+    public var breakdown: String
+}
+
 /// GoalEngine computes realistic staged hypertrophy plans and macro/micro targets
 /// with strict adolescent clinical guardrails (`age < 19`, zero supplements, `SpineEngine` priority).
 public enum GoalEngine: Sendable {
+    public static func inferActivityLevel(
+        ageYears: Int,
+        strengthSessions7d: Int,
+        workingSets7d: Int,
+        cardioMinutes7d: Double,
+        avgDailySteps7d: Int? = nil
+    ) -> AutoActivityEstimate {
+        let base = ageYears < 19 ? 1.38 : 1.32
+        let strengthDelta = min(0.24, Double(max(0, strengthSessions7d)) * 0.045 + min(0.06, Double(max(0, workingSets7d)) * 0.001))
+        let cardioDelta = min(0.25, (max(0.0, cardioMinutes7d) / 150.0) * 0.14)
+        let stepsDelta: Double = {
+            guard let steps = avgDailySteps7d, steps > 4000 else { return 0.0 }
+            return min(0.18, Double(steps - 4000) / 10000.0 * 0.16)
+        }()
+        let factor = min(1.95, max(1.25, base + strengthDelta + cardioDelta + stepsDelta))
+
+        let level: ActivityLevel
+        let label: String
+        if factor < 1.38 {
+            level = .sedentary
+            label = "Bajo"
+        } else if factor < 1.48 {
+            level = .light
+            label = "Ligero"
+        } else if factor < 1.63 {
+            level = .moderate
+            label = "Moderado"
+        } else if factor < 1.78 {
+            level = .active
+            label = "Alto"
+        } else {
+            level = .veryActive
+            label = "Muy alto"
+        }
+
+        let stepsText = avgDailySteps7d.map { " · \($0) pasos/d" } ?? " · NEAT base"
+        let breakdown = "\(strengthSessions7d) ses. fuerza · \(Int(cardioMinutes7d.rounded())) min cardio/7d\(stepsText)"
+        return AutoActivityEstimate(factor: factor, level: level, label: label, breakdown: breakdown)
+    }
+
+    public static func recommendedTargetBodyFatPct(
+        objective: GoalObjectiveKind,
+        sex: AthleteSex,
+        ageYears: Int,
+        currentBodyFatPct: Double?
+    ) -> (targetPct: Double, rationale: String) {
+        let isAdolescent = ageYears < 19
+        let floorBF: Double
+        let idealBF: Double
+        let bulkCapBF: Double
+        if sex == .male {
+            floorBF = isAdolescent ? 11.0 : 9.0
+            idealBF = isAdolescent ? 12.0 : 11.0
+            bulkCapBF = isAdolescent ? 16.0 : 15.0
+        } else {
+            floorBF = isAdolescent ? 19.0 : 17.0
+            idealBF = isAdolescent ? 21.0 : 19.0
+            bulkCapBF = isAdolescent ? 25.0 : 24.0
+        }
+
+        switch objective {
+        case .leanMuscleStages:
+            let target = currentBodyFatPct.map { min(bulkCapBF, max(idealBF + 2.0, ($0 + 2.0).rounded())) } ?? (idealBF + 2.0)
+            return (target, "Tope limpio de Volumen para ganar músculo sin taparte.")
+        case .athleticRecomp:
+            let target = currentBodyFatPct.map { cur in
+                cur <= idealBF ? max(floorBF, cur.rounded()) : max(idealBF, (cur - 2.0).rounded())
+            } ?? idealBF
+            return (target, "Meta de Recomposición hacia tu rango atlético.")
+        case .fatLossClean:
+            let target = currentBodyFatPct.map { max(floorBF, min($0, ($0 - 3.5).rounded())) } ?? (floorBF + 1.0)
+            return (target, "Etapa segura de Definición (-3 a -4% por fase).")
+        }
+    }
+
     public static func usNavyBodyFatPct(
         sex: AthleteSex,
         heightCm: Double,
@@ -186,8 +268,12 @@ public enum GoalEngine: Sendable {
         guard let bf = bodyFatPct else { return nil }
         let leanKg = max(20.0, weightKg * (1.0 - bf / 100.0))
         let isAdolescent = ageYears < 19
-        let minSafeBF = goal.sex == .male ? (isAdolescent ? 10.0 : 8.0) : (isAdolescent ? 18.0 : 16.0)
-        let safeTargetBF = max(minSafeBF, min(35.0, goal.targetBodyFatPct))
+        let safeTargetBF = recommendedTargetBodyFatPct(
+            objective: goal.objective,
+            sex: goal.sex,
+            ageYears: ageYears,
+            currentBodyFatPct: bf
+        ).targetPct
 
         let nextStageLean: Double
         let weeklyTarget: Double
@@ -202,12 +288,12 @@ public enum GoalEngine: Sendable {
             nextStageLean = leanKg + stageGain
             // Adolescent guardrail: 0.25–0.45% BW/week (~0.2–0.3 kg/week), +250–350 kcal surplus
             weeklyTarget = min(weightKg * 0.0045, max(weightKg * 0.0025, 0.22))
-            let conservativeForBF = bf > safeTargetBF + 5.0
+            let conservativeForBF = bf > safeTargetBF + 3.0
             surplus = conservativeForBF ? 200.0 : (isAdolescent ? 300.0 : 350.0)
             let wks = max(8, Int((stageGain / max(0.15, weeklyTarget * 0.7)).rounded()))
             explanation = conservativeForBF
-                ? "Etapa conservadora de +\(String(format: "%.1f", stageGain)) kg magros (+200 kcal para acercarte a tu \(Int(safeTargetBF))% de grasa objetivo sin taparte)."
-                : "Etapa de +\(String(format: "%.1f", stageGain)) kg magros (superávit moderado +\(Int(surplus)) kcal para cuidar composición y columna)."
+                ? "Volumen conservador de +\(String(format: "%.1f", stageGain)) kg magros (+200 kcal para cuidar el tope de \(Int(safeTargetBF))% grasa)."
+                : "Volumen por etapas de +\(String(format: "%.1f", stageGain)) kg magros (superávit moderado +\(Int(surplus)) kcal)."
             return GoalStagePlan(
                 currentLeanMassKg: leanKg,
                 naturalCeilingLeanMassKg: ceiling?.maxLbmKg,
@@ -264,11 +350,16 @@ public enum GoalEngine: Sendable {
         weatherHumidityPct: Double?,
         isIndoor: Bool,
         creatineSaturationDay: Int?,
-        activityFactor: Double = 1.55
+        activityFactor: Double = 1.55,
+        bodyFatPct: Double? = nil,
+        objective: GoalObjectiveKind = .leanMuscleStages,
+        cardioMinutesToday: Double = 0.0,
+        strengthSetsToday: Int = 0,
+        adaptiveTDEEKcal: Double? = nil
     ) -> NutritionGoalTargets {
-        // Unified BMR via EnergyEngine (Henry 2005 weight+height < 19 yrs; Mifflin-St Jeor >= 19 yrs)
+        // Unified BMR via EnergyEngine (Henry 2005 < 19 yrs; Mifflin-St Jeor + Katch-McArdle blend >= 19 yrs when BF% is known)
         let bioSex: BiologicalSex = sex == .male ? .male : .female
-        let bmr = EnergyEngine.bmr(
+        let baseBmr = EnergyEngine.bmr(
             massKg: weightKg,
             heightCm: heightCm,
             ageYears: ageYears,
@@ -276,12 +367,38 @@ public enum GoalEngine: Sendable {
             bodyFatPct: nil,
             method: .auto
         ).kcalPerDay
+        let bmr: Double = {
+            if ageYears >= 19, let bf = bodyFatPct {
+                let km = EnergyEngine.bmr(
+                    massKg: weightKg,
+                    heightCm: heightCm,
+                    ageYears: ageYears,
+                    sex: bioSex,
+                    bodyFatPct: bf,
+                    method: .katchMcArdle
+                ).kcalPerDay
+                return 0.5 * baseBmr + 0.5 * km
+            }
+            return baseBmr
+        }()
 
-        let tdee = bmr * max(1.15, min(2.2, activityFactor))
+        let tdee = adaptiveTDEEKcal ?? (bmr * max(1.15, min(2.2, activityFactor)))
         let adj = stagePlan?.calorieSurplusOrDeficitKcal ?? 250.0
         let targetKcal = max(1600.0, tdee + adj)
 
-        let proteinG = (weightKg * 2.0).rounded()
+        let proteinG: Double = {
+            if let bf = bodyFatPct {
+                let lbmKg = max(20.0, weightKg * (1.0 - bf / 100.0))
+                let lbmMult: Double = switch objective {
+                case .fatLossClean: 2.3
+                case .athleticRecomp: 2.15
+                case .leanMuscleStages: 2.0
+                }
+                let raw = lbmKg * lbmMult
+                return min(weightKg * 2.3, max(weightKg * 1.6, raw)).rounded()
+            }
+            return (weightKg * 2.0).rounded()
+        }()
         // Hormonal / testosterone floor: >= 0.9 g/kg and >= 22% of total kcal
         let fatMinFloorG = max(weightKg * 0.9, (targetKcal * 0.22) / 9.0).rounded()
         let fatTargetG = max(fatMinFloorG, (targetKcal * 0.26) / 9.0).rounded()
@@ -299,7 +416,8 @@ public enum GoalEngine: Sendable {
             creatineSaturationDay: creatineSaturationDay,
             weatherCacheAgeHours: weatherTempC != nil ? 1.0 : 0.0
         )
-        let totalWater = (baseHydration.totalMl + (isIndoor ? 0.0 : normal.aridityBonusMl)).rounded()
+        let sweatLossMl = (max(0.0, cardioMinutesToday) / 60.0) * 550.0 + (strengthSetsToday > 0 ? 300.0 : 0.0)
+        let totalWater = (baseHydration.totalMl + (isIndoor ? 0.0 : normal.aridityBonusMl) + sweatLossMl).rounded()
         let climateNote = "\(province.displayName) (\(province.capitalAltitudeM) m s.n.m. · \(Int(province.relativeBarometricPressurePct))% presión mar · \(Int(effT))°C / \(Int(effRH))% HR)"
 
         return NutritionGoalTargets(

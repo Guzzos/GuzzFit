@@ -618,7 +618,7 @@ public struct CardioSummaryExportView: View {
                     #endif
 
                 case .oled:
-                    Color.black
+                    Color(red: 0.015, green: 0.02, blue: 0.035)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -628,6 +628,16 @@ public struct CardioSummaryExportView: View {
                     .padding(24)
                     .padding(.bottom, 76)
             }
+
+            // Top-right Formula 1 Circuit Telemetry Inset
+            F1CircuitOverlayCard(
+                segments: displayedSegments.isEmpty ? record.routeSegments : displayedSegments,
+                distanceKm: record.distanceKm,
+                elevationGainM: record.elevationGainM
+            )
+            .frame(width: 146, height: 138)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            .padding(14)
 
             LinearGradient(
                 colors: [Color.black.opacity(0.0), Color.black.opacity(0.84)],
@@ -690,4 +700,99 @@ public struct CardioSummaryExportView: View {
         }
     }
     #endif
+}
+
+/// Top-right motorsport F1 circuit silhouette card showing S1 / S2 / S3 sectors and start/finish gantry.
+private struct F1CircuitOverlayCard: View {
+    let segments: [[RunGPSPoint]]
+    let distanceKm: Double
+    let elevationGainM: Double
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text("CIRCUITO · F1")
+                    .font(.system(size: 9, weight: .black, design: .monospaced))
+                    .foregroundStyle(Color.white.opacity(0.9))
+                Spacer()
+                HStack(spacing: 3) {
+                    Circle().fill(Color(red: 1.0, green: 0.23, blue: 0.36)).frame(width: 5, height: 5)
+                    Circle().fill(Color(red: 0.22, green: 0.74, blue: 0.97)).frame(width: 5, height: 5)
+                    Circle().fill(Color(red: 0.19, green: 0.82, blue: 0.35)).frame(width: 5, height: 5)
+                }
+            }
+
+            Canvas { context, size in
+                let allPts = segments.flatMap { $0 }
+                guard allPts.count >= 3 else { return }
+                let midLatRad = ((allPts.map(\.lat).min() ?? 0) + (allPts.map(\.lat).max() ?? 0)) * 0.5 * .pi / 180.0
+                let lonScale = max(0.2, cos(midLatRad))
+                let xs = allPts.map { $0.lon * lonScale }
+                let ys = allPts.map(\.lat)
+                let minX = xs.min() ?? 0, maxX = xs.max() ?? 1
+                let minY = ys.min() ?? 0, maxY = ys.max() ?? 1
+                let spanX = max(1e-6, maxX - minX), spanY = max(1e-6, maxY - minY)
+                let pad: CGFloat = 10
+                let scale = min((size.width - pad * 2) / CGFloat(spanX), (size.height - pad * 2) / CGFloat(spanY))
+                let ox = (size.width - CGFloat(spanX) * scale) * 0.5
+                let oy = (size.height - CGFloat(spanY) * scale) * 0.5
+                func proj(_ pt: RunGPSPoint) -> CGPoint {
+                    CGPoint(
+                        x: ox + CGFloat(pt.lon * lonScale - minX) * scale,
+                        y: size.height - oy - CGFloat(pt.lat - minY) * scale
+                    )
+                }
+
+                // Asphalt circuit ribbon
+                var full = Path()
+                for (i, pt) in allPts.enumerated() {
+                    let p = proj(pt)
+                    if i == 0 { full.move(to: p) } else { full.addLine(to: p) }
+                }
+                context.stroke(full, with: .color(Color(red: 0.14, green: 0.18, blue: 0.27)), style: StrokeStyle(lineWidth: 6.5, lineCap: .round, lineJoin: .round))
+
+                // 3 F1 Sectors (S1 crimson, S2 cyan, S3 green)
+                let n = allPts.count
+                let s1End = max(2, n / 3)
+                let s2End = max(s1End + 1, (2 * n) / 3)
+                let sectorRanges: [(Range<Int>, Color)] = [
+                    (0..<s1End, Color(red: 1.0, green: 0.23, blue: 0.36)),
+                    ((s1End - 1)..<s2End, Color(red: 0.22, green: 0.74, blue: 0.97)),
+                    ((s2End - 1)..<n, Color(red: 0.19, green: 0.82, blue: 0.35)),
+                ]
+                for (range, color) in sectorRanges {
+                    var sp = Path()
+                    for (offset, idx) in range.enumerated() {
+                        let p = proj(allPts[idx])
+                        if offset == 0 { sp.move(to: p) } else { sp.addLine(to: p) }
+                    }
+                    context.stroke(sp, with: .color(color), style: StrokeStyle(lineWidth: 2.8, lineCap: .round, lineJoin: .round))
+                }
+
+                // Start/Finish marker
+                if let first = allPts.first {
+                    let p = proj(first)
+                    context.fill(Path(CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8)), with: .color(.white))
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            HStack {
+                Text(String(format: "%.2f KM", distanceKm))
+                    .font(.system(size: 9, weight: .bold, design: .monospaced))
+                    .foregroundStyle(Color.white.opacity(0.82))
+                Spacer()
+                Text(String(format: "+%.0fM", elevationGainM))
+                    .font(.system(size: 9, weight: .bold, design: .monospaced))
+                    .foregroundStyle(Color(red: 0.19, green: 0.82, blue: 0.35))
+            }
+        }
+        .padding(8)
+        .background(Color(red: 0.04, green: 0.06, blue: 0.11).opacity(0.88))
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .stroke(Color.white.opacity(0.18), lineWidth: 1)
+        )
+    }
 }

@@ -22,7 +22,7 @@
           <div class="top-bar home-topbar">
             <div>
               <span class="brand">GUZZFIT</span>
-              <div class="home-greeting" id="homeGreeting">Buenas tardes · Objetivo Masa</div>
+              <div class="home-greeting" id="homeGreeting">Buenas tardes · Objetivo Volumen</div>
             </div>
             <button class="icon-btn coach-fab" id="btnOpenCoach" aria-label="Guzzfit Coach">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/></svg>
@@ -318,22 +318,26 @@
               </div>
 
               <div class="lab-subhead">Actividad y objetivo</div>
-              <div class="eyebrow" style="margin-bottom:4px">Nivel de actividad diaria</div>
-              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px">
-                <button class="mini-btn" data-act="sedentary">Bajo</button>
-                <button class="mini-btn" data-act="moderate">Moderado</button>
-                <button class="mini-btn" data-act="active">Alto</button>
+              <div class="auto-calc-box" style="margin-bottom:10px">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                  <span class="eyebrow">Nivel de actividad diaria (Auto)</span>
+                  <span class="cov-pill mono" id="autoActivityBadge" style="color:var(--accent);white-space:nowrap;flex-shrink:0">Moderado · ×1.55</span>
+                </div>
+                <div class="muted" id="autoActivityDetail" style="font-size:11.5px;margin-top:4px;line-height:1.35">Calculado con tus sesiones de fuerza, minutos de cardio y NEAT.</div>
               </div>
 
               <div class="eyebrow" style="margin-bottom:4px">Objetivo Real por Etapas</div>
               <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px">
-                <button class="mini-btn" data-obj="masa_etapas">Masa</button>
+                <button class="mini-btn" data-obj="masa_etapas">Volumen</button>
                 <button class="mini-btn" data-obj="recomposicion">Recomp.</button>
                 <button class="mini-btn" data-obj="definicion">Definir</button>
               </div>
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
-                <label class="eyebrow" for="mTargetBF" style="white-space:nowrap">Objetivo % grasa</label>
-                <input class="input-field mono" id="mTargetBF" type="number" min="8" max="30" step="1" placeholder="12" style="height:33px;width:76px" />
+              <div class="auto-calc-box" style="margin-bottom:6px">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                  <span class="eyebrow">Objetivo % grasa (Auto)</span>
+                  <span class="cov-pill mono" id="autoTargetBFBadge" style="color:var(--green)">14%</span>
+                </div>
+                <div class="muted" id="autoTargetBFRationale" style="font-size:11.5px;margin-top:4px;line-height:1.35">Ajustado automáticamente por el motor según tu etapa, edad y composición.</div>
               </div>
               <div class="muted" id="goalStageSummary" style="font-size:11.5px;margin-bottom:10px;line-height:1.4"></div>
 
@@ -369,12 +373,14 @@
               <span class="muted mono" id="bioCountBadge" style="white-space:nowrap">0 / 6 ▾</span>
             </button>
             <div class="lab-row-body">
-              <div class="eyebrow" style="margin-bottom:6px">Registrar Test Real (Salto / Fuerza / Sprint)</div>
-              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px">
+              <div class="eyebrow" style="margin-bottom:6px">Registrar Test Real (Salto / Fuerza / Sprint / FC)</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">
                 <div><label class="eyebrow" for="tCmj" style="white-space:nowrap">Salto (cm)</label><input class="input-field mono" id="tCmj" type="number" step="0.5" placeholder="cm" style="height:34px;margin-top:2px" /></div>
                 <div><label class="eyebrow" for="tE1rm" style="white-space:nowrap">e1RM (kg)</label><input class="input-field mono" id="tE1rm" type="number" step="0.5" placeholder="kg" style="height:34px;margin-top:2px" /></div>
                 <div><label class="eyebrow" for="tSprint20" style="white-space:nowrap">20m (seg)</label><input class="input-field mono" id="tSprint20" type="number" step="0.05" placeholder="seg" style="height:34px;margin-top:2px" /></div>
+                <div><label class="eyebrow" for="tRestingHr" style="white-space:nowrap">FC reposo (lpm)</label><input class="input-field mono" id="tRestingHr" type="number" step="1" placeholder="lpm" style="height:34px;margin-top:2px" /></div>
               </div>
+              <div class="muted" id="perfExtraSummary" style="font-size:11.5px;margin-bottom:8px"></div>
               <button class="btn-primary" id="btnSavePerfTests" style="height:36px;font-size:12.5px;margin-bottom:12px">Guardar test real</button>
 
               <div class="eyebrow" style="margin-bottom:6px">Sueño Nocturno y Atajo iOS</div>
@@ -384,8 +390,20 @@
               </div>
               <div class="muted" id="napVerdictText" style="font-size:12px;margin-bottom:12px"></div>
 
-              <div class="eyebrow" style="margin-bottom:6px">Estudios Médicos</div>
+              <div class="eyebrow" style="margin-bottom:6px">Estudios Médicos (6 áreas + valores opcionales)</div>
               <div id="bioList"></div>
+              <details class="lab-values-details" style="margin-top:8px">
+                <summary class="eyebrow" style="cursor:pointer;padding:6px 0;color:var(--accent)">+ Cargar valores de laboratorio (opcional)</summary>
+                <div class="lab-values-grid">
+                  <div><label class="eyebrow" for="labVitD">Vit. D (ng/mL)</label><input class="input-field mono" id="labVitD" type="number" step="0.5" placeholder="Ej: 36" /></div>
+                  <div><label class="eyebrow" for="labFerritin">Ferritina (ng/mL)</label><input class="input-field mono" id="labFerritin" type="number" step="1" placeholder="Ej: 65" /></div>
+                  <div><label class="eyebrow" for="labHb">Hemoglobina (g/dL)</label><input class="input-field mono" id="labHb" type="number" step="0.1" placeholder="Ej: 14.8" /></div>
+                  <div><label class="eyebrow" for="labTsh">TSH (mUI/L)</label><input class="input-field mono" id="labTsh" type="number" step="0.1" placeholder="Ej: 1.8" /></div>
+                  <div><label class="eyebrow" for="labGlucose">Glucemia (mg/dL)</label><input class="input-field mono" id="labGlucose" type="number" step="1" placeholder="Ej: 88" /></div>
+                  <div><label class="eyebrow" for="labTesto">Testo Total (ng/dL)</label><input class="input-field mono" id="labTesto" type="number" step="10" placeholder="Ej: 580" /></div>
+                </div>
+                <button class="btn-secondary" id="btnSaveLabValues" style="width:100%;height:34px;font-size:12px;margin-top:8px">Guardar valores de laboratorio</button>
+              </details>
             </div>
           </div>
 
@@ -400,14 +418,12 @@
                 <span style="font-size:13px;font-weight:600">Modo Exterior Alto Contraste</span>
                 <button class="mini-btn" id="btnSettingsOutdoor">Activar</button>
               </div>
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
                 <span style="font-size:13px;font-weight:600">Guardado automático local</span>
                 <span class="cov-pill" id="localSaveBadge" style="color:var(--green)">Guardado ✓</span>
               </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
-                <button class="btn-secondary" id="btnExportBackup" style="height:38px;font-size:12.5px">Exportar JSON</button>
-                <label class="btn-secondary" for="inputImportBackup" style="height:38px;font-size:12.5px;cursor:pointer">Importar JSON<input id="inputImportBackup" type="file" accept=".json" style="display:none" /></label>
-              </div>
+              <div class="muted mono" id="localSaveStats" style="font-size:11px;margin-bottom:10px">Historial local activo · 0 días · 0 mediciones</div>
+              <button class="btn-primary" id="btnExportBackup" style="width:100%;height:40px;font-size:12.5px;margin-bottom:10px">Exportar todo mi historial (JSON)</button>
               <div style="background:var(--surface-2);border-radius:12px;padding:10px 12px;font-size:12px;color:var(--text-2);line-height:1.45">
                 <strong style="color:var(--green)">Motor Científico Blindado · 100% Local</strong><br/>
                 Todo corre dentro de tu teléfono sin claves ni servidores externos. Las fórmulas y protecciones lumbares L1–S1 están bloqueadas para evitar descalibraciones.

@@ -169,4 +169,48 @@ final class PlausibilityAndDerivedTests: XCTestCase {
         XCTAssertNotNil(enduranceScore)
         XCTAssertFalse(state.sleep.napRecommended)
     }
+
+    func testAutoActivityAutoTargetBFAndNewSignals() {
+        let low = DerivedStateEngine.derive(
+            profile: AthleteBaselineProfile(goal: AthleteGoalInput(sex: .male, province: .sanLuis, objective: .leanMuscleStages)),
+            events: DerivedEventLog(strengthSessions7d: 0, workingSets7d: 0),
+            now: Date()
+        )
+        let high = DerivedStateEngine.derive(
+            profile: AthleteBaselineProfile(goal: AthleteGoalInput(sex: .male, province: .sanLuis, objective: .fatLossClean)),
+            events: DerivedEventLog(
+                measurements: [
+                    MeasurementEvent(logicalDate: "2026-11-26", kind: .weightKg, value: 78.0, unit: "kg"),
+                    MeasurementEvent(logicalDate: "2026-11-26", kind: .heightCm, value: 175.0, unit: "cm"),
+                    MeasurementEvent(logicalDate: "2026-11-26", kind: .waistCm, value: 84.0, unit: "cm"),
+                    MeasurementEvent(logicalDate: "2026-11-26", kind: .neckCm, value: 38.0, unit: "cm"),
+                    MeasurementEvent(logicalDate: "2026-11-26", kind: .shouldersCm, value: 118.0, unit: "cm"),
+                    MeasurementEvent(logicalDate: "2026-11-26", kind: .restingHrBpm, value: 54.0, unit: "bpm"),
+                ],
+                enduranceMinutes7d: 140.0,
+                strengthSessions7d: 4,
+                workingSets7d: 48,
+                avgDailySteps7d: 9500
+            ),
+            now: Date()
+        )
+        XCTAssertGreaterThan(high.computedActivityFactor, low.computedActivityFactor)
+        XCTAssertLessThan(high.autoTargetBodyFatPct, low.autoTargetBodyFatPct)
+        XCTAssertNotNil(high.estimatedVO2Max)
+        XCTAssertNotNil(high.shoulderWaistRatio)
+        XCTAssertEqual(high.trainingEmphasisSets["shoulders"], 2)
+    }
+
+    func testUserDatabaseFetchAllMealsAndWorkoutsReturnsMultiDayHistory() throws {
+        let path = FileManager.default.temporaryDirectory
+            .appendingPathComponent("guzzfit_hist_\(UUID().uuidString).sqlite").path
+        let db = try UserDatabase(path: path)
+        try db.logMealSnapshot(MealLogSnapshot(logicalDate: "2026-11-24", foodName: "Pollo", kcal100g: 165, protein100g: 31, carbs100g: 0, fat100g: 3.6, weightGrams: 150, state: .cooked, trustBadge: .argenfoods))
+        try db.logMealSnapshot(MealLogSnapshot(logicalDate: "2026-11-25", foodName: "Arroz", kcal100g: 130, protein100g: 2.7, carbs100g: 28.2, fat100g: 0.3, weightGrams: 200, state: .cooked, trustBadge: .argenfoods))
+        try db.logWorkoutSet(WorkoutSetLog(sessionId: "s1", logicalDate: "2026-11-24", exerciseId: "bulgarian_split_squat", exerciseName: "Sentadilla Búlgara", weightKg: 10, reps: 10, rir: 2))
+        try db.logWorkoutSet(WorkoutSetLog(sessionId: "s2", logicalDate: "2026-11-25", exerciseId: "remo_1_mano_apoyado", exerciseName: "Remo 1 Mano", weightKg: 12.5, reps: 10, rir: 2))
+
+        XCTAssertEqual(try db.fetchAllMealLogs().count, 2)
+        XCTAssertEqual(try db.fetchAllWorkoutSets().count, 2)
+    }
 }

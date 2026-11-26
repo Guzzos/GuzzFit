@@ -31,6 +31,8 @@ public struct BackupsView: View {
     @State private var passphrase: String = ""
     @State private var exportDocument: ExportedBackupDocument?
     @State private var showExporter: Bool = false
+    @State private var exportJSONDocument: ExportedBackupDocument?
+    @State private var showJSONExporter: Bool = false
     @State private var showImporter: Bool = false
     @State private var showFolderPicker: Bool = false
     @State private var hasFolderBookmark: Bool = false
@@ -75,12 +77,42 @@ public struct BackupsView: View {
                 isError = true
             }
         }
+        .fileExporter(
+            isPresented: $showJSONExporter,
+            document: exportJSONDocument,
+            contentType: .json,
+            defaultFilename: "guzzfit-historial-completo"
+        ) { result in
+            switch result {
+            case .success(let url):
+                statusMessage = "Historial completo exportado en \(url.lastPathComponent)."
+                isError = false
+            case .failure(let err):
+                statusMessage = "Error exportando historial JSON: \(err.localizedDescription)"
+                isError = true
+            }
+        }
         .fileImporter(
             isPresented: $showImporter,
             allowedContentTypes: [CryptoBackupService.axisBackupUTType, .data],
             allowsMultipleSelection: false
         ) { result in
             handleImportBackup(result)
+        }
+        .fileExporter(
+            isPresented: $showJSONExporter,
+            document: exportJSONDocument,
+            contentType: .json,
+            defaultFilename: "guzzfit-historial-completo"
+        ) { result in
+            switch result {
+            case .success(let url):
+                statusMessage = "Historial completo exportado en \(url.lastPathComponent)."
+                isError = false
+            case .failure(let err):
+                statusMessage = "Error exportando historial JSON: \(err.localizedDescription)"
+                isError = true
+            }
         }
         .fileImporter(
             isPresented: $showFolderPicker,
@@ -165,6 +197,21 @@ public struct BackupsView: View {
                         .font(AxisTypography.caption)
                         .foregroundStyle(isError ? palette.trafficRed : palette.trafficGreen)
                 }
+
+                Button {
+                    if let data = dailyStore.buildFullHistoryJSONData() {
+                        exportJSONDocument = ExportedBackupDocument(data: data)
+                        showJSONExporter = true
+                    } else {
+                        statusMessage = "No se pudo generar el historial JSON."
+                        isError = true
+                    }
+                } label: {
+                    Label("Exportar todo mi historial (JSON)", systemImage: "doc.text.fill")
+                        .font(.caption.weight(.bold))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.bordered)
             }
         }
     }

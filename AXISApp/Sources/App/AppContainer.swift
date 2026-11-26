@@ -43,6 +43,7 @@ public final class DailyStore {
     public var selectedWeekRamp: Int = 1
     public var recentRunMinutesByLogicalDate: [String: Double] = [:]
     public private(set) var cardioHistory: [CardioSessionRecord] = []
+    public var biomarkerLabs: BiomarkerLabValues = BiomarkerLabValues()
     public private(set) var derivedState: DerivedState = DerivedStateEngine.derive(
         profile: AthleteBaselineProfile(),
         events: DerivedEventLog()
@@ -84,6 +85,7 @@ public final class DailyStore {
             self.selectedWeekRamp = saved.selectedWeekRamp ?? 1
             self.recentRunMinutesByLogicalDate = saved.recentRunMinutesByLogicalDate ?? [:]
             self.cardioHistory = saved.cardioHistory ?? []
+            self.biomarkerLabs = saved.biomarkerLabs ?? BiomarkerLabValues()
             self.waterIntakeMlToday = saved.waterByLogicalDate[todayLogical] ?? 0.0
             self.latestFastedWeightKg = saved.fastedWeightsByLogicalDate[todayLogical] ?? restored.massKg
             self.prescription = PrescriptionEngine.evaluate(snapshot: restored, now: now)
@@ -117,7 +119,8 @@ public final class DailyStore {
             customRoutineIds: customRoutineIds,
             selectedWeekRamp: selectedWeekRamp,
             recentRunMinutesByLogicalDate: recentRunMinutesByLogicalDate,
-            cardioHistory: cardioHistory
+            cardioHistory: cardioHistory,
+            biomarkerLabs: biomarkerLabs
         )
     }
 
@@ -125,9 +128,6 @@ public final class DailyStore {
         var compact = record
         compact.routeSegments = CardioEngine.downsampleRoute(record.routeSegments, maxPointsTotal: 300)
         cardioHistory.insert(compact, at: 0)
-        if cardioHistory.count > 40 {
-            cardioHistory = Array(cardioHistory.prefix(40))
-        }
         recentRunMinutesByLogicalDate[record.logicalDate, default: 0.0] += record.movingSeconds / 60.0
         recomputeDerivedState(now: now)
         refreshPrescription(now: now)
@@ -234,6 +234,24 @@ public final class DailyStore {
             redFlags: snapshot.latestRedFlags,
             goal: athleteGoal
         )
+        let allWorkouts = (try? databaseManager.userDatabase?.fetchAllWorkoutSets()) ?? todayWorkouts
+        let sevenDaysAgoMsInt64 = Int64(now.addingTimeInterval(-7 * 86_400).timeIntervalSince1970 * 1000)
+        let recentWorkouts7d = allWorkouts.filter { $0.loggedAtUnixMs >= sevenDaysAgoMsInt64 }
+        let strengthSessions7d = max(snapshot.weeklyCompletedSessions, Set(recentWorkouts7d.map(\.sessionId)).count)
+        let workingSets7d = recentWorkouts7d.filter(\.isWorkingSet).count
+        let avgDailySteps7d: Int? = recentStepsSummaries.isEmpty ? nil : Int((Double(recentStepsSummaries.map(\.nonRunWalkSteps).reduce(0, +)) / Double(recentStepsSummaries.count)).rounded())
+
+        let histWindow = fetchLastNDaysNutritionAndWeights(days: 28, now: now)
+        let adaptiveRes = EnergyEngine.adaptiveTDEE(
+            dailyIntakesKcal: histWindow.intakes,
+            dailyFastedWeightsKg: histWindow.weights,
+            holdOutActive: isHoldOutActive,
+            previousTDEE: previousAdaptiveTDEE
+        )
+        if let updatedAdaptive = adaptiveRes.recommendedTDEE, !adaptiveRes.isHoldOutPaused {
+            previousAdaptiveTDEE = updatedAdaptive
+        }
+
         let events = DerivedEventLog(
             measurements: measurementEvents,
             sleepNightsHours: combinedNights,
@@ -248,14 +266,78 @@ public final class DailyStore {
             waterLoggedMlToday: waterIntakeMlToday,
             cardioMinutesToday: todayCardioMin,
             loggedMagnesiumMg: intake.magnesiumMg,
-            magnesiumCoveragePct: intake.coveragePct(for: "magnesium")
+            magnesiumCoveragePct: intake.coveragePct(for: "magnesium"),
+            strengthSessions7d: strengthSessions7d,
+            workingSets7d: workingSets7d,
+            avgDailySteps7d: avgDailySteps7d,
+            adaptiveTDEEKcal: adaptiveRes.recommendedTDEE,
+            ferritinNgMl: biomarkerLabs.ferritinNgMl,
+            vitDNgMl: biomarkerLabs.vitDNgMl
         )
         let nextDerived = DerivedStateEngine.derive(profile: profile, events: events, now: now)
         derivedState = nextDerived
         snapshot.ageYears = nextDerived.resolvedAgeYears
-        snapshot.activityFactor = athleteGoal.activityLevel.multiplier
+        snapshot.activityFactor = nextDerived.computedActivityFactor
+        athleteGoal.activityLevel = GoalEngine.inferActivityLevel(
+            ageYears: nextDerived.resolvedAgeYears,
+            strengthSessions7d: strengthSessions7d,
+            workingSets7d: workingSets7d,
+            cardioMinutes7d: endurance7d,
+            avgDailySteps7d: avgDailySteps7d
+        ).level
+        athleteGoal.targetBodyFatPct = nextDerived.autoTargetBodyFatPct
         snapshot.sex = athleteGoal.sex == .male ? .male : .female
         snapshot.sleepDebtHours = nextDerived.sleep.ewmaDebtHours
+    }
+
+    public func buildFullHistoryJSONData(now: Date = Date()) -> Data? {
+        struct FullHistoryExport: Codable {
+            let schemaVersion: Int
+            let exportedAtISO: String
+            let app: String
+            let derivedState: DerivedState
+            let persistentState: DailyPersistentState
+            let allMealLogs: [MealLogSnapshot]
+            let allWorkoutSets: [WorkoutSetLog]
+            let allMeasurementEvents: [MeasurementEvent]
+            let allSleepSessions: [SleepSessionRecord]
+            let allUserContainers: [UserContainerRecord]
+            let allGPSSessions: [RunSessionExport]
+
+            struct RunSessionExport: Codable {
+                let sessionId: String
+                let startedAtMs: Int64
+                let points: [RunGPSPoint]
+            }
+        }
+
+        let db = databaseManager.userDatabase
+        let allMeals = (try? db?.fetchAllMealLogs()) ?? todayMeals
+        let allWorkouts = (try? db?.fetchAllWorkoutSets()) ?? todayWorkouts
+        let allMeasures = (try? db?.fetchMeasurementEvents()) ?? measurementEvents
+        let allSleeps = (try? db?.fetchSleepSessions()) ?? sleepSessions
+        let allContainers = (try? db?.fetchUserContainers()) ?? []
+        let allRuns = ((try? db?.fetchAllRunSessionsWithPoints()) ?? []).map {
+            FullHistoryExport.RunSessionExport(sessionId: $0.sessionId, startedAtMs: $0.startedAtMs, points: $0.points)
+        }
+
+        let payload = FullHistoryExport(
+            schemaVersion: 2,
+            exportedAtISO: ISO8601DateFormatter().string(from: now),
+            app: "Guzzfit",
+            derivedState: derivedState,
+            persistentState: buildPersistentState(),
+            allMealLogs: allMeals,
+            allWorkoutSets: allWorkouts,
+            allMeasurementEvents: allMeasures,
+            allSleepSessions: allSleeps,
+            allUserContainers: allContainers,
+            allGPSSessions: allRuns
+        )
+        let enc = JSONEncoder()
+        enc.outputFormatting = [.prettyPrinted, .sortedKeys]
+        enc.dateEncodingStrategy = .iso8601
+        return try? enc.encode(payload)
     }
 
     @discardableResult
@@ -398,9 +480,6 @@ public final class DailyStore {
         now: Date = Date()
     ) {
         recentSleepNightsHours.append(sleepHours)
-        if recentSleepNightsHours.count > 14 {
-            recentSleepNightsHours.removeFirst(recentSleepNightsHours.count - 14)
-        }
         snapshot.wokeWithLumbarPain = wokeWithLumbarPain
         snapshot.sleepDebtHours = SleepEngine.ewmaSleepDebtHours(
             nightsHours: recentSleepNightsHours,
@@ -819,6 +898,7 @@ public final class SettingsStore {
         public var heightCm: Double
         public var weightKg: Double
         public var chestCm: Double
+        public var shouldersCm: Double
         public var waistCm: Double
         public var hipsCm: Double
         public var armCm: Double
@@ -830,6 +910,7 @@ public final class SettingsStore {
             heightCm: Double,
             weightKg: Double,
             chestCm: Double,
+            shouldersCm: Double = 112.0,
             waistCm: Double,
             hipsCm: Double = 94.0,
             armCm: Double,
@@ -840,6 +921,7 @@ public final class SettingsStore {
             self.heightCm = heightCm
             self.weightKg = weightKg
             self.chestCm = chestCm
+            self.shouldersCm = shouldersCm
             self.waistCm = waistCm
             self.hipsCm = hipsCm
             self.armCm = armCm
@@ -853,6 +935,7 @@ public final class SettingsStore {
             self.heightCm = try c.decodeIfPresent(Double.self, forKey: .heightCm) ?? 175.0
             self.weightKg = try c.decodeIfPresent(Double.self, forKey: .weightKg) ?? 72.0
             self.chestCm = try c.decodeIfPresent(Double.self, forKey: .chestCm) ?? 96.0
+            self.shouldersCm = try c.decodeIfPresent(Double.self, forKey: .shouldersCm) ?? 112.0
             self.waistCm = try c.decodeIfPresent(Double.self, forKey: .waistCm) ?? 78.0
             self.hipsCm = try c.decodeIfPresent(Double.self, forKey: .hipsCm) ?? 94.0
             self.armCm = try c.decodeIfPresent(Double.self, forKey: .armCm) ?? 33.0
@@ -865,6 +948,7 @@ public final class SettingsStore {
             heightCm: 175.0,
             weightKg: 72.0,
             chestCm: 96.0,
+            shouldersCm: 112.0,
             waistCm: 78.0,
             hipsCm: 94.0,
             armCm: 33.0,

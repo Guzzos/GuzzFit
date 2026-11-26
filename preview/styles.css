@@ -1177,6 +1177,25 @@ body.outdoor .body3d-preset-btn.active {
 .lab-row-body { padding: 0 15px 14px; border-top: 1px solid var(--hairline); display: none; }
 .lab-row.open .lab-row-body { display: block; padding-top: 12px; }
 
+.auto-calc-box {
+  background: var(--surface-2);
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  padding: 9px 11px;
+}
+
+.lab-values-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin-top: 6px;
+}
+
+.lab-values-grid .input-field {
+  height: 33px;
+  margin-top: 2px;
+}
+
 /* Floating Tab Pill */
 .floating-nav-wrap {
   position: absolute;

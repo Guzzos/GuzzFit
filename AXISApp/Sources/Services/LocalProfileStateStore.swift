@@ -1,6 +1,34 @@
 import Foundation
 import AxisCore
 
+public struct BiomarkerLabValues: Codable, Sendable, Equatable {
+    public var ferritinNgMl: Double?
+    public var vitDNgMl: Double?
+    public var hemoglobinGDl: Double?
+    public var tshMiuL: Double?
+    public var glucoseMgDl: Double?
+    public var totalTestoNgDl: Double?
+    public var updatedAtMs: Int64?
+
+    public init(
+        ferritinNgMl: Double? = nil,
+        vitDNgMl: Double? = nil,
+        hemoglobinGDl: Double? = nil,
+        tshMiuL: Double? = nil,
+        glucoseMgDl: Double? = nil,
+        totalTestoNgDl: Double? = nil,
+        updatedAtMs: Int64? = nil
+    ) {
+        self.ferritinNgMl = ferritinNgMl
+        self.vitDNgMl = vitDNgMl
+        self.hemoglobinGDl = hemoglobinGDl
+        self.tshMiuL = tshMiuL
+        self.glucoseMgDl = glucoseMgDl
+        self.totalTestoNgDl = totalTestoNgDl
+        self.updatedAtMs = updatedAtMs
+    }
+}
+
 /// Persistent local daily & clinical profile state saved atomically to
 /// `Application Support/AXIS/axis_daily_state.json` with
 /// `NSFileProtectionCompleteUntilFirstUserAuthentication` (`FileProtectionType.completeUntilFirstUserAuthentication`)
@@ -25,6 +53,7 @@ public struct DailyPersistentState: Codable, Sendable, Equatable {
     public var selectedWeekRamp: Int?
     public var recentRunMinutesByLogicalDate: [String: Double]?
     public var cardioHistory: [CardioSessionRecord]?
+    public var biomarkerLabs: BiomarkerLabValues?
 
     public init(
         snapshot: DailySnapshot,
@@ -45,7 +74,8 @@ public struct DailyPersistentState: Codable, Sendable, Equatable {
         customRoutineIds: [ExerciseID]? = nil,
         selectedWeekRamp: Int? = nil,
         recentRunMinutesByLogicalDate: [String: Double]? = nil,
-        cardioHistory: [CardioSessionRecord]? = nil
+        cardioHistory: [CardioSessionRecord]? = nil,
+        biomarkerLabs: BiomarkerLabValues? = nil
     ) {
         self.snapshot = snapshot
         self.lastSpineCheckInLogicalDate = lastSpineCheckInLogicalDate
@@ -66,6 +96,7 @@ public struct DailyPersistentState: Codable, Sendable, Equatable {
         self.selectedWeekRamp = selectedWeekRamp
         self.recentRunMinutesByLogicalDate = recentRunMinutesByLogicalDate
         self.cardioHistory = cardioHistory
+        self.biomarkerLabs = biomarkerLabs
     }
 }
 

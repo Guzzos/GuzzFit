@@ -610,4 +610,59 @@ public final class UserDatabase: Sendable {
             return rows.reduce(0.0, +)
         }
     }
+
+    /// Fetches all meal logs across all logical dates for complete local historical JSON export.
+    public func fetchAllMealLogs() throws -> [MealLogSnapshot] {
+        try dbPool.read { db in
+            try MealLogSnapshot.fetchAll(
+                db,
+                sql: "SELECT * FROM meal_logs ORDER BY logical_date ASC, logged_at_unix_ms ASC"
+            )
+        }
+    }
+
+    /// Fetches all workout sets across all logical dates for complete local historical JSON export.
+    public func fetchAllWorkoutSets() throws -> [WorkoutSetLog] {
+        try dbPool.read { db in
+            try WorkoutSetLog.fetchAll(
+                db,
+                sql: "SELECT * FROM workout_logs ORDER BY logical_date ASC, logged_at_unix_ms ASC"
+            )
+        }
+    }
+
+    /// Fetches all recorded GPS run/cardio sessions and their points for complete historical JSON export.
+    public func fetchAllRunSessionsWithPoints() throws -> [(sessionId: String, startedAtMs: Int64, points: [RunGPSPoint])] {
+        try dbPool.read { db in
+            let sessions = try Row.fetchAll(
+                db,
+                sql: "SELECT session_id, started_at_ms FROM active_run_sessions ORDER BY started_at_ms ASC"
+            )
+            return try sessions.map { sRow in
+                let sid: String = sRow["session_id"]
+                let startedAtMs: Int64 = sRow["started_at_ms"]
+                let pointRows = try Row.fetchAll(
+                    db,
+                    sql: """
+                        SELECT timestamp_ms, lat, lon, horizontal_accuracy_m, speed_mps, altitude_m
+                        FROM run_gps_points
+                        WHERE session_id = ?
+                        ORDER BY timestamp_ms ASC, id ASC
+                    """,
+                    arguments: [sid]
+                )
+                let pts = pointRows.map { row in
+                    RunGPSPoint(
+                        timestampMs: row["timestamp_ms"],
+                        lat: row["lat"],
+                        lon: row["lon"],
+                        horizontalAccuracyM: row["horizontal_accuracy_m"],
+                        speedMps: row["speed_mps"],
+                        altitudeM: row["altitude_m"]
+                    )
+                }
+                return (sessionId: sid, startedAtMs: startedAtMs, points: pts)
+            }
+        }
+    }
 }

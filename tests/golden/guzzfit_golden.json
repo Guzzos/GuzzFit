@@ -1,5 +1,7 @@
 {
   "calibratedMendoza" : {
+    "autoTargetBodyFatPct" : 14,
+    "autoTargetBodyFatRationale" : "Tope limpio de Volumen para ganar músculo sin taparte.",
     "bodyComposition" : {
       "bodyFatPct" : 10.891930615011972,
       "ffmi" : 21.33157161844384,
@@ -19,7 +21,7 @@
         "axis" : "Músculo",
         "measuredLabel" : "FFMI 21.9 ± 0.9",
         "referenceBasis" : "vs tu techo Casey Butt",
-        "scorePct" : 83.71382420631052
+        "scorePct" : 83.02546937435183
       },
       {
         "axis" : "Velocidad",
@@ -38,13 +40,16 @@
         "referenceBasis" : "Requiere 1ª carrera o caminata"
       }
     ],
+    "computedActivityBreakdown" : "0 ses. fuerza · 0 min cardio\/7d · NEAT base",
+    "computedActivityFactor" : 1.38,
+    "computedActivityLabel" : "Ligero",
     "engineVersion" : 1,
     "goalPlan" : {
       "calorieSurplusOrDeficitKcal" : 300,
       "currentLeanMassKg" : 62.375648569491624,
       "estimatedWeeksForStage" : 19,
-      "explanation" : "Etapa de +3.0 kg magros (superávit moderado +300 kcal para cuidar composición y columna).",
-      "naturalCeilingLeanMassKg" : 74.83312130233394,
+      "explanation" : "Volumen por etapas de +3.0 kg magros (superávit moderado +300 kcal).",
+      "naturalCeilingLeanMassKg" : 75.4673002964215,
       "nextStageTargetLeanKg" : 65.37564856949163,
       "weeklyGainTargetKg" : 0.22
     },
@@ -53,22 +58,22 @@
       "calfCm" : 42.470800000000004,
       "chestCm" : 113.99929999999999,
       "forearmCm" : 33.4761,
-      "maxBodyweightKg" : 85.03763784356128,
-      "maxLbmKg" : 74.83312130233394,
+      "maxBodyweightKg" : 87.75267476328081,
+      "maxLbmKg" : 75.4673002964215,
       "neckCm" : 41.840849999999996,
       "thighCm" : 64.48235
     },
     "nutritionTargets" : {
       "addedSugarMaxG" : 25,
-      "carbsG" : 446,
+      "carbsG" : 402,
       "climateNote" : "Mendoza (769 m s.n.m. · 91% presión mar · 24°C \/ 35% HR)",
-      "fatMinFloorG" : 77,
-      "fatTargetG" : 91,
-      "fiberMinG" : 44,
+      "fatMinFloorG" : 70,
+      "fatTargetG" : 82,
+      "fiberMinG" : 40,
       "hydrationTargetMl" : 2630,
-      "proteinG" : 140,
-      "targetKcal" : 3161,
-      "tdeeKcal" : 2861
+      "proteinG" : 125,
+      "targetKcal" : 2847,
+      "tdeeKcal" : 2547
     },
     "readinessScore" : 88.218,
     "resolvedAgeYears" : 17,
@@ -85,8 +90,8 @@
       {
         "category" : "nutricion",
         "id" : "protein_gap",
-        "reason" : "Es la pieza clave para tu objetivo de masa magra sin exceder azúcares añadidos.",
-        "title" : "Sumá 140 g de proteína hoy"
+        "reason" : "Es la pieza clave para tu objetivo de Volumen magro sin exceder azúcares añadidos.",
+        "title" : "Sumá 125 g de proteína hoy"
       }
     ],
     "trainingEmphasisSets" : {
@@ -94,6 +99,8 @@
     }
   },
   "calibratedSanLuis" : {
+    "autoTargetBodyFatPct" : 14,
+    "autoTargetBodyFatRationale" : "Tope limpio de Volumen para ganar músculo sin taparte.",
     "bodyComposition" : {
       "bodyFatPct" : 10.891930615011972,
       "ffmi" : 21.33157161844384,
@@ -113,7 +120,7 @@
         "axis" : "Músculo",
         "measuredLabel" : "FFMI 21.9 ± 0.9",
         "referenceBasis" : "vs tu techo Casey Butt",
-        "scorePct" : 83.71382420631052
+        "scorePct" : 83.02546937435183
       },
       {
         "axis" : "Velocidad",
@@ -132,13 +139,16 @@
         "referenceBasis" : "Requiere 1ª carrera o caminata"
       }
     ],
+    "computedActivityBreakdown" : "0 ses. fuerza · 0 min cardio\/7d · NEAT base",
+    "computedActivityFactor" : 1.38,
+    "computedActivityLabel" : "Ligero",
     "engineVersion" : 1,
     "goalPlan" : {
       "calorieSurplusOrDeficitKcal" : 300,
       "currentLeanMassKg" : 62.375648569491624,
       "estimatedWeeksForStage" : 19,
-      "explanation" : "Etapa de +3.0 kg magros (superávit moderado +300 kcal para cuidar composición y columna).",
-      "naturalCeilingLeanMassKg" : 74.83312130233394,
+      "explanation" : "Volumen por etapas de +3.0 kg magros (superávit moderado +300 kcal).",
+      "naturalCeilingLeanMassKg" : 75.4673002964215,
       "nextStageTargetLeanKg" : 65.37564856949163,
       "weeklyGainTargetKg" : 0.22
     },
@@ -147,22 +157,22 @@
       "calfCm" : 42.470800000000004,
       "chestCm" : 113.99929999999999,
       "forearmCm" : 33.4761,
-      "maxBodyweightKg" : 85.03763784356128,
-      "maxLbmKg" : 74.83312130233394,
+      "maxBodyweightKg" : 87.75267476328081,
+      "maxLbmKg" : 75.4673002964215,
       "neckCm" : 41.840849999999996,
       "thighCm" : 64.48235
     },
     "nutritionTargets" : {
       "addedSugarMaxG" : 25,
-      "carbsG" : 446,
+      "carbsG" : 402,
       "climateNote" : "San Luis (709 m s.n.m. · 92% presión mar · 23°C \/ 42% HR)",
-      "fatMinFloorG" : 77,
-      "fatTargetG" : 91,
-      "fiberMinG" : 44,
+      "fatMinFloorG" : 70,
+      "fatTargetG" : 82,
+      "fiberMinG" : 40,
       "hydrationTargetMl" : 2570,
-      "proteinG" : 140,
-      "targetKcal" : 3161,
-      "tdeeKcal" : 2861
+      "proteinG" : 125,
+      "targetKcal" : 2847,
+      "tdeeKcal" : 2547
     },
     "readinessScore" : 88.218,
     "resolvedAgeYears" : 17,
@@ -179,8 +189,8 @@
       {
         "category" : "nutricion",
         "id" : "protein_gap",
-        "reason" : "Es la pieza clave para tu objetivo de masa magra sin exceder azúcares añadidos.",
-        "title" : "Sumá 140 g de proteína hoy"
+        "reason" : "Es la pieza clave para tu objetivo de Volumen magro sin exceder azúcares añadidos.",
+        "title" : "Sumá 125 g de proteína hoy"
       }
     ],
     "trainingEmphasisSets" : {
@@ -225,6 +235,8 @@
     "totalVolumeCm3" : 585
   },
   "zeroState" : {
+    "autoTargetBodyFatPct" : 14,
+    "autoTargetBodyFatRationale" : "Tope limpio de Volumen para ganar músculo sin taparte.",
     "capabilities" : [
       {
         "axis" : "Fuerza",
@@ -252,18 +264,21 @@
         "referenceBasis" : "Requiere 1ª carrera o caminata"
       }
     ],
+    "computedActivityBreakdown" : "0 ses. fuerza · 0 min cardio\/7d · NEAT base",
+    "computedActivityFactor" : 1.38,
+    "computedActivityLabel" : "Ligero",
     "engineVersion" : 1,
     "nutritionTargets" : {
       "addedSugarMaxG" : 25,
-      "carbsG" : 435,
+      "carbsG" : 377,
       "climateNote" : "San Luis (709 m s.n.m. · 92% presión mar · 23°C \/ 42% HR)",
-      "fatMinFloorG" : 76,
-      "fatTargetG" : 90,
-      "fiberMinG" : 44,
+      "fatMinFloorG" : 68,
+      "fatTargetG" : 81,
+      "fiberMinG" : 39,
       "hydrationTargetMl" : 2570,
       "proteinG" : 140,
-      "targetKcal" : 3111,
-      "tdeeKcal" : 2861
+      "targetKcal" : 2797,
+      "tdeeKcal" : 2547
     },
     "readinessScore" : 90,
     "resolvedAgeYears" : 17,
@@ -285,7 +300,7 @@
       {
         "category" : "nutricion",
         "id" : "protein_gap",
-        "reason" : "Es la pieza clave para tu objetivo de masa magra sin exceder azúcares añadidos.",
+        "reason" : "Es la pieza clave para tu objetivo de Volumen magro sin exceder azúcares añadidos.",
         "title" : "Sumá 140 g de proteína hoy"
       }
     ],

@@ -45,6 +45,13 @@ public struct DerivedState: Codable, Sendable, Equatable {
     public var engineVersion: Int
     public var resolvedAgeYears: Int
     public var readinessScore: Double
+    public var computedActivityFactor: Double
+    public var computedActivityLabel: String
+    public var computedActivityBreakdown: String
+    public var autoTargetBodyFatPct: Double
+    public var autoTargetBodyFatRationale: String
+    public var estimatedVO2Max: Double?
+    public var shoulderWaistRatio: Double?
     public var bodyComposition: BodyCompositionEstimate?
     public var naturalCeiling: CaseyButtCeiling?
     public var goalPlan: GoalStagePlan?
@@ -99,6 +106,12 @@ public struct DerivedEventLog: Sendable, Equatable {
     public var cardioMinutesToday: Double
     public var loggedMagnesiumMg: Double
     public var magnesiumCoveragePct: Double
+    public var strengthSessions7d: Int
+    public var workingSets7d: Int
+    public var avgDailySteps7d: Int?
+    public var adaptiveTDEEKcal: Double?
+    public var ferritinNgMl: Double?
+    public var vitDNgMl: Double?
 
     public init(
         measurements: [MeasurementEvent] = [],
@@ -114,7 +127,13 @@ public struct DerivedEventLog: Sendable, Equatable {
         waterLoggedMlToday: Double = 0,
         cardioMinutesToday: Double = 0,
         loggedMagnesiumMg: Double = 0,
-        magnesiumCoveragePct: Double = 0
+        magnesiumCoveragePct: Double = 0,
+        strengthSessions7d: Int = 0,
+        workingSets7d: Int = 0,
+        avgDailySteps7d: Int? = nil,
+        adaptiveTDEEKcal: Double? = nil,
+        ferritinNgMl: Double? = nil,
+        vitDNgMl: Double? = nil
     ) {
         self.measurements = measurements
         self.sleepNightsHours = sleepNightsHours
@@ -130,6 +149,12 @@ public struct DerivedEventLog: Sendable, Equatable {
         self.cardioMinutesToday = cardioMinutesToday
         self.loggedMagnesiumMg = loggedMagnesiumMg
         self.magnesiumCoveragePct = magnesiumCoveragePct
+        self.strengthSessions7d = strengthSessions7d
+        self.workingSets7d = workingSets7d
+        self.avgDailySteps7d = avgDailySteps7d
+        self.adaptiveTDEEKcal = adaptiveTDEEKcal
+        self.ferritinNgMl = ferritinNgMl
+        self.vitDNgMl = vitDNgMl
     }
 }
 
@@ -230,24 +255,41 @@ public enum DerivedStateEngine: Sendable {
             composition = nil
         }
 
+        let autoActivity = GoalEngine.inferActivityLevel(
+            ageYears: resolvedAge,
+            strengthSessions7d: events.strengthSessions7d,
+            workingSets7d: events.workingSets7d,
+            cardioMinutes7d: events.enduranceMinutes7d,
+            avgDailySteps7d: events.avgDailySteps7d
+        )
+        let autoBF = GoalEngine.recommendedTargetBodyFatPct(
+            objective: profile.goal.objective,
+            sex: profile.goal.sex,
+            ageYears: resolvedAge,
+            currentBodyFatPct: composition?.bodyFatPct
+        )
+
         let ceiling: CaseyButtCeiling?
         if let h = heightCm, let wr = wristCm, let an = ankleCm {
-            let ceilingBF = max(profile.goal.sex == .male ? 10.0 : 18.0, min(35.0, profile.goal.targetBodyFatPct))
             ceiling = HypertrophyEngine.caseyButtCeiling(
                 heightCm: h,
                 wristCm: wr,
                 ankleCm: an,
-                bodyFatPct: composition != nil ? ceilingBF : 12.0
+                bodyFatPct: composition != nil ? autoBF.targetPct : 12.0
             )
         } else {
             ceiling = nil
         }
 
+        var effectiveGoal = profile.goal
+        effectiveGoal.activityLevel = autoActivity.level
+        effectiveGoal.targetBodyFatPct = autoBF.targetPct
+
         let stagePlan = GoalEngine.buildStagePlan(
             weightKg: weightForCalc,
             bodyFatPct: composition?.bodyFatPct,
             ceiling: ceiling,
-            goal: profile.goal,
+            goal: effectiveGoal,
             ageYears: resolvedAge
         )
 
@@ -262,7 +304,12 @@ public enum DerivedStateEngine: Sendable {
             weatherHumidityPct: weatherHumidityPct,
             isIndoor: isIndoor,
             creatineSaturationDay: nil,
-            activityFactor: profile.goal.activityLevel.multiplier
+            activityFactor: autoActivity.factor,
+            bodyFatPct: composition?.bodyFatPct,
+            objective: profile.goal.objective,
+            cardioMinutesToday: events.cardioMinutesToday,
+            strengthSetsToday: events.loggedSetsToday,
+            adaptiveTDEEKcal: events.adaptiveTDEEKcal
         )
 
         let spineLight = SpineEngine.assessCheckIn(
@@ -272,21 +319,32 @@ public enum DerivedStateEngine: Sendable {
             redFlags: profile.redFlags
         )
 
+        let shouldersCm = latestValue(.shouldersCm)
+        let shoulderWaistRatio: Double? = {
+            guard let sh = shouldersCm, let w = waistCm, w > 0 else { return nil }
+            return sh / w
+        }()
+
         // Training emphasis: +1..+2 extra sets on lagging groups vs Casey Butt proportions, gated by SpineEngine!
         var emphasis: [String: Int] = [:]
-        if spineLight == .green, let ceil = ceiling {
-            if let arm = latestValue(.armCm), arm < ceil.armCm * 0.90 {
-                emphasis["arms"] = 2
+        if spineLight == .green {
+            if let swr = shoulderWaistRatio, swr < (profile.goal.sex == .male ? 1.50 : 1.30) {
+                emphasis["shoulders"] = 2
             }
-            if let chest = latestValue(.chestCm), chest < ceil.chestCm * 0.92 {
-                emphasis["chest"] = 2
-                emphasis["lats"] = 2
-            }
-            if let thigh = latestValue(.thighCm), thigh < ceil.thighCm * 0.92 {
-                emphasis["quads"] = 2
-            }
-            if let calf = latestValue(.calfCm), calf < ceil.calfCm * 0.92 {
-                emphasis["calves"] = 2
+            if let ceil = ceiling {
+                if let arm = latestValue(.armCm), arm < ceil.armCm * 0.90 {
+                    emphasis["arms"] = 2
+                }
+                if let chest = latestValue(.chestCm), chest < ceil.chestCm * 0.92 {
+                    emphasis["chest"] = 2
+                    emphasis["lats"] = 2
+                }
+                if let thigh = latestValue(.thighCm), thigh < ceil.thighCm * 0.92 {
+                    emphasis["quads"] = 2
+                }
+                if let calf = latestValue(.calfCm), calf < ceil.calfCm * 0.92 {
+                    emphasis["calves"] = 2
+                }
             }
         }
 
@@ -406,27 +464,55 @@ public enum DerivedStateEngine: Sendable {
                 reason: "Deuda de \(String(format: "%.1f", sleepRec.ewmaDebtHours)) h y magnesio bajo (\(Int(events.loggedMagnesiumMg.rounded())) mg): avena, espinaca o almendras ayudan.",
                 category: "nutricion"
             ))
+        } else if let ferr = events.ferritinNgMl, ferr < 30.0 {
+            actions.append(DailyAction(
+                id: "lab_ferritin_low",
+                title: "Ferritina baja (\(Int(ferr.rounded())) ng/mL)",
+                reason: "Priorizá carnes rojas/lentejas con vitamina C y consultá con tu médico.",
+                category: "lab"
+            ))
+        } else if let vitD = events.vitDNgMl, vitD < 30.0 {
+            actions.append(DailyAction(
+                id: "lab_vitd_low",
+                title: "Vitamina D baja (\(Int(vitD.rounded())) ng/mL)",
+                reason: "Exposición solar segura (15 min) + pescados grasos/huevos y control médico.",
+                category: "lab"
+            ))
         } else if events.loggedProteinTodayG < targets.proteinG * 0.75 {
             let missing = Int((targets.proteinG - events.loggedProteinTodayG).rounded())
             actions.append(DailyAction(
                 id: "protein_gap",
                 title: "Sumá \(missing) g de proteína hoy",
-                reason: "Es la pieza clave para tu objetivo de masa magra sin exceder azúcares añadidos.",
+                reason: "Es la pieza clave para tu objetivo de Volumen magro sin exceder azúcares añadidos.",
                 category: "nutricion"
             ))
         }
+
+        let restingHR = latestValue(.restingHrBpm)
+        let estimatedVO2Max: Double? = restingHR.map { rhr in
+            let hrMax = 208.0 - 0.7 * Double(resolvedAge)
+            return min(85.0, max(25.0, 15.3 * (hrMax / max(35.0, rhr))))
+        }
+        let rhrPenalty: Double = (restingHR ?? 60.0) > 75.0 ? 5.0 : 0.0
 
         let trafficPenalty: Double = switch spineLight {
         case .green: 0.0
         case .yellow: 20.0
         case .redStop: 55.0
         }
-        let readiness = min(100.0, max(0.0, 90.0 - min(25.0, debt * 6.0) - trafficPenalty))
+        let readiness = min(100.0, max(0.0, 90.0 - min(25.0, debt * 6.0) - trafficPenalty - rhrPenalty))
 
         return DerivedState(
             engineVersion: currentEngineVersion,
             resolvedAgeYears: resolvedAge,
             readinessScore: readiness,
+            computedActivityFactor: autoActivity.factor,
+            computedActivityLabel: autoActivity.label,
+            computedActivityBreakdown: autoActivity.breakdown,
+            autoTargetBodyFatPct: autoBF.targetPct,
+            autoTargetBodyFatRationale: autoBF.rationale,
+            estimatedVO2Max: estimatedVO2Max,
+            shoulderWaistRatio: shoulderWaistRatio,
             bodyComposition: composition,
             naturalCeiling: ceiling,
             goalPlan: stagePlan,

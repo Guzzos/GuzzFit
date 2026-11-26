@@ -27,6 +27,7 @@ public struct ProfileView: View {
     @State private var inputHipsCm: Double = 94.0
     @State private var inputWristCm: Double = 16.5
     @State private var inputAnkleCm: Double = 21.5
+    @State private var inputRestingHr: Double = 60.0
 
     public init(pushBackupsRoute: Binding<Bool> = .constant(false)) {
         self._pushBackupsRoute = pushBackupsRoute
@@ -328,7 +329,7 @@ public struct ProfileView: View {
                 }
 
                 Picker("Objetivo", selection: $store.athleteGoal.objective) {
-                    Text("Masa").tag(GoalObjectiveKind.leanMuscleStages)
+                    Text("Volumen").tag(GoalObjectiveKind.leanMuscleStages)
                     Text("Recomp.").tag(GoalObjectiveKind.athleticRecomp)
                     Text("Definir").tag(GoalObjectiveKind.fatLossClean)
                 }
@@ -338,23 +339,37 @@ public struct ProfileView: View {
                     dailyStore.persistState()
                 }
 
-                Picker("Actividad diaria", selection: $store.athleteGoal.activityLevel) {
-                    ForEach(ActivityLevel.allCases) { lvl in
-                        Text(lvl.displayName).tag(lvl)
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack {
+                        Text("Actividad diaria (Auto)")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(palette.textPrimary)
+                        Spacer()
+                        Text("\(dailyStore.derivedState.computedActivityLabel) · ×\(String(format: "%.2f", dailyStore.derivedState.computedActivityFactor))")
+                            .font(.caption.weight(.bold).monospacedDigit())
+                            .foregroundStyle(palette.accent)
                     }
+                    Text(dailyStore.derivedState.computedActivityBreakdown)
+                        .font(.caption2)
+                        .foregroundStyle(palette.textSecondary)
                 }
-                .pickerStyle(.menu)
-                .onChange(of: store.athleteGoal.activityLevel) { _, _ in
-                    dailyStore.recomputeDerivedState()
-                    dailyStore.persistState()
-                }
+                .padding(.vertical, 4)
 
-                Stepper("Objetivo % grasa: \(Int(store.athleteGoal.targetBodyFatPct))%", value: $store.athleteGoal.targetBodyFatPct, in: 8...30, step: 1)
-                    .font(.caption.weight(.semibold))
-                    .onChange(of: store.athleteGoal.targetBodyFatPct) { _, _ in
-                        dailyStore.recomputeDerivedState()
-                        dailyStore.persistState()
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack {
+                        Text("Objetivo % grasa (Auto)")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(palette.textPrimary)
+                        Spacer()
+                        Text("\(Int(dailyStore.derivedState.autoTargetBodyFatPct.rounded()))%")
+                            .font(.caption.weight(.bold).monospacedDigit())
+                            .foregroundStyle(palette.trafficGreen)
                     }
+                    Text(dailyStore.derivedState.autoTargetBodyFatRationale)
+                        .font(.caption2)
+                        .foregroundStyle(palette.textSecondary)
+                }
+                .padding(.vertical, 4)
 
                 DatePicker(
                     "Fecha de nacimiento",
@@ -391,11 +406,15 @@ public struct ProfileView: View {
                     .font(.caption.weight(.semibold))
                 Stepper("Pecho: \(Int(settings.bodyMeasurements.chestCm)) cm", value: $settings.bodyMeasurements.chestCm, in: 75...135, step: 1)
                     .font(.caption.weight(.semibold))
+                Stepper("Hombros: \(Int(settings.bodyMeasurements.shouldersCm)) cm", value: $settings.bodyMeasurements.shouldersCm, in: 85...155, step: 1)
+                    .font(.caption.weight(.semibold))
                 Stepper("Brazo: \(Int(settings.bodyMeasurements.armCm)) cm", value: $settings.bodyMeasurements.armCm, in: 22...52, step: 1)
                     .font(.caption.weight(.semibold))
                 Stepper("Muslo: \(Int(settings.bodyMeasurements.thighCm)) cm", value: $settings.bodyMeasurements.thighCm, in: 38...78, step: 1)
                     .font(.caption.weight(.semibold))
                 Stepper("Gemelo: \(Int(settings.bodyMeasurements.calfCm)) cm", value: $settings.bodyMeasurements.calfCm, in: 26...52, step: 1)
+                    .font(.caption.weight(.semibold))
+                Stepper("FC reposo: \(Int(inputRestingHr)) lpm", value: $inputRestingHr, in: 38...110, step: 1)
                     .font(.caption.weight(.semibold))
 
                 if let plausibilityNotice {
@@ -422,9 +441,11 @@ public struct ProfileView: View {
                         _ = dailyStore.recordValidatedMeasurement(kind: .wristCm, value: inputWristCm, unit: "cm")
                         _ = dailyStore.recordValidatedMeasurement(kind: .ankleCm, value: inputAnkleCm, unit: "cm")
                         _ = dailyStore.recordValidatedMeasurement(kind: .chestCm, value: settings.bodyMeasurements.chestCm, unit: "cm")
+                        _ = dailyStore.recordValidatedMeasurement(kind: .shouldersCm, value: settings.bodyMeasurements.shouldersCm, unit: "cm")
                         _ = dailyStore.recordValidatedMeasurement(kind: .armCm, value: settings.bodyMeasurements.armCm, unit: "cm")
                         _ = dailyStore.recordValidatedMeasurement(kind: .thighCm, value: settings.bodyMeasurements.thighCm, unit: "cm")
                         _ = dailyStore.recordValidatedMeasurement(kind: .calfCm, value: settings.bodyMeasurements.calfCm, unit: "cm")
+                        _ = dailyStore.recordValidatedMeasurement(kind: .restingHrBpm, value: inputRestingHr, unit: "bpm")
                         settings.bodyMeasurements.weightKg = inputWeightKg
                         settings.bodyMeasurements.heightCm = inputHeightCm
                         settings.bodyMeasurements.waistCm = inputWaistCm
@@ -460,6 +481,7 @@ public struct ProfileView: View {
         if let v = latest(.neckCm) { inputNeckCm = v }
         if let v = latest(.wristCm) { inputWristCm = v }
         if let v = latest(.ankleCm) { inputAnkleCm = v }
+        if let v = latest(.restingHrBpm) { inputRestingHr = v }
     }
 
     private static func parseISODate(_ iso: String?) -> Date? {

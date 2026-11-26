@@ -100,13 +100,12 @@
   let _cachedMealsVal = null;
 
   function defaultState() {
+    const todayStr = new Date().toISOString().slice(0, 10);
     return {
       userName: "",
       sex: "male",
       province: "san_luis",
       objective: "masa_etapas",
-      activityLevel: "moderate",
-      targetBodyFatPct: 12,
       outdoorMode: false,
       ageYears: 17,
       birthDate: "",
@@ -115,7 +114,9 @@
       activeSleepBedMs: null,
       lastCaffeineAtMs: null,
       spinePain: 0,
-      meals: [], // { name, slot, grams, kcal, p, c, f, fiber, sugar, sugarClass, satF, monoF, polyF, zinc, mag, vitD }
+      spineHistory: [], // { date, pain, ts }
+      meals: [], // today's meals
+      dailyLogs: {}, // { [YYYY-MM-DD]: { meals, waterMl, spinePain, totals, updatedAtMs } }
       activeMealSlot: "Almuerzo",
       containers: DEFAULT_CONTAINERS.map((c) => ({ ...c })),
       measurementEvents: [], // ZERO fake history!
@@ -132,27 +133,73 @@
       cardioHistory: [],
       runMinutes7d: 0,
       biomarkersDone: [false, false, false, false, false, false],
+      biomarkerLabs: { vitD: null, ferritin: null, hb: null, tsh: null, glucose: null, testo: null, updatedAtMs: null },
       selectedLabAxis: 0,
       selectedHistoryIdx: 0,
-      activeWorkout: null
+      activeWorkout: null,
+      lastActiveDate: todayStr,
+      lastSavedAtMs: null
     };
   }
 
   function loadState() {
+    const todayStr = new Date().toISOString().slice(0, 10);
     try {
       const raw = window.localStorage ? window.localStorage.getItem(STORAGE_KEY) : null;
       if (raw) {
         const parsed = JSON.parse(raw);
-        return { ...defaultState(), ...parsed };
+        const merged = { ...defaultState(), ...parsed };
+        if (merged.lastActiveDate && merged.lastActiveDate !== todayStr) {
+          merged.dailyLogs = merged.dailyLogs || {};
+          if ((merged.meals && merged.meals.length) || merged.waterMl > 0) {
+            merged.dailyLogs[merged.lastActiveDate] = {
+              meals: merged.meals || [],
+              waterMl: merged.waterMl || 0,
+              spinePain: merged.spinePain || 0,
+              updatedAtMs: Date.now()
+            };
+          }
+          merged.meals = [];
+          merged.waterMl = (merged.dailyLogs[todayStr] && merged.dailyLogs[todayStr].waterMl) || 0;
+          merged.lastActiveDate = todayStr;
+        }
+        return merged;
       }
     } catch (_) {}
     return defaultState();
   }
+  function updateLocalSaveStatusUI() {
+    const badge = document.getElementById("localSaveBadge");
+    if (badge) badge.textContent = "Guardado ✓";
+    const statsEl = document.getElementById("localSaveStats");
+    if (statsEl) {
+      const days = Object.keys(state.dailyLogs || {}).length;
+      const meas = (state.measurementEvents || []).length;
+      const wos = (state.workoutHistory || []).length;
+      const card = (state.cardioHistory || []).length;
+      statsEl.textContent = `Historial automático local · ${days} días · ${meas} med. · ${wos} fuerza · ${card} cardio`;
+    }
+  }
   function saveState() {
     stateRev += 1;
+    const todayStr = new Date().toISOString().slice(0, 10);
+    state.lastActiveDate = todayStr;
+    state.lastSavedAtMs = Date.now();
+    state.dailyLogs = state.dailyLogs || {};
+    const totKcal = (state.meals || []).reduce((a, m) => a + Math.round((m.kcal || 0) * (m.grams || 0) / 100), 0);
+    const totProt = (state.meals || []).reduce((a, m) => a + Math.round((m.p || 0) * (m.grams || 0) / 100), 0);
+    state.dailyLogs[todayStr] = {
+      meals: (state.meals || []).map((m) => ({ ...m })),
+      waterMl: state.waterMl || 0,
+      spinePain: state.spinePain || 0,
+      kcal: totKcal,
+      proteinG: totProt,
+      updatedAtMs: state.lastSavedAtMs
+    };
     try {
       if (window.localStorage) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (_) {}
+    updateLocalSaveStatusUI();
   }
 
   let state = loadState();
@@ -218,6 +265,49 @@
     return state.ageYears || 17;
   }
 
+  function computeAutoActivity(age) {
+    const weekAgoMs = Date.now() - 7 * 86400000;
+    const recentWos = (state.workoutHistory || []).filter((e) => (typeof e === "number" ? e : e.finishedAtMs) >= weekAgoMs);
+    const strengthSessions7d = recentWos.length;
+    const workingSets7d = recentWos.reduce((acc, e) => acc + (typeof e === "number" ? 12 : (e.sets || 12)), 0);
+    const cardio7d = (state.cardioHistory || []).filter((c) => {
+      const ts = c.finishedAtMs || (c.date ? Date.parse(c.date + "T12:00:00Z") : 0);
+      return ts >= weekAgoMs;
+    }).reduce((a, b) => a + (b.movingSec || 0) / 60, 0);
+    const effCardio = Math.max(cardio7d, state.runMinutes7d || 0);
+
+    const base = age < 19 ? 1.38 : 1.32;
+    const strengthDelta = Math.min(0.24, strengthSessions7d * 0.045 + Math.min(0.06, workingSets7d * 0.001));
+    const cardioDelta = Math.min(0.25, (effCardio / 150.0) * 0.14);
+    const factor = Math.min(1.95, Math.max(1.25, base + strengthDelta + cardioDelta));
+
+    let label = "Muy alto";
+    if (factor < 1.38) label = "Bajo";
+    else if (factor < 1.48) label = "Ligero";
+    else if (factor < 1.63) label = "Moderado";
+    else if (factor < 1.78) label = "Alto";
+
+    const breakdown = `${strengthSessions7d} ses. fuerza · ${Math.round(effCardio)} min cardio/7d · NEAT base`;
+    return { factor, label, breakdown, cardio7d: effCardio, strengthSessions7d };
+  }
+
+  function computeAutoTargetBF(objective, sex, age, curBF) {
+    const isAdol = age < 19;
+    const floor = sex === "male" ? (isAdol ? 11 : 9) : (isAdol ? 19 : 17);
+    const ideal = sex === "male" ? (isAdol ? 12 : 11) : (isAdol ? 21 : 19);
+    const bulkCap = sex === "male" ? (isAdol ? 16 : 15) : (isAdol ? 25 : 24);
+    if (objective === "masa_etapas") {
+      const target = curBF !== null && curBF !== undefined ? Math.min(bulkCap, Math.max(ideal + 2, Math.round(curBF + 2))) : (ideal + 2);
+      return { targetPct: target, rationale: "Tope limpio de Volumen para ganar músculo sin taparte." };
+    }
+    if (objective === "recomposicion") {
+      const target = curBF !== null && curBF !== undefined ? (curBF <= ideal ? Math.max(floor, Math.round(curBF)) : Math.max(ideal, Math.round(curBF - 2))) : ideal;
+      return { targetPct: target, rationale: "Meta de Recomposición hacia tu rango atlético." };
+    }
+    const target = curBF !== null && curBF !== undefined ? Math.max(floor, Math.min(curBF, Math.round(curBF - 3.5))) : (floor + 1);
+    return { targetPct: target, rationale: "Etapa segura de Definición (-3 a -4% por fase)." };
+  }
+
   function deriveState() {
     if (_cachedDeriveRev === stateRev && _cachedDeriveVal) return _cachedDeriveVal;
     const age = getAgeYears();
@@ -231,9 +321,11 @@
     const wristCm = latestEventValue("wrist");
     const ankleCm = latestEventValue("ankle");
     const chestCm = latestEventValue("chest");
+    const shouldersCm = latestEventValue("shoulders");
     const armCm = latestEventValue("arm");
     const thighCm = latestEventValue("thigh");
     const calfCm = latestEventValue("calf");
+    const restingHR = latestEventValue("resting_hr");
 
     const bf = usNavyBodyFat(state.sex, hCm, waistCm, neckCm, hipsCm);
     let bodyComp = null;
@@ -245,8 +337,9 @@
       bodyComp = { weightTrend7dKg: wTrend, bodyFatPct: bf, leanMassKg: lbm, ffmi, ffmiNormalized: ffmiNorm, whtr: waistCm / hCm };
     }
 
-    const minSafeBF = state.sex === "male" ? (age < 19 ? 10 : 8) : (age < 19 ? 18 : 16);
-    const safeTargetBF = Math.max(minSafeBF, Math.min(35, Number(state.targetBodyFatPct) || 12));
+    const autoAct = computeAutoActivity(age);
+    const autoBF = computeAutoTargetBF(state.objective, state.sex, age, bodyComp ? bodyComp.bodyFatPct : null);
+    const safeTargetBF = autoBF.targetPct;
     const ceiling = caseyButtCeiling(hCm, wristCm, ankleCm, bodyComp ? safeTargetBF : 12);
 
     // Goal plan
@@ -256,9 +349,9 @@
       if (state.objective === "masa_etapas") {
         const headroom = ceiling ? Math.max(0, ceiling.maxLbmKg - bodyComp.leanMassKg) : 8;
         let stageGain = Math.min(3.0, Math.max(0.5, headroom));
-        const conservative = bodyComp.bodyFatPct > safeTargetBF + 5;
+        const conservative = bodyComp.bodyFatPct > safeTargetBF + 3;
         surplus = conservative ? 200 : (age < 19 ? 300 : 350);
-        goalPlan = { stageGain, nextLeanKg: bodyComp.leanMassKg + stageGain, surplus, desc: `Etapa +${stageGain.toFixed(1)} kg magros · superávit +${surplus} kcal` };
+        goalPlan = { stageGain, nextLeanKg: bodyComp.leanMassKg + stageGain, surplus, desc: `Volumen +${stageGain.toFixed(1)} kg magros · superávit +${surplus} kcal` };
       } else if (state.objective === "recomposicion") {
         surplus = 0;
         goalPlan = { stageGain: 1.5, nextLeanKg: bodyComp.leanMassKg + 1.5, surplus: 0, desc: `Recomposición · hacia ${safeTargetBF}% grasa` };
@@ -272,31 +365,47 @@
       }
     }
 
-    // Unified Henry (2005) weight+height BMR (<19 yrs) -> Mifflin-St Jeor (>=19 yrs)
+    // Unified Henry (2005) <19 yrs -> Mifflin-St Jeor + Katch-McArdle blend >=19 yrs when BF% is known
     const hM = hCalc / 100;
-    const bmr = age < 19
+    const baseBmr = age < 19
       ? (state.sex === "male" ? 15.6 * wCalc + 266.0 * hM + 299.0 : 9.40 * wCalc + 249.0 * hM + 462.0)
       : (10 * wCalc + 6.25 * hCalc - 5 * age + (state.sex === "male" ? 5 : -161));
-    const actMult = (ACTIVITY_LEVELS[state.activityLevel] || ACTIVITY_LEVELS.moderate).mult;
-    const tdee = bmr * actMult;
+    const bmr = (age >= 19 && bodyComp)
+      ? 0.5 * baseBmr + 0.5 * (370 + 21.6 * bodyComp.leanMassKg)
+      : baseBmr;
+    const tdee = bmr * autoAct.factor;
     const targetKcal = Math.max(1600, Math.round(tdee + surplus));
-    const proteinG = Math.round(wCalc * 2.0);
+
+    let proteinG = Math.round(wCalc * 2.0);
+    if (bodyComp) {
+      const lbmMult = state.objective === "definicion" ? 2.3 : (state.objective === "recomposicion" ? 2.15 : 2.0);
+      proteinG = Math.round(Math.min(wCalc * 2.3, Math.max(wCalc * 1.6, bodyComp.leanMassKg * lbmMult)));
+    }
     const fatFloorG = Math.round(Math.max(wCalc * 0.9, (targetKcal * 0.22) / 9));
     const fatG = Math.round(Math.max(fatFloorG, (targetKcal * 0.26) / 9));
     const carbsG = Math.round(Math.max(200, targetKcal - proteinG * 4 - fatG * 9) / 4);
     const fiberMinG = Math.max(25, Math.round((targetKcal / 1000) * 14));
 
-    // Hydration with regional climate normal
-    const prov = PROVINCES[state.province] || PROVINCES.san_luis;
-    const waterTargetMl = Math.round(wCalc * 35 + prov.aridityMl);
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const cardioTodayMin = (state.cardioHistory || []).filter((c) => c.date === todayStr).reduce((a, b) => a + (b.movingSec || 0) / 60, 0);
+    const strengthTodayDone = (state.workoutHistory || []).some((e) => (typeof e === "object" && e.date === todayStr));
 
+    // Hydration with regional climate normal + cardio/strength sweat replacement
+    const prov = PROVINCES[state.province] || PROVINCES.san_luis;
+    const sweatMl = (cardioTodayMin / 60) * 550 + (strengthTodayDone ? 300 : 0);
+    const waterTargetMl = Math.round(wCalc * 35 + prov.aridityMl + sweatMl);
+
+    const shoulderWaistRatio = (shouldersCm && waistCm && waistCm > 0) ? shouldersCm / waistCm : null;
     // Training emphasis (+1..+2 sets on lagging muscles, gated by spine)
     const emphasis = {};
-    if (state.spinePain < 2 && ceiling) {
-      if (armCm && armCm < ceiling.armCm * 0.90) emphasis.arms = 2;
-      if (chestCm && chestCm < ceiling.chestCm * 0.92) { emphasis.chest = 2; emphasis.lats = 2; }
-      if (thighCm && thighCm < ceiling.thighCm * 0.92) emphasis.quads = 2;
-      if (calfCm && calfCm < ceiling.calfCm * 0.92) emphasis.calves = 2;
+    if (state.spinePain < 2) {
+      if (shoulderWaistRatio && shoulderWaistRatio < (state.sex === "male" ? 1.50 : 1.30)) emphasis.shoulders = 2;
+      if (ceiling) {
+        if (armCm && armCm < ceiling.armCm * 0.90) emphasis.arms = 2;
+        if (chestCm && chestCm < ceiling.chestCm * 0.92) { emphasis.chest = 2; emphasis.lats = 2; }
+        if (thighCm && thighCm < ceiling.thighCm * 0.92) emphasis.quads = 2;
+        if (calfCm && calfCm < ceiling.calfCm * 0.92) emphasis.calves = 2;
+      }
     }
 
     // Sleep EWMA & Nap
@@ -330,11 +439,12 @@
     ];
 
     const bioCount = state.biomarkersDone.filter(Boolean).length;
+    const rhrPenalty = restingHR && restingHR > 75 ? 5 : 0;
+    const estimatedVO2Max = restingHR ? Math.min(85, Math.max(25, 15.3 * ((208 - 0.7 * age) / Math.max(35, restingHR)))) : null;
     const trafficPenalty = state.spinePain >= 4 ? 55 : (state.spinePain >= 2 ? 20 : 0);
-    const readinessScore = Math.round(Math.min(100, Math.max(0, 90 - Math.min(25, debt * 6) - trafficPenalty)));
+    const readinessScore = Math.round(Math.min(100, Math.max(0, 90 - Math.min(25, debt * 6) - trafficPenalty - rhrPenalty)));
 
-    const todayStr = new Date().toISOString().slice(0, 10);
-    const cardioTodayMin = (state.cardioHistory || []).filter((c) => c.date === todayStr).reduce((a, b) => a + (b.movingSec || 0) / 60, 0);
+    const labs = state.biomarkerLabs || {};
     const mealsTot = getMealTotals();
     const actions = [];
     if (!bodyComp) actions.push({ title: "Cargá tus 4 medidas base en Lab", reason: "Peso, altura, cintura y cuello destraban tu FFMI real, objetivos por etapa y cuerpo 3D calibrado." });
@@ -343,9 +453,11 @@
     else if (napOK) actions.push({ title: "Siesta de 20 min recomendada hoy", reason: napMsg });
     else if (cardioTodayMin >= 20 && state.waterMl < waterTargetMl * 0.5) actions.push({ title: "Reponé agua y electrolitos post-cardio", reason: `Sumaste ${Math.round(cardioTodayMin)} min de cardio; apuntá a ${waterTargetMl} ml con potasio y sodio.` });
     else if (debt >= 1.5 && mealsTot.covByKey.mag >= 60 && mealsTot.mag < 220) actions.push({ title: "Sumá magnesio para recuperar sueño", reason: `Deuda ${debt.toFixed(1)} h y magnesio bajo (${mealsTot.mag} mg): avena, espinaca o almendras ayudan.` });
+    else if (labs.ferritin && labs.ferritin < 30) actions.push({ title: `Ferritina baja (${labs.ferritin} ng/mL)`, reason: "Priorizá carnes/lentejas con vitamina C y consultá con tu médico." });
+    else if (labs.vitD && labs.vitD < 30) actions.push({ title: `Vitamina D baja (${labs.vitD} ng/mL)`, reason: "Sol seguro (15 min) + pescados grasos/huevos y control médico." });
     else if (mealsTot.prot < proteinG * 0.75) actions.push({ title: `Sumá ${Math.round(proteinG - mealsTot.prot)} g de proteína hoy`, reason: "Clave para tu meta muscular sin subir azúcares añadidos." });
 
-    const out = { ageYears: age, wCalc, cardioTodayMin, readinessScore, bodyComp, ceiling, goalPlan, targets: { tdee: Math.round(tdee), targetKcal, proteinG, carbsG, fatFloorG, fatG, waterTargetMl, fiberMinG, addedSugarMaxG: 25 }, emphasis, napOK, napMsg, capabilities, actions: actions.slice(0, 2), sleepDebt: debt };
+    const out = { ageYears: age, wCalc, cardioTodayMin, readinessScore, autoActivity: autoAct, autoTargetBF: autoBF, estimatedVO2Max, shoulderWaistRatio, restingHR, bodyComp, ceiling, goalPlan, targets: { tdee: Math.round(tdee), targetKcal, proteinG, carbsG, fatFloorG, fatG, waterTargetMl, fiberMinG, addedSugarMaxG: 25 }, emphasis, napOK, napMsg, capabilities, actions: actions.slice(0, 2), sleepDebt: debt };
     _cachedDeriveRev = stateRev;
     _cachedDeriveVal = out;
     return out;
@@ -613,7 +725,7 @@
     const hr = new Date().getHours();
     const gWord = hr < 12 ? "Buenos días" : (hr < 20 ? "Buenas tardes" : "Buenas noches");
     const nameStr = (state.userName || "").trim();
-    const objLabel = state.objective === "masa_etapas" ? "Masa" : (state.objective === "recomposicion" ? "Recomp." : "Definir");
+    const objLabel = state.objective === "masa_etapas" ? "Volumen" : (state.objective === "recomposicion" ? "Recomp." : "Definir");
     const greetEl = document.getElementById("homeGreeting");
     if (greetEl) greetEl.textContent = `${nameStr ? gWord + ", " + nameStr : gWord} · Objetivo: ${objLabel}`;
 
@@ -648,7 +760,7 @@
     prepEl.textContent = `${d.readinessScore}%`;
     prepEl.style.color = d.readinessScore >= 75 ? "var(--green)" : (d.readinessScore >= 55 ? "var(--yellow)" : "var(--red)");
     const weekAgoMs = Date.now() - 7 * 86400000;
-    const wkSessions = (state.workoutHistory || []).filter((ts) => ts >= weekAgoMs).length;
+    const wkSessions = (state.workoutHistory || []).filter((e) => (typeof e === "number" ? e : e.finishedAtMs) >= weekAgoMs).length;
     const consistPct = wkSessions > 0 ? Math.min(100, Math.round((wkSessions / 3) * 100)) : (state.completedWorkouts > 0 ? Math.min(100, state.completedWorkouts * 33) : 0);
     document.getElementById("homeConsistVal").textContent = `${consistPct}%`;
     document.getElementById("whoopSpineVal").innerHTML = `<span class="dot ${st.cls}"></span> ${st.label}`;
@@ -1164,7 +1276,7 @@
   });
   document.getElementById("btnWhoopConsist").addEventListener("click", () => {
     const weekAgoMs = Date.now() - 7 * 86400000;
-    const wk = (state.workoutHistory || []).filter((ts) => ts >= weekAgoMs).length;
+    const wk = (state.workoutHistory || []).filter((e) => (typeof e === "number" ? e : e.finishedAtMs) >= weekAgoMs).length;
     openSheet(`
       <div class="card-title" style="margin-bottom:6px">Consistencia Semanal</div>
       <div class="muted" style="line-height:1.5">
@@ -1184,7 +1296,11 @@
       </div>
     `, (root) => {
       root.querySelectorAll("[data-pain]").forEach((b) => b.addEventListener("click", () => {
-        state.spinePain = Number(b.dataset.pain); saveState(); renderHome(); renderTrain(); renderLab(); closeSheet();
+        const pain = Number(b.dataset.pain);
+        state.spinePain = pain;
+        state.spineHistory = state.spineHistory || [];
+        state.spineHistory.push({ date: new Date().toISOString().slice(0, 10), pain, ts: Date.now() });
+        saveState(); renderHome(); renderTrain(); renderLab(); closeSheet();
       }));
     });
   }
@@ -1375,7 +1491,22 @@
         }
         state.completedWorkouts += 1;
         state.workoutHistory = state.workoutHistory || [];
-        state.workoutHistory.push(Date.now());
+        let totalSetsDone = 0;
+        let totalVolKg = 0;
+        const exSummary = state.activeWorkout.exercises.map((ex) => {
+          const doneSets = ex.sets.filter((s) => s.done);
+          totalSetsDone += doneSets.length;
+          totalVolKg += doneSets.reduce((a, s) => a + (s.kg || 0) * (s.reps || 0), 0);
+          return { id: ex.id, sets: doneSets };
+        });
+        state.workoutHistory.push({
+          id: `wo-${Date.now()}`,
+          date: new Date().toISOString().slice(0, 10),
+          finishedAtMs: Date.now(),
+          sets: totalSetsDone,
+          totalVolumeKg: Math.round(totalVolKg),
+          exercises: exSummary
+        });
         state.activeWorkout = null;
         saveState(); updateActiveBar(); renderHome(); renderLab(); closeSheet();
         showToast("Entrenamiento guardado");
@@ -1717,10 +1848,12 @@
           cardioSession.demoStep += 1;
           const k = cardioSession.demoStep;
           const spd = cardioSession.activity === "bici" ? 6.8 : (cardioSession.activity === "caminar" ? 1.55 : 3.25);
-          const radiusM = 180.0;
-          const ang = (k * spd) / radiusM;
-          const lat = -33.3012 + Math.sin(ang) * (radiusM / 111195.0);
-          const lon = -66.3368 + (1 - Math.cos(ang)) * (radiusM / 92900.0);
+          // Flowing F1-style circuit silhouette (sweeping corner, chicane, hairpin, straightaway)
+          const t = (k * spd) / 210.0;
+          const rx = 210.0 * Math.sin(t) + 52.0 * Math.sin(2.0 * t) + 18.0 * Math.cos(3.0 * t);
+          const ry = 165.0 * (1.0 - Math.cos(t)) + 44.0 * Math.sin(3.0 * t);
+          const lat = -33.3012 + rx / 111195.0;
+          const lon = -66.3368 + ry / 92900.0;
           const alt = 709 + Math.sin(k * 0.25) * 4.5 + k * 0.2;
           pushCardioSample({ ts: now, lat, lon, acc: 6, alt, speed: spd });
         }
@@ -1741,6 +1874,7 @@
     const record = {
       id: `c-${Date.now()}`,
       date: new Date().toISOString().slice(0, 10),
+      finishedAtMs: Date.now(),
       activity: cardioSession.activity,
       distanceKm: dKm,
       movingSec: cardioSession.movingSec,
@@ -1759,7 +1893,7 @@
     };
     document.getElementById("cardioGpsBadge").textContent = "GPS";
     if (dKm >= 0.01 || record.movingSec >= 5) {
-      state.cardioHistory = [record, ...(state.cardioHistory || [])].slice(0, 30);
+      state.cardioHistory = [record, ...(state.cardioHistory || [])];
       state.runMinutes7d = (state.runMinutes7d || 0) + Math.max(1, Math.round(record.movingSec / 60));
     }
     saveState();
@@ -1804,6 +1938,94 @@
       </div>
     `, (root) => {
       const cvs = root.querySelector("#cardioPosterCanvas");
+      function drawF1CircuitInset(ctx, segs, box) {
+        const all = segs.flat();
+        ctx.save();
+        // Obsidian glass card
+        ctx.fillStyle = "rgba(7, 11, 20, 0.88)";
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(box.x, box.y, box.w, box.h, 16);
+        else ctx.rect(box.x, box.y, box.w, box.h);
+        ctx.fill();
+        ctx.stroke();
+
+        // Motorsport top crimson bar
+        ctx.fillStyle = "#ff3b5c";
+        ctx.fillRect(box.x + 14, box.y, 44, 3);
+
+        // Header label + sector dots
+        ctx.fillStyle = "rgba(255,255,255,0.92)";
+        ctx.font = "800 11px sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("CIRCUITO · F1", box.x + 12, box.y + 20);
+        const dotColors = ["#ff3b5c", "#38bdf8", "#30d158"];
+        dotColors.forEach((col, i) => {
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.arc(box.x + box.w - 36 + i * 10, box.y + 16, 3, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        if (all.length >= 2) {
+          const lats = all.map((p) => p.lat);
+          const minLat = Math.min(...lats), maxLat = Math.max(...lats);
+          const cosLat = Math.max(0.2, Math.cos(((minLat + maxLat) * 0.5) * Math.PI / 180));
+          const xs = all.map((p) => p.lon * cosLat), ys = lats;
+          const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+          const spanX = Math.max(1e-6, maxX - minX), spanY = Math.max(1e-6, maxY - minY);
+          const pad = 16, innerY = box.y + 28, innerH = box.h - 56;
+          const scale = Math.min((box.w - pad * 2) / spanX, (innerH - 8) / spanY);
+          const ox = box.x + (box.w - spanX * scale) / 2;
+          const oy = innerY + (innerH - spanY * scale) / 2;
+          const proj = (p) => [ox + (p.lon * cosLat - minX) * scale, innerY + innerH - (oy - innerY) - (p.lat - minY) * scale];
+
+          // Dark asphalt ribbon
+          ctx.strokeStyle = "#1c263b";
+          ctx.lineWidth = 8.5;
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          ctx.beginPath();
+          all.forEach((p, i) => { const [x, y] = proj(p); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+          ctx.stroke();
+
+          // 3 F1 Sectors (S1 crimson, S2 cyan, S3 green)
+          const n = all.length;
+          const s1 = Math.max(2, Math.floor(n / 3));
+          const s2 = Math.max(s1 + 1, Math.floor((2 * n) / 3));
+          const sectors = [[0, s1, "#ff3b5c"], [s1 - 1, s2, "#38bdf8"], [s2 - 1, n, "#30d158"]];
+          ctx.lineWidth = 3.5;
+          for (const [start, end, col] of sectors) {
+            ctx.strokeStyle = col;
+            ctx.beginPath();
+            for (let i = start; i < end; i++) {
+              const [x, y] = proj(all[i]);
+              if (i === start) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+          }
+
+          // Start/Finish checkered gantry marker
+          const [sx, sy] = proj(all[0]);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(sx - 5, sy - 5, 10, 10);
+          ctx.fillStyle = "#090d16";
+          ctx.fillRect(sx - 5, sy - 5, 5, 5);
+          ctx.fillRect(sx, sy, 5, 5);
+        }
+
+        // Bottom F1 telemetry strip
+        ctx.fillStyle = "rgba(255,255,255,0.72)";
+        ctx.font = "700 10px sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(`DIST ${rec.distanceKm.toFixed(2)} KM`, box.x + 12, box.y + box.h - 12);
+        ctx.fillStyle = "#30d158";
+        ctx.textAlign = "right";
+        ctx.fillText(`+${Math.round(rec.elevGainM)} M`, box.x + box.w - 12, box.y + box.h - 12);
+        ctx.restore();
+      }
+
       function drawPoster() {
         if (!cvs || !cvs.getContext) return;
         const ctx = cvs.getContext("2d");
@@ -1815,25 +2037,64 @@
           const dw = photoImg.width * sc, dh = photoImg.height * sc;
           ctx.drawImage(photoImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
         } else if (styleMode === "map") {
-          ctx.fillStyle = "#0b1220";
+          const bg = ctx.createLinearGradient(0, 0, W, H);
+          bg.addColorStop(0, "#050914");
+          bg.addColorStop(0.55, "#0b1529");
+          bg.addColorStop(1, "#070d1c");
+          ctx.fillStyle = bg;
           ctx.fillRect(0, 0, W, H);
-          ctx.strokeStyle = "rgba(59, 130, 246, 0.14)";
+
+          // Subtle topographic contour rings
+          ctx.strokeStyle = "rgba(56, 189, 248, 0.08)";
           ctx.lineWidth = 1;
-          for (let x = 0; x < W; x += 36) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-          for (let y = 0; y < H; y += 36) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+          for (let r = 80; r <= 440; r += 55) {
+            ctx.beginPath();
+            ctx.ellipse(W * 0.42, H * 0.45, r, r * 0.72, -0.35, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          // Fine tactical grid + coordinate ticks
+          ctx.strokeStyle = "rgba(59, 130, 246, 0.11)";
+          for (let x = 0; x < W; x += 45) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+          for (let y = 0; y < H; y += 45) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+          // Radial telemetry aura behind route
+          const aura = ctx.createRadialGradient(W * 0.44, H * 0.44, 15, W * 0.44, H * 0.44, 240);
+          aura.addColorStop(0, "rgba(56, 189, 248, 0.18)");
+          aura.addColorStop(1, "rgba(56, 189, 248, 0)");
+          ctx.fillStyle = aura;
+          ctx.fillRect(0, 0, W, H);
+
+          // Top-left coordinate & North compass badge
+          const provName = (PROVINCES[state.province] || PROVINCES.san_luis).name.toUpperCase();
+          ctx.fillStyle = "rgba(255,255,255,0.58)";
+          ctx.font = "700 11px sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText(`GPS TELEMETRÍA · ${provName}`, 24, 34);
+          ctx.fillStyle = "rgba(56, 189, 248, 0.85)";
+          ctx.font = "800 11px sans-serif";
+          ctx.fillText("N ▲", 24, 52);
         } else {
-          ctx.fillStyle = "#050507";
+          ctx.fillStyle = "#040509";
           ctx.fillRect(0, 0, W, H);
         }
 
         const segs = trim200 ? trimPrivacySegments(rec.segments, 200) : rec.segments;
-        drawMercatorSegments(ctx, segs.length ? segs : rec.segments, { x: 36, y: 48, w: W - 72, h: H - 220 }, styleMode === "photo" ? "#30d158" : "#3b82f6", true);
+        const activeSegs = segs.length ? segs : rec.segments;
+        // Multi-pass glowing route on main canvas (placed cleanly below top-right F1 inset)
+        const mainRouteBox = { x: 28, y: 198, w: W - 56, h: H - 348 };
+        drawMercatorSegments(ctx, activeSegs, mainRouteBox, styleMode === "photo" ? "rgba(48, 209, 88, 0.35)" : "rgba(56, 189, 248, 0.28)", false);
+        drawMercatorSegments(ctx, activeSegs, mainRouteBox, styleMode === "photo" ? "#30d158" : "#38bdf8", true);
 
-        const grad = ctx.createLinearGradient(0, H * 0.55, 0, H);
+        // Top-right Formula 1 Circuit Telemetry Module
+        drawF1CircuitInset(ctx, activeSegs, { x: W - 202, y: 20, w: 182, h: 168 });
+
+        const grad = ctx.createLinearGradient(0, H * 0.54, 0, H);
         grad.addColorStop(0, "rgba(0,0,0,0)");
-        grad.addColorStop(1, "rgba(0,0,0,0.88)");
+        grad.addColorStop(0.45, "rgba(5,8,15,0.72)");
+        grad.addColorStop(1, "rgba(5,8,15,0.96)");
         ctx.fillStyle = grad;
-        ctx.fillRect(0, H * 0.55, W, H * 0.45);
+        ctx.fillRect(0, H * 0.54, W, H * 0.46);
 
         ctx.fillStyle = "#30d158";
         ctx.font = "800 18px sans-serif";
@@ -1841,9 +2102,9 @@
         ctx.fillText(`GUZZFIT · ${cfg.label.toUpperCase()}`, 28, H - 108);
 
         ctx.fillStyle = "rgba(255,255,255,0.75)";
-        ctx.font = "600 16px sans-serif";
+        ctx.font = "600 15px sans-serif";
         ctx.textAlign = "right";
-        ctx.fillText(rec.date, W - 28, H - 108);
+        ctx.fillText(`${rec.date} · ${Math.round(rec.kcal)} kcal`, W - 28, H - 108);
 
         const stats = [
           ["DISTANCIA", `${rec.distanceKm.toFixed(2)} km`],
@@ -1855,10 +2116,10 @@
           const sx = 28 + i * 124;
           ctx.textAlign = "left";
           ctx.fillStyle = "rgba(255,255,255,0.68)";
-          ctx.font = "700 13px sans-serif";
+          ctx.font = "700 12px sans-serif";
           ctx.fillText(lbl, sx, H - 68);
           ctx.fillStyle = "#ffffff";
-          ctx.font = "900 22px sans-serif";
+          ctx.font = "900 21px sans-serif";
           ctx.fillText(val, sx, H - 38);
         });
       }
@@ -1941,11 +2202,30 @@
     document.getElementById("btnSexFemale").classList.toggle("active", state.sex === "female");
     document.querySelectorAll("[data-prov]").forEach((b) => b.classList.toggle("active", b.dataset.prov === state.province));
     document.querySelectorAll("[data-obj]").forEach((b) => b.classList.toggle("active", b.dataset.obj === state.objective));
-    document.querySelectorAll("[data-act]").forEach((b) => b.classList.toggle("active", b.dataset.act === state.activityLevel));
+    const actBadgeEl = document.getElementById("autoActivityBadge");
+    if (actBadgeEl && d.autoActivity) actBadgeEl.textContent = `${d.autoActivity.label} · ×${d.autoActivity.factor.toFixed(2)}`;
+    const actDetEl = document.getElementById("autoActivityDetail");
+    if (actDetEl && d.autoActivity) actDetEl.textContent = `Calculado automáticamente (${d.autoActivity.breakdown}).`;
+    const bfBadgeEl = document.getElementById("autoTargetBFBadge");
+    if (bfBadgeEl && d.autoTargetBF) bfBadgeEl.textContent = `${d.autoTargetBF.targetPct}%`;
+    const bfRatEl = document.getElementById("autoTargetBFRationale");
+    if (bfRatEl && d.autoTargetBF) bfRatEl.textContent = d.autoTargetBF.rationale;
     const uNameEl = document.getElementById("mUserName");
     if (uNameEl && state.userName && uNameEl.value !== state.userName) uNameEl.value = state.userName;
-    const bfEl = document.getElementById("mTargetBF");
-    if (bfEl && bfEl.value === "") bfEl.value = String(state.targetBodyFatPct || 12);
+    const perfExtraEl = document.getElementById("perfExtraSummary");
+    if (perfExtraEl) {
+      const parts = [];
+      if (d.estimatedVO2Max) parts.push(`VO2max est.: ${d.estimatedVO2Max.toFixed(1)} ml/kg/min`);
+      if (d.shoulderWaistRatio) parts.push(`Hombro/Cintura: ${d.shoulderWaistRatio.toFixed(2)}`);
+      perfExtraEl.textContent = parts.join(" · ");
+    }
+    const labs = state.biomarkerLabs || {};
+    const labPairs = [["labVitD", labs.vitD], ["labFerritin", labs.ferritin], ["labHb", labs.hb], ["labTsh", labs.tsh], ["labGlucose", labs.glucose], ["labTesto", labs.testo]];
+    for (const [id, v] of labPairs) {
+      const el = document.getElementById(id);
+      if (el && v !== null && v !== undefined && el.value === "") el.value = String(v);
+    }
+    updateLocalSaveStatusUI();
 
     const pInfo = PROVINCES[state.province] || PROVINCES.san_luis;
     document.getElementById("provClimateInfo").textContent = `${pInfo.name}: clima base ${pInfo.tempC}°C · ${pInfo.rhPct}% HR (ajuste de hidratación). Altitud ref.: ${pInfo.altM} m (~${pInfo.pressPct}% presión nivel del mar).`;
@@ -2073,12 +2353,7 @@
   document.getElementById("btnSexFemale").addEventListener("click", () => { state.sex = "female"; saveState(); renderLab(); renderHome(); if (window.reloadGuzzfit3DMesh) window.reloadGuzzfit3DMesh(); });
   document.querySelectorAll("[data-prov]").forEach((b) => b.addEventListener("click", () => { state.province = b.dataset.prov; saveState(); renderLab(); renderHome(); }));
   document.querySelectorAll("[data-obj]").forEach((b) => b.addEventListener("click", () => { state.objective = b.dataset.obj; saveState(); renderLab(); renderHome(); }));
-  document.querySelectorAll("[data-act]").forEach((b) => b.addEventListener("click", () => { state.activityLevel = b.dataset.act; saveState(); renderLab(); renderHome(); }));
   document.getElementById("mUserName").addEventListener("input", (e) => { state.userName = (e.target.value || "").slice(0, 24); saveState(); renderHome(); });
-  document.getElementById("mTargetBF").addEventListener("change", (e) => {
-    const v = Number(e.target.value);
-    if (v >= 8 && v <= 35) { state.targetBodyFatPct = v; saveState(); renderLab(); renderHome(); }
-  });
   document.getElementById("mBirthDate").addEventListener("change", (e) => {
     state.birthDate = e.target.value || "";
     state.ageYears = getAgeYears();
@@ -2122,7 +2397,7 @@
     }
 
     const nowMs = Date.now();
-    const toPush = [["weight", w, "kg"], ["height", h, "cm"], ["waist", waist, "cm"], ["hips", hips, "cm"], ["neck", neck, "cm"], ["wrist", wrist, "cm"], ["ankle", ankle, "cm"], ["chest", chest, "cm"], ["arm", arm, "cm"], ["thigh", thigh, "cm"], ["calf", calf, "cm"]];
+    const toPush = [["weight", w, "kg"], ["height", h, "cm"], ["waist", waist, "cm"], ["hips", hips, "cm"], ["neck", neck, "cm"], ["wrist", wrist, "cm"], ["ankle", ankle, "cm"], ["chest", chest, "cm"], ["shoulders", shoulders, "cm"], ["arm", arm, "cm"], ["thigh", thigh, "cm"], ["calf", calf, "cm"]];
     for (const [kind, val, unit] of toPush) {
       if (val !== null) state.measurementEvents.push({ kind, value: val, unit, recordedAtMs: nowMs });
     }
@@ -2148,51 +2423,84 @@
     const cmj = Number(document.getElementById("tCmj").value);
     const e1 = Number(document.getElementById("tE1rm").value);
     const sp = Number(document.getElementById("tSprint20").value);
+    const rhrEl = document.getElementById("tRestingHr");
+    const rhr = rhrEl ? Number(rhrEl.value) : 0;
     const nowMs = Date.now();
     if (cmj >= 10 && cmj <= 115) state.measurementEvents.push({ kind: "cmj", value: cmj, unit: "cm", recordedAtMs: nowMs });
     if (e1 >= 5 && e1 <= 350) state.measurementEvents.push({ kind: "e1rm", value: e1, unit: "kg", recordedAtMs: nowMs });
     if (sp >= 2.0 && sp <= 8.0) state.measurementEvents.push({ kind: "sprint20", value: sp, unit: "s", recordedAtMs: nowMs });
+    if (rhr >= 35 && rhr <= 120) state.measurementEvents.push({ kind: "resting_hr", value: rhr, unit: "bpm", recordedAtMs: nowMs });
     saveState(); renderLab(); renderHome(); showToast("Test real guardado");
   });
+
+  const btnSaveLabs = document.getElementById("btnSaveLabValues");
+  if (btnSaveLabs) {
+    btnSaveLabs.addEventListener("click", () => {
+      const readOpt = (id) => { const el = document.getElementById(id); const v = el ? Number(el.value) : 0; return v > 0 ? v : null; };
+      state.biomarkerLabs = {
+        vitD: readOpt("labVitD"),
+        ferritin: readOpt("labFerritin"),
+        hb: readOpt("labHb"),
+        tsh: readOpt("labTsh"),
+        glucose: readOpt("labGlucose"),
+        testo: readOpt("labTesto"),
+        updatedAtMs: Date.now()
+      };
+      saveState(); renderHome(); renderLab(); showToast("Valores de laboratorio guardados");
+    });
+  }
 
   document.querySelectorAll("[data-acc]").forEach((btn) => btn.addEventListener("click", () => {
     document.getElementById(btn.dataset.acc).classList.toggle("open");
   }));
+  function buildFullHistoryExportPayload() {
+    const d = deriveState();
+    return {
+      schemaVersion: 2,
+      exportedAt: new Date().toISOString(),
+      app: "Guzzfit",
+      profile: {
+        userName: state.userName || "",
+        sex: state.sex,
+        province: state.province,
+        objective: state.objective,
+        birthDate: state.birthDate || null,
+        resolvedAgeYears: d.ageYears,
+        bodyMeasurements: state.bodyMeasurements
+      },
+      derivedMetrics: d,
+      history: {
+        dailyNutritionAndWaterByDate: state.dailyLogs || {},
+        measurements: state.measurementEvents || [],
+        workouts: state.workoutHistory || [],
+        cardioSessions: state.cardioHistory || [],
+        sleepSessions: state.sleepSessions || [],
+        spineCheckIns: state.spineHistory || [],
+        biomarkerChecklist: BIOMARKERS.map((name, idx) => ({ area: name, completed: Boolean(state.biomarkersDone[idx]) })),
+        biomarkerLabValues: state.biomarkerLabs || {}
+      },
+      settings: {
+        outdoorMode: Boolean(state.outdoorMode),
+        containers: state.containers || [],
+        routine: state.routine || []
+      },
+      rawState: state
+    };
+  }
   document.getElementById("btnExportBackup").addEventListener("click", () => {
     try {
-      const payload = JSON.stringify({ exportedAt: new Date().toISOString(), app: "Guzzfit", state }, null, 2);
+      const payload = JSON.stringify(buildFullHistoryExportPayload(), null, 2);
       const blob = new Blob([payload], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `guzzfit_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `guzzfit_historial_completo_${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast("Copia JSON descargada");
+      showToast("Historial completo JSON descargado");
     } catch (_) {
-      showToast("Copia JSON lista");
+      showToast("Historial JSON listo");
     }
-  });
-  document.getElementById("inputImportBackup").addEventListener("change", (e) => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const parsed = JSON.parse(String(reader.result || "{}"));
-        const imported = parsed.state || parsed;
-        if (!imported || typeof imported !== "object") throw new Error("invalid");
-        state = { ...defaultState(), ...imported };
-        saveState();
-        document.body.classList.toggle("outdoor", Boolean(state.outdoorMode));
-        updateActiveBar(); renderHome(); renderTrain(); renderLab();
-        if (window.reloadGuzzfit3DMesh) window.reloadGuzzfit3DMesh();
-        showToast("Datos restaurados ✓");
-      } catch (_) {
-        showToast("Archivo JSON inválido");
-      }
-    };
-    reader.readAsText(file);
   });
   if (state.outdoorMode) document.body.classList.add("outdoor");
   document.getElementById("btnSettingsOutdoor").addEventListener("click", () => {

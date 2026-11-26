@@ -41,6 +41,15 @@ public struct DailyAction: Codable, Sendable, Equatable, Identifiable {
     public var category: String
 }
 
+public struct ControlCadenceItem: Codable, Sendable, Equatable, Identifiable {
+    public var id: String
+    public var title: String
+    public var recommendedIntervalDays: Int
+    public var daysSinceLast: Int?
+    public var isDue: Bool
+    public var statusLabel: String
+}
+
 public struct DerivedState: Codable, Sendable, Equatable {
     public var engineVersion: Int
     public var resolvedAgeYears: Int
@@ -61,6 +70,7 @@ public struct DerivedState: Codable, Sendable, Equatable {
     public var spineTrafficLight: SpineTrafficLight
     public var capabilities: [CapabilityScore]
     public var todayActions: [DailyAction]
+    public var controlCadences: [ControlCadenceItem]
 }
 
 public struct AthleteBaselineProfile: Codable, Sendable, Equatable {
@@ -112,6 +122,7 @@ public struct DerivedEventLog: Sendable, Equatable {
     public var adaptiveTDEEKcal: Double?
     public var ferritinNgMl: Double?
     public var vitDNgMl: Double?
+    public var lastMedicalCheckupMs: Int64?
 
     public init(
         measurements: [MeasurementEvent] = [],
@@ -133,7 +144,8 @@ public struct DerivedEventLog: Sendable, Equatable {
         avgDailySteps7d: Int? = nil,
         adaptiveTDEEKcal: Double? = nil,
         ferritinNgMl: Double? = nil,
-        vitDNgMl: Double? = nil
+        vitDNgMl: Double? = nil,
+        lastMedicalCheckupMs: Int64? = nil
     ) {
         self.measurements = measurements
         self.sleepNightsHours = sleepNightsHours
@@ -155,6 +167,7 @@ public struct DerivedEventLog: Sendable, Equatable {
         self.adaptiveTDEEKcal = adaptiveTDEEKcal
         self.ferritinNgMl = ferritinNgMl
         self.vitDNgMl = vitDNgMl
+        self.lastMedicalCheckupMs = lastMedicalCheckupMs
     }
 }
 
@@ -502,6 +515,54 @@ public enum DerivedStateEngine: Sendable {
         }
         let readiness = min(100.0, max(0.0, 90.0 - min(25.0, debt * 6.0) - trafficPenalty - rhrPenalty))
 
+        func daysSinceLatest(_ kinds: [MeasurementKind]) -> Int? {
+            guard let ms = events.measurements.filter({ kinds.contains($0.kind) }).map(\.recordedAtMs).max() else { return nil }
+            let nowMs = Int64(now.timeIntervalSince1970 * 1000)
+            return max(0, Int((Double(nowMs - ms) / 86_400_000.0).rounded(.down)))
+        }
+        func makeCadence(id: String, title: String, interval: Int, days: Int?) -> ControlCadenceItem {
+            if let d = days {
+                let due = d >= interval
+                let lbl = due ? "Toca control (\(d)d)" : "Al día · prox. en \(max(1, interval - d))d"
+                return ControlCadenceItem(id: id, title: title, recommendedIntervalDays: interval, daysSinceLast: d, isDue: due, statusLabel: lbl)
+            }
+            return ControlCadenceItem(id: id, title: title, recommendedIntervalDays: interval, daysSinceLast: nil, isDue: false, statusLabel: "Cada \(interval) días")
+        }
+        let medInterval = ((events.ferritinNgMl ?? 50.0) < 30.0 || (events.vitDNgMl ?? 40.0) < 30.0) ? 180 : 365
+        let medDays: Int? = events.lastMedicalCheckupMs.map { ms in
+            let nowMs = Int64(now.timeIntervalSince1970 * 1000)
+            return max(0, Int((Double(nowMs - ms) / 86_400_000.0).rounded(.down)))
+        }
+        let cadences: [ControlCadenceItem] = [
+            makeCadence(id: "weight", title: "Peso en ayunas", interval: 3, days: daysSinceLatest([.weightKg])),
+            makeCadence(id: "measures", title: "Perímetros corporales", interval: 14, days: daysSinceLatest([.waistCm, .chestCm, .armCm, .thighCm])),
+            makeCadence(id: "perf", title: "Tests de rendimiento", interval: 28, days: daysSinceLatest([.cmjCm, .e1rmKg, .sprint20s, .restingHrBpm])),
+            ControlCadenceItem(
+                id: "medical",
+                title: "Estudios médicos",
+                recommendedIntervalDays: medInterval,
+                daysSinceLast: medDays,
+                isDue: medDays.map { $0 >= medInterval } ?? false,
+                statusLabel: medDays.map { d in d >= medInterval ? "Toca control (\(d)d)" : "Al día · prox. en \(max(1, medInterval - d))d" } ?? (medInterval == 180 ? "Cada 6 meses" : "Cada 6–12 meses")
+            )
+        ]
+
+        if cadences[1].isDue, actions.count < 2 {
+            actions.append(DailyAction(
+                id: "cadence_measures_due",
+                title: "Tocan tus medidas cada 14 días",
+                reason: "Cintura, pecho y brazo actualizan tu FFMI y el 3D.",
+                category: "lab"
+            ))
+        } else if cadences[3].isDue, actions.count < 2 {
+            actions.append(DailyAction(
+                id: "cadence_medical_due",
+                title: "Control médico preventivo pendiente",
+                reason: "Pasaron ≥ \(medInterval == 180 ? "6" : "12") meses desde tu último estudio.",
+                category: "lab"
+            ))
+        }
+
         return DerivedState(
             engineVersion: currentEngineVersion,
             resolvedAgeYears: resolvedAge,
@@ -521,7 +582,8 @@ public enum DerivedStateEngine: Sendable {
             sleep: sleepRec,
             spineTrafficLight: spineLight,
             capabilities: [strengthScore, hypertrophyScore, speedScore, jumpScore, enduranceScore],
-            todayActions: Array(actions.prefix(2))
+            todayActions: Array(actions.prefix(2)),
+            controlCadences: cadences
         )
     }
 }

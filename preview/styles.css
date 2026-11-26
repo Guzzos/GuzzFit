@@ -641,12 +641,14 @@ body.outdoor .card {
 
 .body3d-hint {
   position: absolute;
-  left: 12px;
-  top: 40px;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
   font-size: 10px;
   color: var(--text-3);
   font-weight: 600;
   pointer-events: none;
+  white-space: nowrap;
 }
 .body3d-comp-strip {
   display: grid;
@@ -1223,6 +1225,79 @@ body.outdoor .body3d-preset-btn.active {
 .ex-row.fatigue-blocked {
   border-color: rgba(255, 59, 48, 0.45);
   background: rgba(255, 59, 48, 0.06);
+}
+
+.pro-capture-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.pro-capture-btn {
+  height: 40px;
+  font-size: 12.5px;
+  gap: 6px;
+}
+
+.pro-meal-timeline {
+  display: grid;
+  gap: 8px;
+}
+.meal-card {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  padding: 11px 13px;
+}
+.meal-card.active {
+  border-color: rgba(59, 130, 246, 0.45);
+}
+.meal-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.meal-plus-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--hairline);
+  background: var(--accent);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.meal-item-chip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid var(--hairline);
+  margin-top: 6px;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.cadence-strip {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 8px 0 4px;
+}
+.cadence-chip {
+  background: var(--surface-2);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  padding: 7px 9px;
+  font-size: 11px;
+}
+.cadence-chip.due {
+  border-color: rgba(255, 214, 10, 0.55);
 }
 
 .lab-values-grid {

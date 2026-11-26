@@ -213,4 +213,26 @@ final class PlausibilityAndDerivedTests: XCTestCase {
         XCTAssertEqual(try db.fetchAllMealLogs().count, 2)
         XCTAssertEqual(try db.fetchAllWorkoutSets().count, 2)
     }
+
+    func testControlCadencesComputeIntervalsAndOverdueReminders() {
+        let now = Date()
+        let twentyDaysAgoMs = Int64(now.addingTimeInterval(-20 * 86400).timeIntervalSince1970 * 1000)
+        let state = DerivedStateEngine.derive(
+            profile: AthleteBaselineProfile(),
+            events: DerivedEventLog(
+                measurements: [
+                    MeasurementEvent(logicalDate: "2026-11-06", recordedAtMs: twentyDaysAgoMs, kind: .weightKg, value: 70.0, unit: "kg"),
+                    MeasurementEvent(logicalDate: "2026-11-06", recordedAtMs: twentyDaysAgoMs, kind: .waistCm, value: 76.0, unit: "cm"),
+                ],
+                vitDNgMl: 22.0,
+                lastMedicalCheckupMs: twentyDaysAgoMs
+            ),
+            now: now
+        )
+        XCTAssertEqual(state.controlCadences.count, 4)
+        XCTAssertTrue(state.controlCadences.first(where: { $0.id == "weight" })?.isDue ?? false)
+        XCTAssertTrue(state.controlCadences.first(where: { $0.id == "measures" })?.isDue ?? false)
+        XCTAssertEqual(state.controlCadences.first(where: { $0.id == "medical" })?.recommendedIntervalDays, 180)
+        XCTAssertFalse(state.controlCadences.first(where: { $0.id == "medical" })?.isDue ?? true)
+    }
 }

@@ -16,6 +16,7 @@ public struct ProfileView: View {
     @State private var showCoachSheet: Bool = false
     @State private var showFFMIExplanation: Bool = false
     @State private var showSleepShortcutGuide: Bool = false
+    @State private var showWidgetsGuide: Bool = false
     @State private var selectedAxisIndex: Int = 0
     @State private var selectedHistoryMetric: Int = 0
     @State private var plausibilityNotice: String?
@@ -68,6 +69,9 @@ public struct ProfileView: View {
             }
             .sheet(isPresented: $showSleepShortcutGuide) {
                 sleepShortcutGuideSheet
+            }
+            .sheet(isPresented: $showWidgetsGuide) {
+                widgetsGuideSheet
             }
             .onAppear {
                 hydrateMeasurementInputs()
@@ -423,6 +427,24 @@ public struct ProfileView: View {
                         .foregroundStyle(palette.trafficYellow)
                 }
 
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Frecuencia recomendada de controles")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(palette.textPrimary)
+                    ForEach(dailyStore.derivedState.controlCadences) { item in
+                        HStack {
+                            Text(item.title)
+                                .font(.caption2)
+                                .foregroundStyle(palette.textSecondary)
+                            Spacer()
+                            Text(item.statusLabel)
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(item.isDue ? palette.trafficYellow : palette.accent)
+                        }
+                    }
+                }
+                .padding(.vertical, 4)
+
                 HStack(spacing: 8) {
                     Button("Guardar y recalcular todo") {
                         let wVerdict = dailyStore.recordValidatedMeasurement(kind: .weightKg, value: inputWeightKg, unit: "kg")
@@ -509,6 +531,24 @@ public struct ProfileView: View {
                     .font(AxisTypography.cardTitle)
                     .foregroundStyle(palette.textPrimary)
 
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Frecuencia recomendada de controles")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(palette.textPrimary)
+                    ForEach(dailyStore.derivedState.controlCadences) { item in
+                        HStack {
+                            Text(item.title)
+                                .font(.caption2)
+                                .foregroundStyle(palette.textSecondary)
+                            Spacer()
+                            Text(item.statusLabel)
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(item.isDue ? palette.trafficYellow : palette.accent)
+                        }
+                    }
+                }
+                .padding(.vertical, 4)
+
                 HStack(spacing: 8) {
                     Button {
                         dailyStore.toggleNightSleep()
@@ -533,6 +573,34 @@ public struct ProfileView: View {
                 Text("\(sleepRec.napTitle) · \(sleepRec.napReason)")
                     .font(AxisTypography.caption)
                     .foregroundStyle(sleepRec.napRecommended ? palette.trafficYellow : palette.textSecondary)
+            }
+        }
+    }
+
+    private var widgetsGuideSheet: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Widgets en iPhone (1-Tap)")
+                    .font(AxisTypography.sectionTitle)
+                Text("Guzzfit expone acciones nativas en Atajos de iOS para usar sin abrir la app y sin extensiones externas (100% compatible con SideStore):")
+                    .font(AxisTypography.caption)
+                    .foregroundStyle(palette.textSecondary)
+                Text("• +250 ml Agua (`LogWater250Intent`)")
+                Text("• +500 ml Agua (`LogWater500Intent`)")
+                Text("• ✓ Marcar Serie Hecha (`LogQuickWorkoutSetIntent`)")
+                Text("• Columna L1–S1 Óptima (`QuickSpineOptimalIntent`)")
+                Text("Mantené presionada la pantalla de inicio de tu iPhone → + → Atajos → elegí el widget y seleccioná cualquiera de estas 4 acciones.")
+                    .font(AxisTypography.caption)
+                    .foregroundStyle(palette.textSecondary)
+                Spacer()
+            }
+            .padding()
+            .navigationTitle("Widgets iPhone")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Cerrar") { showWidgetsGuide = false }
+                }
             }
         }
     }
@@ -664,6 +732,20 @@ public struct ProfileView: View {
                         subtitle: "Keychain seguro · Tema exterior · Onboarding",
                         systemImage: "gearshape.fill",
                         tint: palette.textSecondary
+                    )
+                }
+                .buttonStyle(.plain)
+
+                Divider().background(palette.hairline)
+
+                Button {
+                    showWidgetsGuide = true
+                } label: {
+                    navRow(
+                        title: "Widgets iPhone (Agua · Serie · Columna)",
+                        subtitle: "Atajos 1-tap para Pantalla de Inicio sin abrir la app",
+                        systemImage: "apps.iphone",
+                        tint: palette.trafficGreen
                     )
                 }
                 .buttonStyle(.plain)

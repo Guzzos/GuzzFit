@@ -241,48 +241,66 @@ public struct NutritionView: View {
     }
 
     private var mealSlotSelectorCard: some View {
-        let slots = ["Desayuno", "Almuerzo", "Merienda", "Cena"]
-        let slotMeals = dailyStore.todayMeals.filter { ($0.mealSlot ?? "Almuerzo") == activeMealSlot }
-        return AxisCard {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Text("Turnos del Día")
-                        .font(AxisTypography.cardTitle)
-                        .foregroundStyle(palette.textPrimary)
-                    Spacer()
-                    Text("\(slotMeals.count) items")
-                        .font(.caption2.monospacedDigit())
-                        .foregroundStyle(palette.textSecondary)
-                }
-                HStack(spacing: 6) {
-                    ForEach(slots, id: \.self) { slot in
-                        Button {
-                            activeMealSlot = slot
-                        } label: {
-                            Text(slot)
-                                .font(.caption2.weight(.bold))
-                                .foregroundStyle(activeMealSlot == slot ? Color.white : palette.textPrimary)
-                                .frame(maxWidth: .infinity, minHeight: 34)
-                                .background(activeMealSlot == slot ? palette.accent : palette.surfaceElevated)
-                                .clipShape(RoundedRectangle(cornerRadius: 10))
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                if slotMeals.isEmpty {
-                    Text("Todavía no cargaste alimentos en \(activeMealSlot).")
-                        .font(.caption)
-                        .foregroundStyle(palette.textSecondary)
-                } else {
-                    ForEach(slotMeals) { meal in
+        let targets = dailyStore.derivedState.nutritionTargets
+        let slots: [(name: String, share: Double)] = [
+            ("Desayuno", 0.25),
+            ("Almuerzo", 0.35),
+            ("Merienda", 0.15),
+            ("Cena", 0.25)
+        ]
+        return VStack(spacing: 10) {
+            ForEach(slots, id: \.name) { slot in
+                let slotMeals = dailyStore.todayMeals.filter { ($0.mealSlot ?? "Almuerzo") == slot.name }
+                let slotKcal = slotMeals.reduce(0.0) { $0 + $1.totalKcal }
+                let slotTarget = max(150.0, targets.targetKcal * slot.share)
+                let isSelected = activeMealSlot == slot.name
+                AxisCard {
+                    VStack(alignment: .leading, spacing: 8) {
                         HStack {
-                            Text(meal.foodName)
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(palette.textPrimary)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(slot.name)
+                                    .font(AxisTypography.cardTitle)
+                                    .foregroundStyle(palette.textPrimary)
+                                Text("\(Int(slotKcal.rounded())) / \(Int(slotTarget.rounded())) kcal")
+                                    .font(.caption2.monospacedDigit())
+                                    .foregroundStyle(palette.textSecondary)
+                            }
                             Spacer()
-                            Text("\(Int(meal.weightGrams))g · \(Int(meal.totalKcal)) kcal")
-                                .font(.caption2.monospacedDigit())
-                                .foregroundStyle(palette.textSecondary)
+                            Button {
+                                activeMealSlot = slot.name
+                                showBarcodeScannerSheet = true
+                            } label: {
+                                Image(systemName: "barcode.viewfinder")
+                                    .font(.subheadline.weight(.bold))
+                                    .foregroundStyle(palette.accent)
+                                    .frame(width: 34, height: 34)
+                                    .background(palette.surfaceElevated)
+                                    .clipShape(Circle())
+                            }
+                            .buttonStyle(.plain)
+
+                            Button {
+                                activeMealSlot = slot.name
+                            } label: {
+                                Image(systemName: isSelected ? "checkmark.circle.fill" : "plus.circle.fill")
+                                    .font(.title3)
+                                    .foregroundStyle(isSelected ? palette.trafficGreen : palette.accent)
+                            }
+                            .buttonStyle(.plain)
+                        }
+
+                        if !slotMeals.isEmpty {
+                            ForEach(slotMeals) { meal in
+                                HStack {
+                                    Text(meal.foodName)
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(palette.textPrimary)
+                                    Spacer()
+                                    Text("\(Int(meal.weightGrams))g · \(Int(meal.totalKcal)) kcal")
+                                        .font(.caption2.monospacedDigit())
+                                        .foregroundStyle(palette.textSecondary)
+                                }
+                            }
                         }
                     }
                 }

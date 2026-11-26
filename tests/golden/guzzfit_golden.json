@@ -43,6 +43,39 @@
     "computedActivityBreakdown" : "0 ses. fuerza · 0 min cardio\/7d · NEAT base",
     "computedActivityFactor" : 1.38,
     "computedActivityLabel" : "Ligero",
+    "controlCadences" : [
+      {
+        "daysSinceLast" : 0,
+        "id" : "weight",
+        "isDue" : false,
+        "recommendedIntervalDays" : 3,
+        "statusLabel" : "Al día · prox. en 3d",
+        "title" : "Peso en ayunas"
+      },
+      {
+        "daysSinceLast" : 0,
+        "id" : "measures",
+        "isDue" : false,
+        "recommendedIntervalDays" : 14,
+        "statusLabel" : "Al día · prox. en 14d",
+        "title" : "Perímetros corporales"
+      },
+      {
+        "daysSinceLast" : 0,
+        "id" : "perf",
+        "isDue" : false,
+        "recommendedIntervalDays" : 28,
+        "statusLabel" : "Al día · prox. en 28d",
+        "title" : "Tests de rendimiento"
+      },
+      {
+        "id" : "medical",
+        "isDue" : false,
+        "recommendedIntervalDays" : 365,
+        "statusLabel" : "Cada 6–12 meses",
+        "title" : "Estudios médicos"
+      }
+    ],
     "engineVersion" : 1,
     "goalPlan" : {
       "calorieSurplusOrDeficitKcal" : 300,
@@ -142,6 +175,39 @@
     "computedActivityBreakdown" : "0 ses. fuerza · 0 min cardio\/7d · NEAT base",
     "computedActivityFactor" : 1.38,
     "computedActivityLabel" : "Ligero",
+    "controlCadences" : [
+      {
+        "daysSinceLast" : 0,
+        "id" : "weight",
+        "isDue" : false,
+        "recommendedIntervalDays" : 3,
+        "statusLabel" : "Al día · prox. en 3d",
+        "title" : "Peso en ayunas"
+      },
+      {
+        "daysSinceLast" : 0,
+        "id" : "measures",
+        "isDue" : false,
+        "recommendedIntervalDays" : 14,
+        "statusLabel" : "Al día · prox. en 14d",
+        "title" : "Perímetros corporales"
+      },
+      {
+        "daysSinceLast" : 0,
+        "id" : "perf",
+        "isDue" : false,
+        "recommendedIntervalDays" : 28,
+        "statusLabel" : "Al día · prox. en 28d",
+        "title" : "Tests de rendimiento"
+      },
+      {
+        "id" : "medical",
+        "isDue" : false,
+        "recommendedIntervalDays" : 365,
+        "statusLabel" : "Cada 6–12 meses",
+        "title" : "Estudios médicos"
+      }
+    ],
     "engineVersion" : 1,
     "goalPlan" : {
       "calorieSurplusOrDeficitKcal" : 300,
@@ -267,6 +333,36 @@
     "computedActivityBreakdown" : "0 ses. fuerza · 0 min cardio\/7d · NEAT base",
     "computedActivityFactor" : 1.38,
     "computedActivityLabel" : "Ligero",
+    "controlCadences" : [
+      {
+        "id" : "weight",
+        "isDue" : false,
+        "recommendedIntervalDays" : 3,
+        "statusLabel" : "Cada 3 días",
+        "title" : "Peso en ayunas"
+      },
+      {
+        "id" : "measures",
+        "isDue" : false,
+        "recommendedIntervalDays" : 14,
+        "statusLabel" : "Cada 14 días",
+        "title" : "Perímetros corporales"
+      },
+      {
+        "id" : "perf",
+        "isDue" : false,
+        "recommendedIntervalDays" : 28,
+        "statusLabel" : "Cada 28 días",
+        "title" : "Tests de rendimiento"
+      },
+      {
+        "id" : "medical",
+        "isDue" : false,
+        "recommendedIntervalDays" : 365,
+        "statusLabel" : "Cada 6–12 meses",
+        "title" : "Estudios médicos"
+      }
+    ],
     "engineVersion" : 1,
     "nutritionTargets" : {
       "addedSugarMaxG" : 25,

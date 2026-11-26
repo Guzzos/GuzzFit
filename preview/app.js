@@ -102,6 +102,17 @@
     "Perfil Lipídico + Función Renal/Hepática"
   ];
 
+  const AR_EAN_CATALOG = {
+    "7790742352809": { id: "ar_serenisima", name: "Leche Descremada (La Serenísima)", kcal: 34, p: 3.4, c: 5.0, f: 0.1, fiber: 0, sugar: 5.0, sugarClass: "natural", satF: 0.1, monoF: 0, polyF: 0, omega3: 0, chol: 2, mag: 11, vitB6: 0.04, zinc: 0.4, vitD: 1.2, vitC: 0, iron: 0, vitB12: 0.5, folate: 5, potassium: 156, sodium: 42, calcium: 122, phos: 101, defG: 200 },
+    "7791337000117": { id: "ar_yogurisimo", name: "Yogurísimo Firme Natural", kcal: 61, p: 4.8, c: 7.6, f: 1.2, fiber: 0, sugar: 6.5, sugarClass: "natural", satF: 0.8, monoF: 0.3, polyF: 0.05, omega3: 0, chol: 5, mag: 11, vitB6: 0.05, zinc: 0.5, vitD: 0, vitC: 0, iron: 0.1, vitB12: 0.5, folate: 6, potassium: 140, sodium: 48, calcium: 115, phos: 120, defG: 190 },
+    "7790070412015": { id: "ar_quaker", name: "Avena Tradicional (Quaker)", kcal: 389, p: 16.9, c: 66.3, f: 6.9, fiber: 10.6, sugar: 1.0, sugarClass: "natural", satF: 1.2, monoF: 2.2, polyF: 2.5, omega3: 0.11, chol: 0, mag: 177, vitB6: 0.12, zinc: 4.0, vitD: 0, vitC: 0, iron: 4.7, vitB12: 0, folate: 56, potassium: 429, sodium: 2, calcium: 54, phos: 523, defG: 40 },
+    "7793890257802": { id: "ar_bimbo", name: "Pan Integral 100% (Bimbo)", kcal: 252, p: 12.5, c: 42.7, f: 3.5, fiber: 6.0, sugar: 4.3, sugarClass: "added", satF: 0.7, monoF: 0.8, polyF: 1.5, omega3: 0.12, chol: 0, mag: 75, vitB6: 0.21, zinc: 1.7, vitD: 0, vitC: 0, iron: 2.5, vitB12: 0, folate: 42, potassium: 250, sodium: 450, calcium: 107, phos: 212, defG: 50 },
+    "7790580102006": { id: "ar_atun", name: "Atún al Natural (La Campagnola)", kcal: 116, p: 25.5, c: 0, f: 0.8, fiber: 0, sugar: 0, sugarClass: "natural", satF: 0.2, monoF: 0.2, polyF: 0.3, omega3: 0.23, chol: 42, mag: 27, vitB6: 0.35, zinc: 0.8, vitD: 1.7, vitC: 0, iron: 1.3, vitB12: 2.9, folate: 4, potassium: 237, sodium: 247, calcium: 11, phos: 163, defG: 120 },
+    "7790070319017": { id: "ar_gallo", name: "Arroz Gallo Oro (crudo)", kcal: 358, p: 7.1, c: 79.0, f: 0.8, fiber: 1.4, sugar: 0.2, sugarClass: "natural", satF: 0.2, monoF: 0.2, polyF: 0.3, omega3: 0.01, chol: 0, mag: 28, vitB6: 0.16, zinc: 1.1, vitD: 0, vitC: 0, iron: 0.8, vitB12: 0, folate: 8, potassium: 115, sodium: 4, calcium: 24, phos: 115, defG: 80 },
+    "7791337601017": { id: "ar_casancrem", name: "Queso Untable (Casancrem)", kcal: 215, p: 7.0, c: 3.5, f: 19.0, fiber: 0, sugar: 2.5, sugarClass: "natural", satF: 12.0, monoF: 5.0, polyF: 0.6, omega3: 0.08, chol: 58, mag: 9, vitB6: 0.04, zinc: 0.9, vitD: 0.2, vitC: 0, iron: 0.1, vitB12: 0.35, folate: 10, potassium: 110, sodium: 260, calcium: 95, phos: 130, defG: 30 },
+    "7790387014211": { id: "ar_granix", name: "Galletitas de Arroz Sin Sal (Granix)", kcal: 384, p: 7.8, c: 82.0, f: 2.5, fiber: 2.6, sugar: 0.6, sugarClass: "natural", satF: 0.6, monoF: 0.9, polyF: 0.9, omega3: 0.02, chol: 0, mag: 110, vitB6: 0.35, zinc: 2.1, vitD: 0, vitC: 0, iron: 1.4, vitB12: 0, folate: 18, potassium: 215, sodium: 15, calcium: 12, phos: 260, defG: 30 }
+  };
+
   const MEAL_SLOTS = ["Desayuno", "Almuerzo", "Merienda", "Cena"];
   const ACTIVITY_LEVELS = {
     sedentary: { label: "Bajo", mult: 1.30 },
@@ -1215,24 +1226,135 @@
     }));
 
     const listEl = document.getElementById("proSlotMealsList");
-    listEl.innerHTML = slotMeals.length
-      ? slotMeals.map((m) => `
-          <div class="submacro-row" style="gap:8px">
-            <button type="button" data-edit-m="${m.idx}" style="flex:1;text-align:left;background:none;border:none;color:var(--text);padding:4px 0;cursor:pointer;font-size:12.5px">
-              ${m.name} <small class="muted mono">(${m.grams}g · ${Math.round(m.kcal * m.grams / 100)} kcal)</small>
-            </button>
-            <button class="mini-btn danger" data-del-m="${m.idx}" aria-label="Eliminar">×</button>
-          </div>`).join("")
-      : `<div class="muted" style="font-size:12px">Todavía no cargaste alimentos en ${state.activeMealSlot}.</div>`;
-    listEl.querySelectorAll("[data-edit-m]").forEach((b) => b.addEventListener("click", () => {
-      const idx = Number(b.dataset.editM);
-      if (state.meals[idx]) openFoodPortionSheet(state.meals[idx], idx);
-    }));
-    listEl.querySelectorAll("[data-del-m]").forEach((b) => b.addEventListener("click", () => {
-      state.meals.splice(Number(b.dataset.delM), 1); saveState(); renderHome(); renderNutritionPro();
-    }));
+    if (listEl) listEl.innerHTML = "";
+
+    const timelineEl = document.getElementById("proMealTimeline");
+    if (timelineEl) {
+      const slotShares = { Desayuno: 0.25, Almuerzo: 0.35, Merienda: 0.15, Cena: 0.25 };
+      timelineEl.innerHTML = MEAL_SLOTS.map((slotName) => {
+        const items = state.meals.map((m, idx) => ({ ...m, idx })).filter((m) => m.slot === slotName);
+        const sKcal = items.reduce((a, m) => a + Math.round((m.kcal * m.grams) / 100), 0);
+        const sTarget = Math.max(150, Math.round(t.targetKcal * (slotShares[slotName] || 0.25)));
+        return `
+          <div class="meal-card ${slotName === state.activeMealSlot ? "active" : ""}" data-meal-card="${slotName}">
+            <div class="meal-card-head">
+              <div>
+                <div style="font-size:14.5px;font-weight:800">${slotName}</div>
+                <div class="ex-sub mono">${sKcal} / ${sTarget} kcal · ${items.length} ítems</div>
+              </div>
+              <button class="meal-plus-btn" type="button" data-meal-add="${slotName}" aria-label="Agregar a ${slotName}">+</button>
+            </div>
+            ${items.map((m) => `
+              <div class="meal-item-chip" data-edit-m="${m.idx}">
+                <span style="flex:1;min-width:0">${m.name} <small class="muted mono">(${m.grams}g)</small></span>
+                <strong class="mono" style="font-size:12px">${Math.round(m.kcal * m.grams / 100)} kcal</strong>
+                <button class="mini-btn danger" data-del-m="${m.idx}" aria-label="Eliminar" style="padding:2px 7px;min-height:24px">×</button>
+              </div>`).join("")}
+          </div>`;
+      }).join("");
+
+      timelineEl.querySelectorAll("[data-meal-add]").forEach((b) => b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        state.activeMealSlot = b.dataset.mealAdd;
+        saveState();
+        renderNutritionPro();
+        const searchInp = document.getElementById("proFoodSearch");
+        if (searchInp) { searchInp.focus(); searchInp.scrollIntoView({ behavior: "smooth", block: "center" }); }
+      }));
+      timelineEl.querySelectorAll("[data-meal-card]").forEach((c) => c.addEventListener("click", () => {
+        state.activeMealSlot = c.dataset.mealCard; saveState(); renderNutritionPro();
+      }));
+      timelineEl.querySelectorAll("[data-del-m]").forEach((b) => b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        state.meals.splice(Number(b.dataset.delM), 1); saveState(); renderHome(); renderNutritionPro();
+      }));
+      timelineEl.querySelectorAll("[data-edit-m]").forEach((row) => row.addEventListener("click", (e) => {
+        if (e.target.closest("[data-del-m]")) return;
+        const idx = Number(row.dataset.editM);
+        if (state.meals[idx]) openFoodPortionSheet(state.meals[idx], idx);
+      }));
+    }
   }
   document.getElementById("proFoodSearch").addEventListener("input", renderNutritionPro);
+
+  function openBarcodeScannerSheet(targetSlot) {
+    const slot = targetSlot || state.activeMealSlot || "Almuerzo";
+    let foundFood = null;
+    let grams = 100;
+    openSheet(`
+      <div class="card-title" style="margin-bottom:4px">Escanear Código (Argentina 779)</div>
+      <div class="muted" style="font-size:12px;margin-bottom:10px">Escaneá con cámara o ingresá el código EAN-13 (779...) para ${slot}.</div>
+      <div style="display:flex;gap:6px;margin-bottom:8px">
+        <input class="input-field mono" id="eanInputField" type="text" inputmode="numeric" placeholder="Ej: 7790742352809" style="flex:1;height:40px" />
+        <button class="btn-primary" id="btnEanLookup" style="width:auto;padding:0 14px;height:40px;font-size:13px">Buscar</button>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+        <button class="mini-btn" data-ean-demo="7790742352809">Leche Serenísima</button>
+        <button class="mini-btn" data-ean-demo="7790070412015">Avena Quaker</button>
+        <button class="mini-btn" data-ean-demo="7790580102006">Atún Campagnola</button>
+        <button class="mini-btn" data-ean-demo="7793890257802">Pan Bimbo Int.</button>
+      </div>
+      <div id="eanResultArea" class="muted" style="font-size:12px">Listo para escanear o buscar un producto argentino.</div>
+    `, (root) => {
+      const inp = root.querySelector("#eanInputField");
+      const resArea = root.querySelector("#eanResultArea");
+      async function lookupCode(raw) {
+        const clean = String(raw || "").replace(/\D/g, "");
+        if (clean.length < 8) {
+          resArea.innerHTML = `<span style="color:var(--yellow)">Ingresá un código de al menos 8 dígitos (ej: 779...).</span>`;
+          return;
+        }
+        if (inp) inp.value = clean;
+        foundFood = AR_EAN_CATALOG[clean] || null;
+        if (!foundFood && typeof fetch === "function") {
+          resArea.textContent = "Consultando base Argentina (ar.openfoodfacts.org)…";
+          try {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 5000);
+            const r = await fetch(`https://ar.openfoodfacts.org/api/v2/product/${clean}.json?fields=product_name,product_name_es,brands,nutriments`, { signal: ctrl.signal });
+            clearTimeout(timer);
+            if (r.ok) {
+              const j = await r.json();
+              if (j.status === 1 && j.product) {
+                const n = j.product.nutriments || {};
+                const kcal = Number(n["energy-kcal_100g"]) || 0;
+                foundFood = {
+                  id: `off_${clean}`,
+                  name: (j.product.product_name_es || j.product.product_name || `Producto ${clean}`) + (j.product.brands ? ` (${j.product.brands})` : ""),
+                  kcal, p: Number(n.proteins_100g) || 0, c: Number(n.carbohydrates_100g) || 0, f: Number(n.fat_100g) || 0,
+                  fiber: Number(n.fiber_100g) || 0, sugar: Number(n.sugars_100g) || 0, sugarClass: "added",
+                  satF: n["saturated-fat_100g"] ?? null, monoF: null, polyF: null, omega3: null, chol: null, mag: null, vitB6: null, zinc: null, vitD: null, vitC: null, iron: null, vitB12: null, folate: null, potassium: null, sodium: n.sodium_100g ? n.sodium_100g * 1000 : null, calcium: null, phos: null, defG: 100
+                };
+              }
+            }
+          } catch (_) {}
+        }
+        if (!foundFood) {
+          resArea.innerHTML = `<span style="color:var(--yellow)">Código ${clean} no encontrado offline. Probá los ejemplos argentinos de arriba o buscalo por nombre.</span>`;
+          return;
+        }
+        grams = foundFood.defG || 100;
+        const mult = grams / 100;
+        resArea.innerHTML = `
+          <div class="ex-row" style="margin-top:6px">
+            <div style="font-weight:800;font-size:13.5px;margin-bottom:3px">${foundFood.name}</div>
+            <div class="mono" style="font-size:12px;margin-bottom:8px">${Math.round(foundFood.kcal * mult)} kcal · P ${(foundFood.p * mult).toFixed(1)}g · C ${(foundFood.c * mult).toFixed(1)}g · G ${(foundFood.f * mult).toFixed(1)}g (${grams}g)</div>
+            <button class="btn-primary" id="btnAddScannedEan" style="height:38px;font-size:13px">Agregar a ${slot}</button>
+          </div>`;
+        const addBtn = resArea.querySelector("#btnAddScannedEan");
+        if (addBtn) addBtn.addEventListener("click", () => {
+          state.meals.push({ ...foundFood, grams, slot });
+          saveState(); renderHome(); renderNutritionPro(); closeSheet();
+          showToast(`${foundFood.name} agregado a ${slot}`);
+        });
+      }
+      const btnLookup = root.querySelector("#btnEanLookup");
+      if (btnLookup) btnLookup.addEventListener("click", () => lookupCode(inp ? inp.value : ""));
+      root.querySelectorAll("[data-ean-demo]").forEach((b) => b.addEventListener("click", () => lookupCode(b.dataset.eanDemo)));
+    });
+  }
+  const btnOpenBarcode = document.getElementById("btnOpenBarcodeScan");
+  if (btnOpenBarcode) btnOpenBarcode.addEventListener("click", () => openBarcodeScannerSheet(state.activeMealSlot));
 
   function openFoodPortionSheet(food, editIdx) {
     let grams = editIdx !== null ? food.grams : (food.defG || 100);
@@ -1572,7 +1694,7 @@
             </div>
             <span class="dot ${fCheck.blocked ? "red" : spineStatus().cls}"></span>
           </div>
-          ${fCheck.blocked && freshSub && !isEditingRoutine ? `<div style="margin-top:6px"><button class="mini-btn" data-use-fresh="${idx}:${freshSub.id}" style="border-color:var(--accent);color:var(--accent)">Aplicar reemplazo: ${freshSub.name}</button></div>` : ""}
+          ${fCheck.blocked && freshSub && !isEditingRoutine ? `<div style="margin-top:6px"><button class="mini-btn" data-use-fresh="${idx}:${freshSub.id}" style="border-color:var(--accent);color:var(--accent);white-space:normal;text-align:left;max-width:100%;line-height:1.25">Aplicar reemplazo: ${freshSub.name}</button></div>` : ""}
           ${isEditingRoutine ? `
             <div class="ex-edit-controls">
               <button class="mini-btn" data-swap="${idx}">Cambiar</button>
@@ -2595,8 +2717,33 @@
         <span style="color:${state.biomarkersDone[i] ? "var(--green)" : "var(--text-3)"};font-weight:800">${state.biomarkersDone[i] ? "✓" : "○"}</span>
       </button>`).join("");
     bioEl.querySelectorAll("[data-bio]").forEach((b) => b.addEventListener("click", () => {
-      const idx = Number(b.dataset.bio); state.biomarkersDone[idx] = !state.biomarkersDone[idx]; saveState(); renderLab();
+      const idx = Number(b.dataset.bio); state.biomarkersDone[idx] = !state.biomarkersDone[idx]; state.lastMedicalCheckupAtMs = Date.now(); saveState(); renderLab();
     }));
+
+    const cadEl = document.getElementById("labCadenceStrip");
+    if (cadEl) {
+      const nowMs = Date.now();
+      const daysSince = (kinds) => {
+        const ms = (state.measurementEvents || []).filter((e) => kinds.includes(e.kind)).map((e) => e.recordedAtMs);
+        return ms.length ? Math.max(0, Math.floor((nowMs - Math.max(...ms)) / 86400000)) : null;
+      };
+      const wDays = daysSince(["weight"]);
+      const mDays = daysSince(["waist", "chest", "arm", "thigh"]);
+      const pDays = daysSince(["cmj", "e1rm", "sprint20", "resting_hr"]);
+      const labs = state.biomarkerLabs || {};
+      const medInt = ((labs.ferritin && labs.ferritin < 30) || (labs.vitD && labs.vitD < 30)) ? 180 : 365;
+      const chip = (lbl, intD, dVal) => {
+        const due = dVal !== null && dVal >= intD;
+        const stTxt = dVal === null ? `Cada ${intD}d` : (due ? `Toca (${dVal}d)` : `Próx. ${Math.max(1, intD - dVal)}d`);
+        return `<div class="cadence-chip ${due ? "due" : ""}"><div class="eyebrow">${lbl}</div><div class="mono" style="font-weight:700;margin-top:2px;color:${due ? "var(--yellow)" : "var(--text)"}">${stTxt}</div></div>`;
+      };
+      cadEl.innerHTML = chip("Peso ayunas", 3, wDays) + chip("Perímetros", 14, mDays) + chip("Tests", 28, pDays) + chip("Estudios", medInt, state.lastMedicalCheckupAtMs ? Math.floor((nowMs - state.lastMedicalCheckupAtMs) / 86400000) : null);
+    }
+    const bioCad = document.getElementById("bioCadenceBadge");
+    if (bioCad) {
+      const labs = state.biomarkerLabs || {};
+      bioCad.textContent = ((labs.ferritin && labs.ferritin < 30) || (labs.vitD && labs.vitD < 30)) ? "Cada 6 meses" : "Cada 6–12 meses";
+    }
   }
 
   document.getElementById("btnExplainFFMI").addEventListener("click", () => {
@@ -2765,14 +2912,43 @@
     }
   });
   if (state.outdoorMode) document.body.classList.add("outdoor");
+  const btnWidgets = document.getElementById("btnWidgetsGuide");
+  if (btnWidgets) {
+    btnWidgets.addEventListener("click", () => {
+      openSheet(`
+        <div class="card-title" style="margin-bottom:6px">Widgets iPhone (1-Tap)</div>
+        <div class="muted" style="font-size:12.5px;line-height:1.5;margin-bottom:10px">
+          En iOS (compilación SideStore) podés fijar acciones directas en tu Pantalla de Inicio sin abrir la app:
+        </div>
+        <div class="ex-row" style="font-size:12.5px;line-height:1.6">
+          • <strong>+250 ml Agua</strong> · <em>LogWater250Intent</em><br/>
+          • <strong>+500 ml Agua</strong> · <em>LogWater500Intent</em><br/>
+          • <strong>✓ Serie Hecha</strong> · <em>LogQuickWorkoutSetIntent</em><br/>
+          • <strong>Columna L1–S1 Óptima</strong> · <em>QuickSpineOptimalIntent</em>
+        </div>
+        <div class="muted" style="font-size:12px;margin-top:8px">
+          Mantené presionada la Pantalla de Inicio → <strong>+</strong> → widget de <strong>Atajos</strong> → elegí cualquiera de estas acciones de Guzzfit.
+        </div>
+      `);
+    });
+  }
+
+  function syncOutdoorButtons() {
+    const isOut = document.body && document.body.classList && document.body.classList.contains("outdoor");
+    const b1 = document.getElementById("btnSettingsOutdoor");
+    if (b1) b1.textContent = isOut ? "Desactivar" : "Activar";
+  }
+  syncOutdoorButtons();
   document.getElementById("btnSettingsOutdoor").addEventListener("click", () => {
     state.outdoorMode = !document.body.classList.contains("outdoor");
     document.body.classList.toggle("outdoor", state.outdoorMode);
+    syncOutdoorButtons();
     saveState(); renderHome();
   });
   document.getElementById("btnStageOutdoor").addEventListener("click", () => {
     state.outdoorMode = !document.body.classList.contains("outdoor");
     document.body.classList.toggle("outdoor", state.outdoorMode);
+    syncOutdoorButtons();
     saveState(); renderHome();
   });
   document.getElementById("btnStageCompact").addEventListener("click", () => document.getElementById("phoneFrame").classList.toggle("compact-375"));
@@ -2872,7 +3048,7 @@
 
       if (!bm.isCustom || !calibMeta) {
         pivot.scale.set(1, 1, 1);
-        if (badgeEl) badgeEl.textContent = "3D Genérico · Cargá tus medidas en Lab";
+        if (badgeEl) badgeEl.textContent = "3D Genérico";
         return;
       }
 
@@ -2943,15 +3119,6 @@
     window.reloadGuzzfit3DMesh();
 
     let autoSpin = true, dragging = false, lastX = 0, dragDist = 0, resumeTimer = null;
-    window.setGuzzfit3DView = function (view) {
-      autoSpin = false;
-      if (resumeTimer) clearTimeout(resumeTimer);
-      pivot.rotation.y = view === "side" ? Math.PI * 0.5 : (view === "back" ? Math.PI : 0);
-      document.querySelectorAll("[data-3d-view]").forEach((b) => b.classList.toggle("active", b.dataset["3dView"] === view));
-    };
-    document.querySelectorAll("[data-3d-view]").forEach((b) => b.addEventListener("click", () => {
-      window.setGuzzfit3DView(b.dataset["3dView"]);
-    }));
     const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
     host.addEventListener("pointerdown", (e) => { dragging = true; dragDist = 0; lastX = e.clientX; autoSpin = false; if (resumeTimer) clearTimeout(resumeTimer); });
     host.addEventListener("pointermove", (e) => { if (!dragging) return; const dx = e.clientX - lastX; dragDist += Math.abs(dx); pivot.rotation.y += dx * 0.012; lastX = e.clientX; });

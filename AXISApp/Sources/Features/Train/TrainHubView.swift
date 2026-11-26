@@ -443,6 +443,17 @@ public struct TrainHubView: View {
         audit: ExerciseAuditResult
     ) -> some View {
         let name = definition?.displayName ?? exerciseId
+        let fatigueCheck: (blocked: Bool, muscleName: String?, hoursUntilNotRed: Double) = definition.map {
+            MuscleFatigueEngine.isExerciseBlockedByFatigue(exercise: $0, states: dailyStore.muscleFatigueMap)
+        } ?? (false, nil, 0.0)
+        let freshSub: ExerciseDefinition? = (fatigueCheck.blocked ? definition : nil).flatMap {
+            MuscleFatigueEngine.suggestedFreshSubstitute(
+                for: $0,
+                states: dailyStore.muscleFatigueMap,
+                spinePhase: dailyStore.snapshot.phase,
+                clearance: dailyStore.snapshot.clearance
+            )
+        }
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -493,44 +504,63 @@ public struct TrainHubView: View {
                             .buttonStyle(.plain)
                         }
                     }
+                } else if fatigueCheck.blocked {
+                    AxisPillBadge("Reposo sí o sí", systemImage: "flame.fill", tint: palette.trafficRed)
                 } else {
                     auditBadge(audit)
                 }
             }
 
-            switch audit {
-            case .allowed:
-                if !isEditingRoutine {
-                    Button {
-                        activeWorkoutStore.startSession(exerciseId: exerciseId)
-                    } label: {
-                        Text("Empezar")
-                            .font(.caption.weight(.bold))
-                            .frame(maxWidth: .infinity, minHeight: 38)
-                    }
-                    .buttonStyle(.bordered)
-                }
-
-            case let .substitute(safeId, reason):
-                let safeName = ExerciseCatalog.lookup(safeId)?.displayName ?? safeId
-                Text(reason)
-                    .font(.caption2)
-                    .foregroundStyle(palette.trafficYellow)
-                Button {
-                    activeSlotIds[index] = safeId
-                } label: {
-                    Label("Usar alternativa segura: \(safeName)", systemImage: "arrow.triangle.swap")
-                        .font(.caption.weight(.bold))
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(palette.trafficYellow)
-                .foregroundStyle(palette.trafficYellowInk)
-
-            case let .blocked(reason):
-                Text(reason)
+            if fatigueCheck.blocked && !isEditingRoutine {
+                Text("\(fatigueCheck.muscleName ?? "Músculo") en rojo (reposo sí o sí · ~\(Int(max(1, fatigueCheck.hoursUntilNotRed.rounded()))) h). Bloqueado hasta bajar a naranja.")
                     .font(.caption2)
                     .foregroundStyle(palette.trafficRed)
+                if let sub = freshSub {
+                    Button {
+                        activeSlotIds[index] = sub.id
+                    } label: {
+                        Label("Reemplazo fresco: \(sub.displayName)", systemImage: "arrow.triangle.swap")
+                            .font(.caption.weight(.bold))
+                            .frame(maxWidth: .infinity, minHeight: 40)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(palette.accent)
+                }
+            } else {
+                switch audit {
+                case .allowed:
+                    if !isEditingRoutine {
+                        Button {
+                            activeWorkoutStore.startSession(exerciseId: exerciseId)
+                        } label: {
+                            Text("Empezar")
+                                .font(.caption.weight(.bold))
+                                .frame(maxWidth: .infinity, minHeight: 38)
+                        }
+                        .buttonStyle(.bordered)
+                    }
+
+                case let .substitute(safeId, reason):
+                    let safeName = ExerciseCatalog.lookup(safeId)?.displayName ?? safeId
+                    Text(reason)
+                        .font(.caption2)
+                        .foregroundStyle(palette.trafficYellow)
+                    Button {
+                        activeSlotIds[index] = safeId
+                    } label: {
+                        Label("Usar alternativa segura: \(safeName)", systemImage: "arrow.triangle.swap")
+                            .font(.caption.weight(.bold))
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(palette.trafficYellow)
+                    .foregroundStyle(palette.trafficYellowInk)
+
+                case let .blocked(reason):
+                    Text(reason)
+                        .font(.caption2)
+                        .foregroundStyle(palette.trafficRed)
+                }
             }
         }
         .padding(10)
@@ -562,6 +592,18 @@ public struct TrainHubView: View {
                 hasRack: profile.hasRack
             )
             if case .allowed = audit {
+                if let def = ExerciseCatalog.lookup(exId),
+                   MuscleFatigueEngine.isExerciseBlockedByFatigue(exercise: def, states: dailyStore.muscleFatigueMap).blocked {
+                    if let sub = MuscleFatigueEngine.suggestedFreshSubstitute(
+                        for: def,
+                        states: dailyStore.muscleFatigueMap,
+                        spinePhase: dailyStore.snapshot.phase,
+                        clearance: dailyStore.snapshot.clearance
+                    ) {
+                        return sub.id
+                    }
+                    continue
+                }
                 return exId
             }
             if case let .substitute(safeId, _) = audit {

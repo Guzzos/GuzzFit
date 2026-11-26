@@ -1009,7 +1009,7 @@ body.outdoor .body3d-preset-btn.active {
   flex-shrink: 0;
 }
 
-.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
 .dot.green { background: var(--green); box-shadow: 0 0 8px var(--green); }
 .dot.yellow { background: var(--yellow); box-shadow: 0 0 8px var(--yellow); }
 .dot.red { background: var(--red); box-shadow: 0 0 8px var(--red); }
@@ -1182,6 +1182,47 @@ body.outdoor .body3d-preset-btn.active {
   border: 1px solid var(--hairline);
   border-radius: 12px;
   padding: 9px 11px;
+}
+
+.body3d-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+.body3d-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.body3d-legend i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+.body3d-muscle-card {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--hairline);
+}
+.muscle-state-pill {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+.muscle-state-pill.neutral { background: rgba(210, 214, 223, 0.16); color: var(--text); }
+.muscle-state-pill.just_recovered { background: rgba(48, 209, 88, 0.18); color: var(--green); }
+.muscle-state-pill.mild { background: rgba(255, 214, 10, 0.18); color: var(--yellow); }
+.muscle-state-pill.moderate { background: rgba(255, 149, 0, 0.18); color: #ff9500; }
+.muscle-state-pill.rest_required { background: rgba(255, 59, 48, 0.18); color: var(--red); }
+
+.ex-row.fatigue-blocked {
+  border-color: rgba(255, 59, 48, 0.45);
+  background: rgba(255, 59, 48, 0.06);
 }
 
 .lab-values-grid {

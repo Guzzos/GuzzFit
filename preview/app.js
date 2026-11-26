@@ -8,17 +8,35 @@
   };
 
   const EXERCISE_CATALOG = [
-    { id: "bulgarian_split_squat", name: "Sentadilla Búlgara", muscleKey: "quads", muscle: "Cuádriceps · Glúteos", sets: 3, reps: 10, kg: 10, safe: true },
-    { id: "remo_1_mano_apoyado", name: "Remo 1 Mano Apoyado", muscleKey: "lats", muscle: "Espalda · Dorsal", sets: 3, reps: 10, kg: 12.5, safe: true },
-    { id: "press_sentado_respaldo", name: "Press Sentado con Respaldo", muscleKey: "chest", muscle: "Hombros · Pecho", sets: 3, reps: 10, kg: 10, safe: true },
-    { id: "bird_dog_glute_bridge", name: "Bird-Dog + Puente Glúteo", muscleKey: "core", muscle: "Core · Estabilidad L1–S1", sets: 3, reps: 12, kg: 0, safe: true },
-    { id: "curl_martillo", name: "Curl Martillo", muscleKey: "arms", muscle: "Bíceps · Antebrazo", sets: 3, reps: 12, kg: 7.5, safe: true },
-    { id: "press_inclinado_suelo", name: "Press en Suelo (Mancuernas)", muscleKey: "chest", muscle: "Pecho · Tríceps", sets: 3, reps: 10, kg: 12.5, safe: true },
-    { id: "pantorrillas_peso", name: "Gemelos de Pie", muscleKey: "calves", muscle: "Gemelos", sets: 3, reps: 15, kg: 15, safe: true },
-    { id: "mcgill_curl_up", name: "McGill Curl-Up", muscleKey: "core", muscle: "Abdomen Seguro", sets: 3, reps: 10, kg: 0, safe: true },
-    { id: "peso_muerto_conv", name: "Peso Muerto Convencional", muscleKey: "back", muscle: "Cadena Posterior", sets: 3, reps: 5, kg: 40, safe: false, safeAlt: "bird_dog_glute_bridge", reason: "Bloqueado en Fase 1 por carga axial L1–S1" },
-    { id: "sentadilla_barra_tras", name: "Sentadilla Barra Trasera", muscleKey: "quads", muscle: "Piernas", sets: 3, reps: 8, kg: 37.5, safe: false, safeAlt: "bulgarian_split_squat", reason: "Bloqueado en Fase 1 · usar Búlgara" }
+    { id: "bulgarian_split_squat", name: "Sentadilla Búlgara", muscleKey: "quads", primaryMuscles: ["quads", "glutes"], synergistMuscles: ["hamstrings", "adductors", "calves"], unilateral: true, muscle: "Cuádriceps · Glúteos", sets: 3, reps: 10, kg: 10, safe: true },
+    { id: "remo_1_mano_apoyado", name: "Remo 1 Mano Apoyado", muscleKey: "lats", primaryMuscles: ["lats", "traps"], synergistMuscles: ["biceps", "forearms", "shoulders"], unilateral: true, muscle: "Espalda · Dorsal", sets: 3, reps: 10, kg: 12.5, safe: true },
+    { id: "press_sentado_respaldo", name: "Press Sentado con Respaldo", muscleKey: "chest", primaryMuscles: ["shoulders", "chest"], synergistMuscles: ["triceps", "traps"], muscle: "Hombros · Pecho", sets: 3, reps: 10, kg: 10, safe: true },
+    { id: "bird_dog_glute_bridge", name: "Bird-Dog + Puente Glúteo", muscleKey: "core", primaryMuscles: ["glutes", "core"], synergistMuscles: ["lower_back", "hamstrings"], muscle: "Core · Estabilidad L1–S1", sets: 3, reps: 12, kg: 0, safe: true },
+    { id: "curl_martillo", name: "Curl Martillo", muscleKey: "arms", primaryMuscles: ["biceps", "forearms"], synergistMuscles: [], unilateral: true, muscle: "Bíceps · Antebrazo", sets: 3, reps: 12, kg: 7.5, safe: true },
+    { id: "press_inclinado_suelo", name: "Press en Suelo (Mancuernas)", muscleKey: "chest", primaryMuscles: ["chest", "triceps"], synergistMuscles: ["shoulders"], muscle: "Pecho · Tríceps", sets: 3, reps: 10, kg: 12.5, safe: true },
+    { id: "pantorrillas_peso", name: "Gemelos de Pie", muscleKey: "calves", primaryMuscles: ["calves"], synergistMuscles: [], muscle: "Gemelos", sets: 3, reps: 15, kg: 15, safe: true },
+    { id: "mcgill_curl_up", name: "McGill Curl-Up", muscleKey: "core", primaryMuscles: ["core"], synergistMuscles: ["lower_back"], muscle: "Abdomen Seguro", sets: 3, reps: 10, kg: 0, safe: true },
+    { id: "peso_muerto_conv", name: "Peso Muerto Convencional", muscleKey: "back", primaryMuscles: ["hamstrings", "glutes", "lower_back"], synergistMuscles: ["traps", "forearms", "quads"], muscle: "Cadena Posterior", sets: 3, reps: 5, kg: 40, safe: false, safeAlt: "bird_dog_glute_bridge", reason: "Bloqueado en Fase 1 por carga axial L1–S1" },
+    { id: "sentadilla_barra_tras", name: "Sentadilla Barra Trasera", muscleKey: "quads", primaryMuscles: ["quads", "glutes"], synergistMuscles: ["adductors", "lower_back"], muscle: "Piernas", sets: 3, reps: 8, kg: 37.5, safe: false, safeAlt: "bulgarian_split_squat", reason: "Bloqueado en Fase 1 · usar Búlgara" }
   ];
+
+  const MUSCLE_GROUPS = {
+    chest: { name: "Pecho", t90: 56 },
+    shoulders: { name: "Hombros", t90: 46 },
+    biceps: { name: "Bíceps", t90: 46 },
+    triceps: { name: "Tríceps", t90: 46 },
+    forearms: { name: "Antebrazos", t90: 38 },
+    traps: { name: "Trapecio y Espalda Alta", t90: 56 },
+    lats: { name: "Dorsales", t90: 56 },
+    lower_back: { name: "Lumbares", t90: 62 },
+    core: { name: "Abdomen y Core", t90: 38 },
+    glutes: { name: "Glúteos", t90: 62 },
+    quads: { name: "Cuádriceps", t90: 68 },
+    hamstrings: { name: "Isquiotibiales", t90: 68 },
+    adductors: { name: "Aductores", t90: 56 },
+    calves: { name: "Gemelos", t90: 38 }
+  };
+  let selectedMuscle3D = null; // { group, side }
 
   // Authentic food rows preserving NULL where micronutrient was not measured in ARGENFOODS/OFF
   const FOODS = [
@@ -716,6 +734,209 @@
     return { cls: "green", color: out ? "#006b26" : "#30d158", label: "Óptima" };
   }
 
+  function classifyVertex3D(nx, ny, nz, normZ) {
+    const side = nx >= 0 ? "left" : "right";
+    const ax = Math.abs(nx);
+    if (ny > 0.865 || ny < 0.055) return { group: null, side };
+    if (ny >= 0.45 && ny <= 0.59 && ax > 0.23) return { group: null, side };
+    const armThresh = 0.105 + Math.max(0, (0.76 - ny) * 0.35);
+    if (ny >= 0.52 && ny <= 0.855 && ax > armThresh) {
+      if (ny >= 0.76) return { group: "shoulders", side };
+      if (ny >= 0.63) return { group: normZ >= -0.05 ? "biceps" : "triceps", side };
+      return { group: "forearms", side };
+    }
+    if (ny >= 0.53) {
+      if (ny >= 0.79 && (normZ < 0.35 || ny > 0.82)) return { group: "traps", side };
+      if (ny >= 0.675 && ny < 0.795 && normZ > 0.05) return { group: "chest", side };
+      if (ny >= 0.625 && ny < 0.79 && normZ <= 0.05) return { group: "lats", side };
+      if (normZ > -0.05) return { group: "core", side };
+      return { group: "lower_back", side };
+    }
+    if (ny >= 0.43 && normZ < 0.05) return { group: "glutes", side };
+    if (ny >= 0.33 && ny < 0.47 && ax <= 0.055) return { group: "adductors", side };
+    if (ny >= 0.27) return { group: normZ >= -0.05 ? "quads" : "hamstrings", side };
+    if (ny >= 0.075 && ny < 0.265) return { group: "calves", side };
+    return { group: null, side };
+  }
+
+  function computeMuscleFatigueMap(nowMs = Date.now()) {
+    const d = deriveState();
+    const mealsTot = getMealTotals();
+    let mod = 1.0;
+    const modifiers = [];
+    if (d.sleepDebt < 0.5) { mod += 0.06; modifiers.push("Sueño óptimo (+6%)"); }
+    else if (d.sleepDebt >= 3.0) { mod -= 0.18; modifiers.push("Deuda de sueño alta (−18%)"); }
+    else if (d.sleepDebt >= 1.5) { mod -= 0.10; modifiers.push("Deuda de sueño (−10%)"); }
+    if (state.meals && state.meals.length) {
+      const pRatio = d.targets.proteinG > 0 ? mealsTot.prot / d.targets.proteinG : 1;
+      if (pRatio >= 0.85) { mod += 0.05; modifiers.push("Proteína alta (+5%)"); }
+      else if (pRatio < 0.55) { mod -= 0.08; modifiers.push("Proteína baja (−8%)"); }
+    }
+    if (state.objective === "definicion") { mod -= 0.05; modifiers.push("Déficit (−5%)"); }
+    if (d.targets.waterTargetMl > 0 && state.waterMl / d.targets.waterTargetMl >= 0.80) { mod += 0.03; modifiers.push("Hidratación (+3%)"); }
+    if (mealsTot.covByKey.mag >= 60 && mealsTot.mag < 240) { mod -= 0.05; modifiers.push("Magnesio bajo (−5%)"); }
+    if (d.ageYears < 20) { mod += 0.05; modifiers.push("Edad <20 (+5%)"); }
+    else if (d.ageYears > 35) { mod -= 0.04; modifiers.push("Edad >35 (−4%)"); }
+    const readinessMult = Math.min(1.25, Math.max(0.75, mod));
+    const burdenScale = 2.0 - Math.min(1.20, Math.max(0.80, readinessMult));
+
+    const leftEv = {}, rightEv = {};
+    for (const k of Object.keys(MUSCLE_GROUPS)) { leftEv[k] = []; rightEv[k] = []; }
+    const addEv = (g, side, ev) => {
+      if (!leftEv[g]) return;
+      if (side === "left" || side === "bilateral") leftEv[g].push(ev);
+      if (side === "right" || side === "bilateral") rightEv[g].push(ev);
+    };
+
+    for (const wo of (state.workoutHistory || [])) {
+      if (typeof wo === "number" || !wo.exercises) continue;
+      const hrsAgo = (nowMs - (wo.finishedAtMs || nowMs)) / 3600000;
+      if (hrsAgo < -0.05 || hrsAgo > 240) continue;
+      const effHrs = Math.max(0, hrsAgo);
+      for (const ex of wo.exercises) {
+        const def = EXERCISE_CATALOG.find((e) => e.id === ex.id);
+        if (!def) continue;
+        for (const s of (ex.sets || [])) {
+          if (s.done === false) continue;
+          const repScale = Math.min(1.35, Math.max(0.75, (s.reps || 10) / 10));
+          const baseLoad = 18.5 * repScale;
+          const side = s.side || "bilateral";
+          const seen = new Set();
+          for (const g of (def.primaryMuscles || [])) {
+            if (!seen.has(g)) { seen.add(g); addEv(g, side, { hrsAgo: effHrs, load: baseLoad, ecc: baseLoad * 0.42, label: def.name }); }
+          }
+          for (const g of (def.synergistMuscles || [])) {
+            if (!seen.has(g)) { seen.add(g); addEv(g, side, { hrsAgo: effHrs, load: baseLoad * 0.50, ecc: baseLoad * 0.20, label: def.name }); }
+          }
+        }
+      }
+    }
+
+    for (const c of (state.cardioHistory || [])) {
+      const ts = c.finishedAtMs || (c.date ? Date.parse(c.date + "T12:00:00Z") : nowMs);
+      const hrsAgo = (nowMs - ts) / 3600000;
+      if (hrsAgo < -0.05 || hrsAgo > 168) continue;
+      const effHrs = Math.max(0, hrsAgo);
+      const mins = Math.max(1, (c.movingSec || 600) / 60);
+      const elevBoost = 1 + Math.min(0.45, (c.elevGainM || 0) / 250);
+      const baseC = Math.min(75, (mins / 25) * 34 * elevBoost);
+      const lbl = (CARDIO_MODES[c.activity] || CARDIO_MODES.correr).label;
+      const wMap = c.activity === "bici"
+        ? [["quads", 1], ["glutes", 0.7], ["calves", 0.55], ["hamstrings", 0.45]]
+        : (c.activity === "caminar"
+          ? [["calves", 0.4], ["quads", 0.3], ["glutes", 0.25]]
+          : [["quads", 1], ["calves", 1], ["hamstrings", 0.8], ["glutes", 0.75], ["lower_back", 0.25]]);
+      for (const [g, w] of wMap) addEv(g, "bilateral", { hrsAgo: effHrs, load: baseC * w, ecc: baseC * w * 0.35, label: lbl });
+    }
+
+    const evalSide = (g, events) => {
+      const t90 = MUSCLE_GROUPS[g].t90;
+      const tau = t90 / 2.303;
+      const fatAt = (offset) => {
+        let sum = 0;
+        for (const ev of events) {
+          const t = Math.max(0, ev.hrsAgo + offset);
+          const acute = ev.load * Math.exp(-t / tau);
+          const doms = ev.ecc * (t / 28) * Math.exp(1 - t / 28);
+          sum += (acute + doms) * burdenScale;
+        }
+        if (g === "lower_back") {
+          if (state.spinePain >= 4) sum = Math.max(sum, 78);
+          else if (state.spinePain >= 2) sum = Math.max(sum, 40);
+        }
+        return Math.min(100, Math.max(0, sum));
+      };
+      const curFat = fatAt(0);
+      const recPct = Math.max(0, Math.min(100, 100 - curFat));
+      const latest = events.length ? events.reduce((a, b) => (a.hrsAgo < b.hrsAgo ? a : b)) : null;
+      let visualState = "neutral", greenRem = null, greenFade = 0;
+      if (curFat >= 65) visualState = "rest_required";
+      else if (curFat >= 35) visualState = "moderate";
+      else if (curFat >= 5) visualState = "mild";
+      else if (latest) {
+        let hrsSince = 0;
+        for (let st = 0.5; st <= 18; st += 0.5) {
+          if (fatAt(-st) >= 5) break;
+          hrsSince = st;
+        }
+        if (hrsSince < 18) {
+          visualState = "just_recovered";
+          greenRem = Math.max(0, 18 - hrsSince);
+          greenFade = Math.max(0.15, 1 - hrsSince / 18);
+        }
+      }
+      let hrsReady = 0, hrsNotRed = 0;
+      if (curFat >= 5) {
+        for (let h = 1; h <= 168; h++) if (fatAt(h) < 5) { hrsReady = h; break; }
+        if (!hrsReady) hrsReady = 168;
+      }
+      if (curFat >= 65) {
+        for (let h = 1; h <= 120; h++) if (fatAt(h) < 65) { hrsNotRed = h; break; }
+        if (!hrsNotRed) hrsNotRed = 72;
+      }
+      return { fatiguePct: curFat, recoveryPct: recPct, visualState, greenWindowHoursRemaining: greenRem, greenFade, hoursUntilReady: hrsReady, hoursUntilNotRed: hrsNotRed, lastStimulusLabel: latest ? latest.label : null, lastStimulusHoursAgo: latest ? latest.hrsAgo : null };
+    };
+
+    const out = {};
+    for (const g of Object.keys(MUSCLE_GROUPS)) {
+      const l = evalSide(g, leftEv[g]);
+      const r = evalSide(g, rightEv[g]);
+      const combined = l.fatiguePct >= r.fatiguePct ? l : r;
+      out[g] = { group: g, name: MUSCLE_GROUPS[g].name, left: l, right: r, combined, isAsymmetric: Math.abs(l.fatiguePct - r.fatiguePct) >= 12, activeModifiers: modifiers };
+    }
+    return out;
+  }
+
+  function isExerciseBlockedByFatigue(def, map) {
+    let worstHrs = 0, worstName = null;
+    for (const g of (def.primaryMuscles || [])) {
+      const st = map[g];
+      if (st && st.combined.visualState === "rest_required" && st.combined.hoursUntilNotRed >= worstHrs) {
+        worstHrs = st.combined.hoursUntilNotRed;
+        worstName = st.name;
+      }
+    }
+    return { blocked: Boolean(worstName), muscleName: worstName, hoursUntilNotRed: worstHrs };
+  }
+
+  function suggestedFreshSubstitute(def, map, excludeIds = new Set()) {
+    return EXERCISE_CATALOG.find((cand) => cand.safe && cand.id !== def.id && !excludeIds.has(cand.id) && !isExerciseBlockedByFatigue(cand, map).blocked)
+      || EXERCISE_CATALOG.find((cand) => cand.safe && cand.id !== def.id && !isExerciseBlockedByFatigue(cand, map).blocked)
+      || null;
+  }
+
+  function renderSelectedMuscleCard() {
+    const el = document.getElementById("body3dMuscleCard");
+    if (!el) return;
+    if (!selectedMuscle3D || !MUSCLE_GROUPS[selectedMuscle3D.group]) {
+      el.style.display = "none";
+      return;
+    }
+    const map = computeMuscleFatigueMap();
+    const st = map[selectedMuscle3D.group];
+    const sideSt = st.isAsymmetric ? (selectedMuscle3D.side === "left" ? st.left : st.right) : st.combined;
+    const sideLbl = st.isAsymmetric ? (selectedMuscle3D.side === "left" ? " (Izq.)" : " (Der.)") : "";
+    const stateLabels = { neutral: "Recuperado", just_recovered: "Recién recuperado", mild: "Desgaste leve", moderate: "Desgaste moderado", rest_required: "Reposo sí o sí" };
+    const timeNote = sideSt.greenWindowHoursRemaining !== null
+      ? `Ventana verde: ${Math.round(sideSt.greenWindowHoursRemaining)} h restantes`
+      : (sideSt.hoursUntilReady > 0 ? `Listo en ~${Math.round(sideSt.hoursUntilReady)} h` : "Listo para entrenar");
+
+    el.style.display = "block";
+    el.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px">
+        <strong style="font-size:13.5px">${st.name}${sideLbl}</strong>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="muscle-state-pill ${sideSt.visualState}">${stateLabels[sideSt.visualState]}</span>
+          <button class="mini-btn" id="btnCloseMuscleCard" aria-label="Cerrar" style="padding:2px 7px;min-height:24px">×</button>
+        </div>
+      </div>
+      <div class="mono" style="font-size:12px;font-weight:700;margin-bottom:3px">Recuperación: ${Math.round(sideSt.recoveryPct)}% · ${timeNote}</div>
+      ${sideSt.lastStimulusLabel ? `<div class="muted" style="font-size:11.5px">Último estímulo: ${sideSt.lastStimulusLabel} (hace ${Math.max(1, Math.round(sideSt.lastStimulusHoursAgo || 0))} h)</div>` : `<div class="muted" style="font-size:11.5px">Sin fatiga acumulada reciente.</div>`}
+      ${st.activeModifiers.length ? `<div class="muted" style="font-size:11px;margin-top:3px">Factores: ${st.activeModifiers.join(" · ")}</div>` : ""}`;
+    const btnClose = el.querySelector("#btnCloseMuscleCard");
+    if (btnClose) btnClose.addEventListener("click", () => { selectedMuscle3D = null; renderSelectedMuscleCard(); });
+  }
+
   // ================= RENDER HOME =================
   function renderHome() {
     const d = deriveState();
@@ -797,6 +1018,8 @@
       : `<div class="muted" style="font-size:12.5px">Todo al día. Seguí con tu rutina y registros reales.</div>`;
 
     if (window.updateGuzzfitSpineColor) window.updateGuzzfitSpineColor(st.color);
+    if (window.updateGuzzfit3DHeatmap) window.updateGuzzfit3DHeatmap();
+    renderSelectedMuscleCard();
   }
 
   // ================= HIDDEN FITIA PRO NUTRITION SCREEN =================
@@ -1330,19 +1553,26 @@
     document.getElementById("btnToggleEditRoutine").textContent = isEditingRoutine ? "Listo" : "Editar";
     document.getElementById("btnAddExercise").style.display = isEditingRoutine ? "inline-flex" : "none";
 
+    const fatigueMap = computeMuscleFatigueMap();
+    const usedSubs = new Set(state.routine.map((r) => r.id));
     listEl.innerHTML = state.routine.map((slot, idx) => {
       const def = EXERCISE_CATALOG.find((e) => e.id === slot.id) || EXERCISE_CATALOG[0];
       const bonus = emphasis[def.muscleKey] || 0;
       const effSets = slot.sets + bonus;
+      const fCheck = isExerciseBlockedByFatigue(def, fatigueMap);
+      const freshSub = fCheck.blocked ? suggestedFreshSubstitute(def, fatigueMap, usedSubs) : null;
+      if (freshSub) usedSubs.add(freshSub.id);
       return `
-        <div class="ex-row">
+        <div class="ex-row ${fCheck.blocked ? "fatigue-blocked" : ""}">
           <div class="ex-row-top">
             <div>
-              <div class="ex-name">${def.name} ${bonus > 0 ? `<span class="pr-badge" style="background:var(--accent);color:#fff">+${bonus} obj.</span>` : ""}</div>
+              <div class="ex-name">${def.name} ${bonus > 0 ? `<span class="pr-badge" style="background:var(--accent);color:#fff">+${bonus} obj.</span>` : ""} ${fCheck.blocked ? `<span class="pr-badge" style="background:var(--red);color:#fff">Reposo sí o sí</span>` : ""}</div>
               <div class="ex-sub mono">${effSets} series × ${slot.reps} reps · ${slot.kg > 0 ? slot.kg + " kg" : "Peso corporal"}</div>
+              ${fCheck.blocked ? `<div class="ex-sub" style="color:var(--red);margin-top:3px">${fCheck.muscleName} en rojo (~${Math.max(1, Math.round(fCheck.hoursUntilNotRed))} h). ${freshSub ? `Sustituido auto por ${freshSub.name} al iniciar.` : "Pausado hoy."}</div>` : ""}
             </div>
-            <span class="dot ${spineStatus().cls}"></span>
+            <span class="dot ${fCheck.blocked ? "red" : spineStatus().cls}"></span>
           </div>
+          ${fCheck.blocked && freshSub && !isEditingRoutine ? `<div style="margin-top:6px"><button class="mini-btn" data-use-fresh="${idx}:${freshSub.id}" style="border-color:var(--accent);color:var(--accent)">Aplicar reemplazo: ${freshSub.name}</button></div>` : ""}
           ${isEditingRoutine ? `
             <div class="ex-edit-controls">
               <button class="mini-btn" data-swap="${idx}">Cambiar</button>
@@ -1355,6 +1585,12 @@
             </div>` : ""}
         </div>`;
     }).join("");
+
+    listEl.querySelectorAll("[data-use-fresh]").forEach((b) => b.addEventListener("click", () => {
+      const [iStr, newId] = b.dataset.useFresh.split(":");
+      const def = EXERCISE_CATALOG.find((e) => e.id === newId);
+      if (def) { state.routine[Number(iStr)] = { id: def.id, sets: def.sets, reps: def.reps, kg: def.kg }; saveState(); renderTrain(); renderHome(); }
+    }));
 
     listEl.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => { state.routine.splice(Number(b.dataset.del), 1); saveState(); renderTrain(); renderHome(); }));
     listEl.querySelectorAll("[data-up]").forEach((b) => b.addEventListener("click", () => { const i = Number(b.dataset.up); [state.routine[i - 1], state.routine[i]] = [state.routine[i], state.routine[i - 1]]; saveState(); renderTrain(); }));
@@ -1395,17 +1631,30 @@
   function startWorkout() {
     if (!state.activeWorkout) {
       const d = deriveState();
+      const fatigueMap = computeMuscleFatigueMap();
+      const chosenIds = new Set();
+      const activeExercises = [];
+      for (const slot of state.routine) {
+        let def = EXERCISE_CATALOG.find((e) => e.id === slot.id) || EXERCISE_CATALOG[0];
+        let effSlot = slot;
+        const fCheck = isExerciseBlockedByFatigue(def, fatigueMap);
+        if (fCheck.blocked) {
+          const sub = suggestedFreshSubstitute(def, fatigueMap, chosenIds);
+          if (!sub || chosenIds.has(sub.id)) continue;
+          def = sub;
+          effSlot = { id: sub.id, sets: sub.sets, reps: sub.reps, kg: sub.kg };
+        }
+        chosenIds.add(def.id);
+        const effSets = effSlot.sets + (d.emphasis[def.muscleKey] || 0);
+        activeExercises.push({
+          id: effSlot.id,
+          sets: Array.from({ length: effSets }, () => ({ kg: effSlot.kg, reps: effSlot.reps, side: "bilateral", done: false }))
+        });
+      }
       state.activeWorkout = {
         startedAt: Date.now(),
         restEndsAt: null,
-        exercises: state.routine.map((slot) => {
-          const def = EXERCISE_CATALOG.find((e) => e.id === slot.id) || EXERCISE_CATALOG[0];
-          const effSets = slot.sets + (d.emphasis[def.muscleKey] || 0);
-          return {
-            id: slot.id,
-            sets: Array.from({ length: effSets }, () => ({ kg: slot.kg, reps: slot.reps, done: false }))
-          };
-        })
+        exercises: activeExercises
       };
       saveState();
       updateActiveBar();
@@ -1431,9 +1680,17 @@
       </div>
       ${aw.exercises.map((ex, ei) => {
         const def = EXERCISE_CATALOG.find((e) => e.id === ex.id) || EXERCISE_CATALOG[0];
+        const curSide = (ex.sets[0] && ex.sets[0].side) || "bilateral";
         return `
           <div class="ex-row">
-            <div class="ex-name">${def.name}</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
+              <div class="ex-name">${def.name}</div>
+              ${def.unilateral ? `<div style="display:flex;gap:3px">
+                <button class="mini-btn ${curSide === "left" ? "active" : ""}" data-ex-side="${ei}:left" style="padding:2px 6px;min-height:24px;font-size:10px">Izq</button>
+                <button class="mini-btn ${curSide === "right" ? "active" : ""}" data-ex-side="${ei}:right" style="padding:2px 6px;min-height:24px;font-size:10px">Der</button>
+                <button class="mini-btn ${curSide === "bilateral" ? "active" : ""}" data-ex-side="${ei}:bilateral" style="padding:2px 6px;min-height:24px;font-size:10px">I=D</button>
+              </div>` : ""}
+            </div>
             <table class="set-table">
               <thead><tr><th>Serie</th><th>kg</th><th>Reps</th><th>✓</th></tr></thead>
               <tbody>
@@ -1449,6 +1706,11 @@
           </div>`;
       }).join("")}
     `, (root) => {
+      root.querySelectorAll("[data-ex-side]").forEach((btn) => btn.addEventListener("click", () => {
+        const [eiStr, side] = btn.dataset.exSide.split(":");
+        for (const s of state.activeWorkout.exercises[Number(eiStr)].sets) s.side = side;
+        saveState(); openActiveWorkoutSheet();
+      }));
       root.querySelectorAll("[data-done]").forEach((btn) => btn.addEventListener("click", () => {
         const [ei, si] = btn.dataset.done.split(":").map(Number);
         const set = state.activeWorkout.exercises[ei].sets[si];
@@ -1508,7 +1770,7 @@
           exercises: exSummary
         });
         state.activeWorkout = null;
-        saveState(); updateActiveBar(); renderHome(); renderLab(); closeSheet();
+        saveState(); updateActiveBar(); renderHome(); renderTrain(); renderLab(); closeSheet();
         showToast("Entrenamiento guardado");
       });
     });
@@ -2538,10 +2800,10 @@
     renderer.outputEncoding = THREE.sRGBEncoding;
     host.appendChild(renderer.domElement);
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.72));
-    const key = new THREE.DirectionalLight(0xffffff, 1.35); key.position.set(2.5, 4.0, 3.5); scene.add(key);
-    const fill = new THREE.DirectionalLight(0x93c5fd, 0.75); fill.position.set(-2.5, 2.0, 2.5); scene.add(fill);
-    const rim = new THREE.DirectionalLight(0x3b82f6, 1.15); rim.position.set(-2.0, 2.5, -3.0); scene.add(rim);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.44));
+    const key = new THREE.DirectionalLight(0xffffff, 0.72); key.position.set(2.5, 4.0, 3.5); scene.add(key);
+    const fill = new THREE.DirectionalLight(0xdbeafe, 0.32); fill.position.set(-2.5, 2.0, 2.5); scene.add(fill);
+    const rim = new THREE.DirectionalLight(0x93c5fd, 0.36); rim.position.set(-2.0, 2.5, -3.0); scene.add(rim);
 
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.54, 0.59, 64), new THREE.MeshBasicMaterial({ color: 0x3b82f6, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
     ring.rotation.x = -Math.PI / 2; ring.position.y = 0.01;
@@ -2561,7 +2823,40 @@
 
     let currentMesh = null;
     let calibMeta = null;
+    let vertexMeta = null; // [{ group, side }]
     const loader = new THREE.GLTFLoader();
+
+    function colorForMuscleSide(sideSt) {
+      const base = [0.76, 0.79, 0.84]; // Blanco / neutro base sin saturar luz
+      if (!sideSt || sideSt.visualState === "neutral") return base;
+      if (sideSt.visualState === "just_recovered") {
+        const f = Math.max(0.15, Math.min(1.0, sideSt.greenFade || 1.0));
+        return [base[0] + (0.08 - base[0]) * f, base[1] + (0.76 - base[1]) * f, base[2] + (0.28 - base[2]) * f];
+      }
+      if (sideSt.visualState === "mild") return [0.96, 0.76, 0.02];
+      if (sideSt.visualState === "moderate") return [0.96, 0.44, 0.0];
+      return [0.90, 0.06, 0.06];
+    }
+
+    window.updateGuzzfit3DHeatmap = function () {
+      if (!currentMesh || !vertexMeta || !currentMesh.geometry) return;
+      const colorAttr = currentMesh.geometry.getAttribute("color");
+      if (!colorAttr) return;
+      const map = computeMuscleFatigueMap();
+      const arr = colorAttr.array;
+      for (let i = 0; i < vertexMeta.length; i++) {
+        const vm = vertexMeta[i];
+        let rgb = [0.76, 0.79, 0.84];
+        if (vm.group && map[vm.group]) {
+          const st = map[vm.group];
+          rgb = colorForMuscleSide(vm.side === "left" ? st.left : st.right);
+        }
+        arr[i * 3] = rgb[0];
+        arr[i * 3 + 1] = rgb[1];
+        arr[i * 3 + 2] = rgb[2];
+      }
+      colorAttr.needsUpdate = true;
+    };
 
     function setMorph(dict, inf, name, val) {
       if (dict && Object.prototype.hasOwnProperty.call(dict, name)) inf[dict[name]] = val;
@@ -2616,10 +2911,24 @@
         calibMeta = (gltf.parser && gltf.parser.json && gltf.parser.json.asset && gltf.parser.json.asset.extras && gltf.parser.json.asset.extras.calibration) || null;
         gltf.scene.traverse((obj) => {
           if (obj.isMesh) {
+            const posAttr = obj.geometry.getAttribute("position");
+            const normAttr = obj.geometry.getAttribute("normal");
+            const vCount = posAttr ? posAttr.count : 0;
+            const hBase = (calibMeta && calibMeta.baseHeightCm ? calibMeta.baseHeightCm / 100 : 1.748);
+            vertexMeta = [];
+            const colors = new Float32Array(vCount * 3);
+            for (let i = 0; i < vCount; i++) {
+              const x = posAttr.getX(i), y = posAttr.getY(i), z = posAttr.getZ(i);
+              const nz = normAttr ? normAttr.getZ(i) : (z >= 0.03 ? 0.8 : -0.8);
+              vertexMeta.push(classifyVertex3D(x / hBase, y / hBase, z / hBase, nz));
+              colors[i * 3] = 0.83; colors[i * 3 + 1] = 0.85; colors[i * 3 + 2] = 0.88;
+            }
+            obj.geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
             obj.material = new THREE.MeshStandardMaterial({
-              color: 0x525866,
-              metalness: 0.22,
-              roughness: 0.50,
+              color: 0xffffff,
+              vertexColors: true,
+              metalness: 0.05,
+              roughness: 0.72,
               morphTargets: true
             });
             currentMesh = obj;
@@ -2627,6 +2936,7 @@
         });
         pivot.add(gltf.scene);
         window.applyGuzzfitBodyProportions();
+        window.updateGuzzfit3DHeatmap();
       });
     };
 
@@ -2653,7 +2963,21 @@
         pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
         raycaster.setFromCamera(pointer, camera);
         const hits = raycaster.intersectObjects(pivot.children, true);
-        if (hits.length > 0 && hits[0].object.userData && hits[0].object.userData.isSpine) openSpineSheet();
+        if (hits.length > 0) {
+          const hit = hits[0];
+          if (hit.object.userData && hit.object.userData.isSpine) {
+            openSpineSheet();
+          } else if (hit.object === currentMesh) {
+            const localPt = currentMesh.worldToLocal(hit.point.clone());
+            const hBase = (calibMeta && calibMeta.baseHeightCm ? calibMeta.baseHeightCm / 100 : 1.748);
+            const normZ = hit.face && hit.face.normal ? hit.face.normal.z : (localPt.z >= 0.03 ? 0.8 : -0.8);
+            const cls = classifyVertex3D(localPt.x / hBase, localPt.y / hBase, localPt.z / hBase, normZ);
+            if (cls.group) {
+              selectedMuscle3D = cls;
+              renderSelectedMuscleCard();
+            }
+          }
+        }
       }
     });
 
@@ -2679,7 +3003,7 @@
   }
 
   window.findNearestMuscle = function (x, y) { return (x < -500 || y < -500) ? null : "Pectoral"; };
-  window.__GUZZFIT_EXPORT__ = { deriveState, evaluateWeightPlausibility, parseVolumetricText };
+  window.__GUZZFIT_EXPORT__ = { deriveState, evaluateWeightPlausibility, parseVolumetricText, computeMuscleFatigueMap, classifyVertex3D };
 
   updateActiveBar();
   renderHome();

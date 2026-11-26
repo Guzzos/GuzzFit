@@ -44,6 +44,7 @@ public final class DailyStore {
     public var recentRunMinutesByLogicalDate: [String: Double] = [:]
     public private(set) var cardioHistory: [CardioSessionRecord] = []
     public var biomarkerLabs: BiomarkerLabValues = BiomarkerLabValues()
+    public private(set) var muscleFatigueMap: [AnatomicalMuscleGroup: MuscleGroupStatus] = [:]
     public private(set) var derivedState: DerivedState = DerivedStateEngine.derive(
         profile: AthleteBaselineProfile(),
         events: DerivedEventLog()
@@ -288,6 +289,22 @@ public final class DailyStore {
         athleteGoal.targetBodyFatPct = nextDerived.autoTargetBodyFatPct
         snapshot.sex = athleteGoal.sex == .male ? .male : .female
         snapshot.sleepDebtHours = nextDerived.sleep.ewmaDebtHours
+
+        let fatigueInput = MuscleFatigueInput(
+            workoutSets: allWorkouts,
+            cardioSessions: cardioHistory,
+            sleepDebtHours: nextDerived.sleep.ewmaDebtHours,
+            proteinRatio: nextDerived.nutritionTargets.proteinG > 0 ? (totalProt / nextDerived.nutritionTargets.proteinG) : 1.0,
+            hasMealsLogged: !todayMeals.isEmpty,
+            isDeficit: athleteGoal.objective == .fatLossClean,
+            hydrationRatio: nextDerived.nutritionTargets.hydrationTargetMl > 0 ? (waterIntakeMlToday / nextDerived.nutritionTargets.hydrationTargetMl) : 1.0,
+            lowMagnesium: intake.coveragePct(for: "magnesium") >= 60.0 && intake.magnesiumMg < 240.0,
+            ageYears: nextDerived.resolvedAgeYears,
+            spinePain: snapshot.latestPainScore,
+            now: now
+        )
+        muscleFatigueMap = MuscleFatigueEngine.evaluate(fatigueInput)
+        bodyMapDataVersion &+= 1
     }
 
     public func buildFullHistoryJSONData(now: Date = Date()) -> Data? {

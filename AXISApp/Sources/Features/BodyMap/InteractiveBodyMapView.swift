@@ -115,6 +115,7 @@ public struct InteractiveBodyMapView: View {
     @State private var zoomRegion: BodyRegionZoom = .todo
     @State private var overlayMode: BodyOverlayMode = .fatigue
     @State private var selectedZoneId: String?
+    @State private var selectedMuscle3D: (group: AnatomicalMuscleGroup, side: BodySide)?
     @State private var showSpineCheckIn: Bool = false
     @State private var cachedVersion: Int = -1
     @State private var cachedMetrics: [String: BodyZoneRenderMetric] = [:]
@@ -147,7 +148,11 @@ public struct InteractiveBodyMapView: View {
                         spineTrafficLight: dailyStore.prescription.spineTrafficLight,
                         isOutdoorHighContrast: palette.isOutdoorHighContrast,
                         measurements: settingsStore.bodyMeasurements,
-                        sex: dailyStore.athleteGoal.sex
+                        sex: dailyStore.athleteGoal.sex,
+                        muscleFatigueMap: dailyStore.muscleFatigueMap,
+                        onSelectMuscle: { grp, side in
+                            selectedMuscle3D = (grp, side)
+                        }
                     )
                     .frame(height: isExpanded ? 340 : 220)
                     #else
@@ -183,7 +188,11 @@ public struct InteractiveBodyMapView: View {
                         .stroke(palette.hairline, lineWidth: 1)
                 )
 
-                if selectedZoneId != nil {
+                muscleLegendRow
+
+                if let sel = selectedMuscle3D, let status = dailyStore.muscleFatigueMap[sel.group] {
+                    selectedMuscle3DDetailStrip(group: sel.group, side: sel.side, status: status)
+                } else if selectedZoneId != nil {
                     selectedZoneDetailStrip
                 }
             }
@@ -197,6 +206,95 @@ public struct InteractiveBodyMapView: View {
         .onChange(of: dataVersion) { _, newVersion in
             recomputeMetricsIfNeeded(for: newVersion)
         }
+    }
+
+    private var muscleLegendRow: some View {
+        HStack(spacing: 10) {
+            legendDot("Base", Color(red: 0.83, green: 0.85, blue: 0.88))
+            legendDot("Listo", palette.trafficGreen)
+            legendDot("Leve", palette.trafficYellow)
+            legendDot("Mod.", Color.orange)
+            legendDot("Reposo", palette.trafficRed)
+            Spacer()
+            Text("Tocá un músculo")
+                .font(.caption2)
+                .foregroundStyle(palette.textSecondary)
+        }
+        .padding(.top, 2)
+    }
+
+    private func legendDot(_ title: String, _ color: Color) -> some View {
+        HStack(spacing: 4) {
+            Circle().fill(color).frame(width: 7, height: 7)
+            Text(title).font(.caption2.weight(.semibold)).foregroundStyle(palette.textSecondary)
+        }
+    }
+
+    private func selectedMuscle3DDetailStrip(group: AnatomicalMuscleGroup, side: BodySide, status: MuscleGroupStatus) -> some View {
+        let sideState: MuscleSideState = {
+            if !status.isAsymmetric { return status.combined }
+            return side == .left ? status.left : status.right
+        }()
+        let sideTitle = status.isAsymmetric ? " (\(side == .left ? "Izq." : "Der."))" : ""
+        let pillColor: Color = {
+            switch sideState.visualState {
+            case .neutral: return palette.textSecondary
+            case .justRecovered: return palette.trafficGreen
+            case .mild: return palette.trafficYellow
+            case .moderate: return .orange
+            case .restRequired: return palette.trafficRed
+            }
+        }()
+
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("\(group.displayNameEs)\(sideTitle)")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(palette.textPrimary)
+                Spacer()
+                Text(sideState.visualState.labelEs)
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(pillColor)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(pillColor.opacity(0.16))
+                    .clipShape(Capsule())
+                Button {
+                    selectedMuscle3D = nil
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(palette.textSecondary)
+                }
+                .buttonStyle(.plain)
+            }
+            HStack(spacing: 12) {
+                Text("Recuperación: \(Int(sideState.recoveryPct.rounded()))%")
+                    .font(.caption.weight(.semibold).monospacedDigit())
+                if let greenRem = sideState.greenWindowHoursRemaining {
+                    Text("Ventana verde: \(Int(greenRem.rounded())) h")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(palette.trafficGreen)
+                } else if sideState.hoursUntilReady > 0 {
+                    Text("Listo en ~\(Int(sideState.hoursUntilReady.rounded())) h")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(palette.textSecondary)
+                }
+                if let stim = sideState.lastStimulusLabel {
+                    Text("Último: \(stim)")
+                        .font(.caption)
+                        .foregroundStyle(palette.textSecondary)
+                        .lineLimit(1)
+                }
+            }
+            if !status.activeModifiers.isEmpty {
+                Text("Factores: \(status.activeModifiers.joined(separator: " · "))")
+                    .font(.caption2)
+                    .foregroundStyle(palette.textSecondary)
+            }
+        }
+        .padding(10)
+        .background(palette.surfaceElevated)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
     private var headerRow: some View {
@@ -674,6 +772,11 @@ private struct GLBCalibrationMeta: Sendable {
 private enum GLBBodyMeshLoader {
     struct LoadedMesh: @unchecked Sendable {
         let geometry: SCNGeometry
+        let baseSources: [SCNGeometrySource]
+        let elements: [SCNGeometryElement]
+        let vertexPositions: [Float]
+        let vertexNormals: [Float]
+        let baseHeightM: Float
         let morpher: SCNMorpher?
         let calibration: GLBCalibrationMeta?
     }
@@ -767,8 +870,11 @@ private enum GLBBodyMeshLoader {
             dataStride: 12
         )
 
+        let baseFloats = posSlice.data.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
+        var normFloats: [Float] = []
         var sources: [SCNGeometrySource] = [posSource]
         if let normAccIdx = attrs["NORMAL"], let normSlice = sliceForAccessor(normAccIdx) {
+            normFloats = normSlice.data.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
             sources.append(SCNGeometrySource(
                 data: normSlice.data,
                 semantic: .normal,
@@ -779,6 +885,12 @@ private enum GLBBodyMeshLoader {
                 dataOffset: 0,
                 dataStride: 12
             ))
+        }
+        var maxY: Float = 1.65
+        var i = 1
+        while i < baseFloats.count {
+            if baseFloats[i] > maxY { maxY = baseFloats[i] }
+            i += 3
         }
 
         let element = SCNGeometryElement(
@@ -794,7 +906,6 @@ private enum GLBBodyMeshLoader {
         if let targets = prim["targets"] as? [[String: Int]],
            let extras = firstMesh["extras"] as? [String: Any],
            let targetNames = extras["targetNames"] as? [String] {
-            let baseFloats = posSlice.data.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
             var morphTargets: [SCNGeometry] = []
             for (i, target) in targets.enumerated() where i < targetNames.count {
                 guard let dIdx = target["POSITION"], let dSlice = sliceForAccessor(dIdx) else { continue }
@@ -827,7 +938,16 @@ private enum GLBBodyMeshLoader {
             }
         }
 
-        return LoadedMesh(geometry: geometry, morpher: morpher, calibration: calibration)
+        return LoadedMesh(
+            geometry: geometry,
+            baseSources: sources,
+            elements: [element],
+            vertexPositions: baseFloats,
+            vertexNormals: normFloats,
+            baseHeightM: maxY,
+            morpher: morpher,
+            calibration: calibration
+        )
     }
 
     private static func readUInt32(_ data: Data, at offset: Int) -> UInt32 {
@@ -849,6 +969,42 @@ private struct AxisSceneKitRepresentable: UIViewRepresentable {
     let spineTrafficLight: SpineTrafficLight
     let measurements: SettingsStore.BodyMeasurementsProfile
     let calibration: GLBCalibrationMeta?
+    let loadedMesh: GLBBodyMeshLoader.LoadedMesh?
+    let muscleFatigueMap: [AnatomicalMuscleGroup: MuscleGroupStatus]
+    let onSelectMuscle: (AnatomicalMuscleGroup, BodySide) -> Void
+
+    final class Coordinator: NSObject {
+        var loadedMesh: GLBBodyMeshLoader.LoadedMesh?
+        var onSelectMuscle: (AnatomicalMuscleGroup, BodySide) -> Void
+        init(loadedMesh: GLBBodyMeshLoader.LoadedMesh?, onSelectMuscle: @escaping (AnatomicalMuscleGroup, BodySide) -> Void) {
+            self.loadedMesh = loadedMesh
+            self.onSelectMuscle = onSelectMuscle
+        }
+
+        @objc func handleTap(_ gesture: UITapGestureRecognizer) {
+            guard let scnView = gesture.view as? SCNView else { return }
+            let loc = gesture.location(in: scnView)
+            let hits = scnView.hitTest(loc, options: [SCNHitTestOption.searchMode: SCNHitTestSearchMode.closest.rawValue])
+            guard let hit = hits.first(where: { $0.node.name == "MeshNode" }),
+                  let mesh = loadedMesh else { return }
+            let local = hit.localCoordinates
+            let h = Double(max(1.0, mesh.baseHeightM))
+            let n = hit.localNormal
+            let classified = MuscleFatigueEngine.classifyVertex3D(
+                nx: Double(local.x) / h,
+                ny: Double(local.y) / h,
+                nz: Double(local.z) / h,
+                normZ: Double(n.z)
+            )
+            if let grp = classified.group {
+                onSelectMuscle(grp, classified.side)
+            }
+        }
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(loadedMesh: loadedMesh, onSelectMuscle: onSelectMuscle)
+    }
 
     func makeUIView(context: Context) -> SCNView {
         let view = SCNView()
@@ -859,10 +1015,14 @@ private struct AxisSceneKitRepresentable: UIViewRepresentable {
         view.autoenablesDefaultLighting = true
         view.isPlaying = true
         view.backgroundColor = isOutdoorHighContrast ? UIColor(white: 0.96, alpha: 1.0) : UIColor.black
+        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handleTap(_:)))
+        view.addGestureRecognizer(tap)
         return view
     }
 
     func updateUIView(_ uiView: SCNView, context: Context) {
+        context.coordinator.loadedMesh = loadedMesh
+        context.coordinator.onSelectMuscle = onSelectMuscle
         if uiView.scene !== scene {
             uiView.scene = scene
         }
@@ -872,11 +1032,13 @@ private struct AxisSceneKitRepresentable: UIViewRepresentable {
             to: scene,
             spineTrafficLight: spineTrafficLight,
             measurements: measurements,
-            calibration: calibration
+            calibration: calibration,
+            loadedMesh: loadedMesh,
+            muscleFatigueMap: muscleFatigueMap
         )
     }
 
-    static func dismantleUIView(_ uiView: SCNView, coordinator: ()) {
+    static func dismantleUIView(_ uiView: SCNView, coordinator: Coordinator) {
         uiView.isPlaying = false
     }
 }
@@ -889,8 +1051,11 @@ private struct BodySceneKit3DView: View {
     let isOutdoorHighContrast: Bool
     let measurements: SettingsStore.BodyMeasurementsProfile
     let sex: AthleteSex
+    let muscleFatigueMap: [AnatomicalMuscleGroup: MuscleGroupStatus]
+    let onSelectMuscle: (AnatomicalMuscleGroup, BodySide) -> Void
 
     @State private var cachedScene: SCNScene?
+    @State private var loadedMeshState: GLBBodyMeshLoader.LoadedMesh?
     @State private var calibration: GLBCalibrationMeta?
     @State private var loadedSex: AthleteSex = .male
 
@@ -972,16 +1137,42 @@ private struct BodySceneKit3DView: View {
             to: s,
             spineTrafficLight: spineTrafficLight,
             measurements: measurements,
-            calibration: loaded?.calibration
+            calibration: loaded?.calibration,
+            loadedMesh: loaded,
+            muscleFatigueMap: muscleFatigueMap
         )
         return s
+    }
+
+    private static func colorForSideState(_ st: MuscleSideState?) -> (Float, Float, Float) {
+        let base: (Float, Float, Float) = (0.83, 0.85, 0.88) // Blanco / neutro base
+        guard let st else { return base }
+        switch st.visualState {
+        case .neutral:
+            return base
+        case .justRecovered:
+            let f = Float(max(0.15, min(1.0, st.greenFade)))
+            return (
+                base.0 + (0.19 - base.0) * f,
+                base.1 + (0.82 - base.1) * f,
+                base.2 + (0.35 - base.2) * f
+            )
+        case .mild:
+            return (1.0, 0.84, 0.04) // Amarillo
+        case .moderate:
+            return (1.0, 0.58, 0.0)  // Naranja
+        case .restRequired:
+            return (1.0, 0.23, 0.19) // Rojo
+        }
     }
 
     static func applyState(
         to scene: SCNScene,
         spineTrafficLight: SpineTrafficLight,
         measurements m: SettingsStore.BodyMeasurementsProfile,
-        calibration: GLBCalibrationMeta?
+        calibration: GLBCalibrationMeta?,
+        loadedMesh: GLBBodyMeshLoader.LoadedMesh? = nil,
+        muscleFatigueMap: [AnatomicalMuscleGroup: MuscleGroupStatus] = [:]
     ) {
         let spineColor: UIColor = {
             switch spineTrafficLight {
@@ -1003,8 +1194,46 @@ private struct BodySceneKit3DView: View {
         let hScale = m.isCustom ? Float(max(0.84, min(1.22, m.heightCm / baseH))) : 1.0
         bodyRoot.scale = SCNVector3(1.0, hScale, 1.0)
 
-        guard let meshNode = bodyRoot.childNode(withName: "MeshNode", recursively: false),
-              let morpher = meshNode.morpher else { return }
+        guard let meshNode = bodyRoot.childNode(withName: "MeshNode", recursively: false) else { return }
+
+        if let loadedMesh, !loadedMesh.vertexPositions.isEmpty {
+            let vCount = loadedMesh.vertexPositions.count / 3
+            var colors = [Float](repeating: 0.85, count: vCount * 3)
+            let h = Double(max(1.0, loadedMesh.baseHeightM))
+            let hasNorm = loadedMesh.vertexNormals.count == loadedMesh.vertexPositions.count
+            for idx in 0..<vCount {
+                let pOff = idx * 3
+                let nx = Double(loadedMesh.vertexPositions[pOff]) / h
+                let ny = Double(loadedMesh.vertexPositions[pOff + 1]) / h
+                let nz = Double(loadedMesh.vertexPositions[pOff + 2]) / h
+                let normZ = hasNorm ? Double(loadedMesh.vertexNormals[pOff + 2]) : (nz >= 0.03 ? 0.8 : -0.8)
+                let (grp, side) = MuscleFatigueEngine.classifyVertex3D(nx: nx, ny: ny, nz: nz, normZ: normZ)
+                let sideState: MuscleSideState? = grp.flatMap { g in
+                    guard let st = muscleFatigueMap[g] else { return nil }
+                    return side == .left ? st.left : st.right
+                }
+                let rgb = colorForSideState(sideState)
+                colors[pOff] = rgb.0
+                colors[pOff + 1] = rgb.1
+                colors[pOff + 2] = rgb.2
+            }
+            let cData = colors.withUnsafeBytes { Data($0) }
+            let colorSource = SCNGeometrySource(
+                data: cData,
+                semantic: .color,
+                vectorCount: vCount,
+                usesFloatComponents: true,
+                componentsPerVector: 3,
+                bytesPerComponent: 4,
+                dataOffset: 0,
+                dataStride: 12
+            )
+            let updatedGeo = SCNGeometry(sources: loadedMesh.baseSources + [colorSource], elements: loadedMesh.elements)
+            updatedGeo.materials = meshNode.geometry?.materials ?? []
+            meshNode.geometry = updatedGeo
+        }
+
+        guard let morpher = meshNode.morpher else { return }
 
         var weights: [String: CGFloat] = [:]
         if m.isCustom {
@@ -1042,6 +1271,7 @@ private struct BodySceneKit3DView: View {
     private func loadMeshAsync(for targetSex: AthleteSex) {
         let meshName = (targetSex == .female) ? "guzzfit_body_female" : "guzzfit_body_male"
         if let hit = GLBBodyMeshCache.cache[meshName] {
+            loadedMeshState = hit
             calibration = hit.calibration
             cachedScene = buildScene(loaded: hit)
             return
@@ -1049,14 +1279,15 @@ private struct BodySceneKit3DView: View {
         Task {
             let loaded: GLBBodyMeshLoader.LoadedMesh? = await Task.detached(priority: .userInitiated) {
                 let bodyMat = SCNMaterial()
-                bodyMat.diffuse.contents = UIColor(red: 0.27, green: 0.30, blue: 0.36, alpha: 1.0)
-                bodyMat.specular.contents = UIColor(white: 0.55, alpha: 1.0)
-                bodyMat.shininess = 0.45
+                bodyMat.diffuse.contents = UIColor.white
+                bodyMat.specular.contents = UIColor(white: 0.45, alpha: 1.0)
+                bodyMat.shininess = 0.40
                 return GLBBodyMeshLoader.loadMesh(named: meshName, material: bodyMat)
             }.value
             if let loaded {
                 GLBBodyMeshCache.cache[meshName] = loaded
             }
+            loadedMeshState = loaded
             calibration = loaded?.calibration
             cachedScene = buildScene(loaded: loaded)
         }
@@ -1071,7 +1302,10 @@ private struct BodySceneKit3DView: View {
                     isOutdoorHighContrast: isOutdoorHighContrast,
                     spineTrafficLight: spineTrafficLight,
                     measurements: measurements,
-                    calibration: calibration
+                    calibration: calibration,
+                    loadedMesh: loadedMeshState,
+                    muscleFatigueMap: muscleFatigueMap,
+                    onSelectMuscle: onSelectMuscle
                 )
                 #else
                 SceneView(scene: scene, options: [.allowsCameraControl, .autoenablesDefaultLighting])

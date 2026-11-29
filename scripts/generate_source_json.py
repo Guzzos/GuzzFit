@@ -70,14 +70,14 @@ def build_source_payload(
         ipa_filename = f"AXIS-{version}.ipa"
 
     return {
-        "name": "AXIS Fitness Source",
+        "name": "Guzzfit Source",
         "identifier": "com.axisfi.source",
         "sourceURL": f"https://raw.githubusercontent.com/{repo}/main/docs/source.json",
         "apps": [
             {
-                "name": "AXIS",
+                "name": "Guzzfit",
                 "bundleIdentifier": "com.axisfi.axis",
-                "developerName": "AXIS Open Source",
+                "developerName": "Guzzfit Open Source",
                 "subtitle": "Offline-first biomechanics, spine-safe strength & nutrition",
                 "localizedDescription": (
                     "100% offline-first training, ARGENFOODS/EAN-779 nutrition, "

@@ -99,21 +99,6 @@ public struct BackupsView: View {
         ) { result in
             handleImportBackup(result)
         }
-        .fileExporter(
-            isPresented: $showJSONExporter,
-            document: exportJSONDocument,
-            contentType: .json,
-            defaultFilename: "guzzfit-historial-completo"
-        ) { result in
-            switch result {
-            case .success(let url):
-                statusMessage = "Historial completo exportado en \(url.lastPathComponent)."
-                isError = false
-            case .failure(let err):
-                statusMessage = "Error exportando historial JSON: \(err.localizedDescription)"
-                isError = true
-            }
-        }
         .fileImporter(
             isPresented: $showFolderPicker,
             allowedContentTypes: [.folder],

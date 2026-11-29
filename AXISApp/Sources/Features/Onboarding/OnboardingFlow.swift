@@ -31,8 +31,6 @@ public struct OnboardingFlow: View {
     @State private var ageYears: Int = 17
     @State private var sex: BiologicalSex = .male
     @State private var selectedEquipment: EquipmentProfile = .casaDefault
-    @State private var showJSONImporter: Bool = false
-    @State private var importStatusMessage: String?
 
     // Phase 1 locked defaults: plyometricsCleared = false, sprintsCleared = false
     @State private var phase: TrainingPhase = .phase1
@@ -89,15 +87,8 @@ public struct OnboardingFlow: View {
                 .padding()
             }
             .background(palette.canvas)
-            .navigationTitle("Configuración AXIS (60 s)")
+            .navigationTitle("Configuración Guzzfit (60 s)")
             .navigationBarTitleDisplayMode(.inline)
-            .fileImporter(
-                isPresented: $showJSONImporter,
-                allowedContentTypes: [.json],
-                allowsMultipleSelection: false
-            ) { result in
-                handleJSONImport(result)
-            }
         }
     }
 
@@ -212,19 +203,9 @@ public struct OnboardingFlow: View {
                     .font(AxisTypography.body)
                     .foregroundStyle(palette.textSecondary)
 
-                Button {
-                    showJSONImporter = true
-                } label: {
-                    Label("Importar perfil calibrado opcional (.json)", systemImage: "doc.badge.plus")
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .buttonStyle(.bordered)
-
-                if let importStatusMessage {
-                    Text(importStatusMessage)
-                        .font(AxisTypography.caption)
-                        .foregroundStyle(palette.trafficGreen)
-                }
+                Text("Tu historial se guarda automáticamente de forma 100% local en tu iPhone.")
+                    .font(AxisTypography.caption)
+                    .foregroundStyle(palette.trafficGreen)
             }
         }
     }
@@ -238,37 +219,6 @@ public struct OnboardingFlow: View {
         default:
             return "Peso corporal · barra de parque"
         }
-    }
-
-    private func handleJSONImport(_ result: Result<[URL], Error>) {
-        guard case let .success(urls) = result, let url = urls.first else {
-            importStatusMessage = "Importación cancelada."
-            return
-        }
-        let granted = url.startAccessingSecurityScopedResource()
-        defer {
-            if granted { url.stopAccessingSecurityScopedResource() }
-        }
-        guard let data = try? Data(contentsOf: url),
-              let payload = try? JSONDecoder().decode(CalibratedProfileImportPayload.self, from: data) else {
-            importStatusMessage = "Archivo .json inválido."
-            return
-        }
-        if let w = payload.weightKg { massKg = w }
-        if let h = payload.heightCm { heightCm = h }
-        if let a = payload.ageYears { ageYears = a }
-        // Preserve Phase 1 safety gates during onboarding until post-onboarding medical clearance.
-        phase = .phase1
-        plyometricsCleared = false
-        sprintsCleared = false
-        if let eq = payload.equipmentProfileId {
-            switch eq {
-            case "gimnasio": selectedEquipment = .gymStandard
-            case "parque": selectedEquipment = .parqueDefault
-            default: selectedEquipment = .casaDefault
-            }
-        }
-        importStatusMessage = "Perfil calibrado local importado (Fase 1 segura activa)."
     }
 
     private func commitAndFinishOnboarding() {

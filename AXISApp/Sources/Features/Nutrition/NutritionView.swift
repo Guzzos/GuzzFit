@@ -1,6 +1,9 @@
 import SwiftUI
 import UniformTypeIdentifiers
 import AxisCore
+#if canImport(AVFoundation)
+import AVFoundation
+#endif
 #if canImport(UIKit)
 import UIKit
 #endif
@@ -98,10 +101,20 @@ public struct NutritionView: View {
 
                     if activeSubTab == .meals {
                         mealSlotSelectorCard
-                        quickActionsBarCard
                         searchAndBarcodeCard
-                        combosAndRecipesCard
-                        todayMealsLogCard
+                        DisclosureGroup("Más opciones · Quick-4, Combos y Registro") {
+                            VStack(alignment: .leading, spacing: layout.cardSpacing) {
+                                quickActionsBarCard
+                                combosAndRecipesCard
+                                todayMealsLogCard
+                            }
+                            .padding(.top, 8)
+                        }
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(palette.textSecondary)
+                        .padding(12)
+                        .background(palette.surface)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     } else {
                         fitiaProSignalsCard
                         lipidAndMicrosVisualCard
@@ -1115,9 +1128,25 @@ public struct NutritionView: View {
 
     private var barcodeScannerSheet: some View {
         NavigationStack {
-            VStack(spacing: 16) {
+            VStack(spacing: 14) {
+                #if canImport(UIKit) && canImport(AVFoundation)
+                ZStack {
+                    BarcodeCameraPreviewView(session: container.videoAnalysisService.captureSession)
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(palette.accent, lineWidth: 2)
+                        .frame(width: 240, height: 110)
+                    Rectangle()
+                        .fill(palette.trafficGreen.opacity(0.8))
+                        .frame(width: 224, height: 2)
+                }
+                .frame(height: 250)
+                .background(Color.black)
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                #endif
+
                 AxisCard {
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 10) {
                         Text("Escáner EAN-779 (Zoom Macro 1.0x–2.0x)")
                             .font(AxisTypography.cardTitle)
                         HStack(spacing: 8) {
@@ -1131,6 +1160,19 @@ public struct NutritionView: View {
                                 container.videoAnalysisService.toggleTorch(!container.videoAnalysisService.isTorchEnabled)
                             }
                             .buttonStyle(.bordered)
+                        }
+                        HStack(spacing: 8) {
+                            TextField("Código manual (ej. 779...)", text: $eanInput)
+                                .keyboardType(.numberPad)
+                                .textFieldStyle(.roundedBorder)
+                            Button("Buscar") {
+                                let code = eanInput
+                                container.videoAnalysisService.stopSession()
+                                showBarcodeScannerSheet = false
+                                Task { await lookupEAN(code) }
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .disabled(eanInput.trimmingCharacters(in: .whitespacesAndNewlines).count < 8)
                         }
                         if let scanned = container.videoAnalysisService.lastScannedBarcode {
                             Text("Último código: \(scanned)")
@@ -1147,7 +1189,8 @@ public struct NutritionView: View {
             }
             .padding()
             .background(palette.canvas)
-            .navigationTitle("Escáner EAN")
+            .navigationTitle("Escáner EAN-779")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Cerrar") {
@@ -1163,6 +1206,11 @@ public struct NutritionView: View {
                     showBarcodeScannerSheet = false
                     Task { await lookupEAN(code) }
                 }
+                _ = container.videoAnalysisService.configureBarcodeScanner()
+                container.videoAnalysisService.startSession()
+            }
+            .onDisappear {
+                container.videoAnalysisService.stopSession()
             }
         }
     }
@@ -1347,3 +1395,33 @@ public struct NutritionView: View {
         reloadNutritionContext()
     }
 }
+
+#if canImport(UIKit) && canImport(AVFoundation)
+private final class BarcodePreviewContainerView: UIView {
+    override class var layerClass: AnyClass {
+        AVCaptureVideoPreviewLayer.self
+    }
+
+    var previewLayer: AVCaptureVideoPreviewLayer {
+        layer as! AVCaptureVideoPreviewLayer
+    }
+}
+
+private struct BarcodeCameraPreviewView: UIViewRepresentable {
+    let session: AVCaptureSession
+
+    func makeUIView(context: Context) -> BarcodePreviewContainerView {
+        let view = BarcodePreviewContainerView()
+        view.backgroundColor = .black
+        view.previewLayer.session = session
+        view.previewLayer.videoGravity = .resizeAspectFill
+        return view
+    }
+
+    func updateUIView(_ uiView: BarcodePreviewContainerView, context: Context) {
+        if uiView.previewLayer.session !== session {
+            uiView.previewLayer.session = session
+        }
+    }
+}
+#endif

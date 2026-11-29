@@ -12,6 +12,7 @@ public struct ProfileView: View {
     @Environment(SettingsStore.self) private var settingsStore
 
     @Binding public var pushBackupsRoute: Bool
+    public let onOpenGuidedExam: () -> Void
 
     @State private var showCoachSheet: Bool = false
     @State private var showFFMIExplanation: Bool = false
@@ -30,8 +31,12 @@ public struct ProfileView: View {
     @State private var inputAnkleCm: Double = 21.5
     @State private var inputRestingHr: Double = 60.0
 
-    public init(pushBackupsRoute: Binding<Bool> = .constant(false)) {
+    public init(
+        pushBackupsRoute: Binding<Bool> = .constant(false),
+        onOpenGuidedExam: @escaping () -> Void = {}
+    ) {
         self._pushBackupsRoute = pushBackupsRoute
+        self.onOpenGuidedExam = onOpenGuidedExam
     }
 
     private var biomarkerStatus: BiomarkerCoverageStatus {
@@ -573,6 +578,15 @@ public struct ProfileView: View {
                 Text("\(sleepRec.napTitle) · \(sleepRec.napReason)")
                     .font(AxisTypography.caption)
                     .foregroundStyle(sleepRec.napRecommended ? palette.trafficYellow : palette.textSecondary)
+
+                Button {
+                    onOpenGuidedExam()
+                } label: {
+                    Label("Hacer Examen Guiado (Salto / Fuerza / Sprint) →", systemImage: "figure.run.square.stack")
+                        .font(.caption.weight(.bold))
+                        .frame(maxWidth: .infinity, minHeight: 40)
+                }
+                .buttonStyle(.bordered)
             }
         }
     }

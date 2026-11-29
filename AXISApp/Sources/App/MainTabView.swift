@@ -18,6 +18,7 @@ public struct MainTabView: View {
     @Environment(ActiveRunStore.self) private var activeRunStore
 
     @State private var selectedTab: AxisTab = .home
+    @State private var selectedTrainSegment: TrainHubView.TrainSegment = .strength
     @State private var showQuickActionSheet: Bool = false
     @State private var showNutritionSheet: Bool = false
     @State private var activeQuickModal: QuickActionDestination?
@@ -49,9 +50,18 @@ public struct MainTabView: View {
                             }
                         )
                     case .train:
-                        TrainHubView()
+                        TrainHubView(
+                            selectedSegment: $selectedTrainSegment,
+                            onOpenLabTab: { selectedTab = .lab }
+                        )
                     case .lab:
-                        ProfileView(pushBackupsRoute: $pushBackupsRoute)
+                        ProfileView(
+                            pushBackupsRoute: $pushBackupsRoute,
+                            onOpenGuidedExam: {
+                                selectedTrainSegment = .exam
+                                selectedTab = .train
+                            }
+                        )
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

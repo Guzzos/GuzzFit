@@ -44,10 +44,12 @@ public struct TrainHubView: View {
     public enum TrainSegment: String, CaseIterable, Identifiable, Sendable {
         case strength = "Fuerza"
         case run = "Cardio"
+        case exam = "Examen"
         public var id: String { rawValue }
     }
 
-    @State private var selectedSegment: TrainSegment = .strength
+    @Binding public var selectedSegment: TrainSegment
+    public let onOpenLabTab: () -> Void
     @State private var selectedCardioActivity: CardioActivityKind = .running
     @State private var selectedHistorySession: CardioSessionRecord?
     @State private var selectedTemplate: TrainTemplateKind = .etapa1Dia1
@@ -60,7 +62,13 @@ public struct TrainHubView: View {
     @State private var showAddExerciseSheet: Bool = false
     @State private var exerciseSearchText: String = ""
 
-    public init() {}
+    public init(
+        selectedSegment: Binding<TrainSegment> = .constant(.strength),
+        onOpenLabTab: @escaping () -> Void = {}
+    ) {
+        self._selectedSegment = selectedSegment
+        self.onOpenLabTab = onOpenLabTab
+    }
 
     private var ewmaStatus: UncoupledEWMAACWRResult {
         let dayCount = max(1, dailyStore.snapshot.fatigueWeeks * 7 + max(1, dailyStore.recentSleepNightsHours.count))
@@ -84,8 +92,13 @@ public struct TrainHubView: View {
                     if selectedSegment == .strength {
                         spineCheckInAndRampCard
                         routineAuditCard
-                    } else {
+                    } else if selectedSegment == .run {
                         weeklyPEAndRunLaunchCard
+                    } else {
+                        PhysicalExamView(
+                            onOpenAthleticsLab: { showAthleticsLab = true },
+                            onOpenLabTab: onOpenLabTab
+                        )
                     }
                 }
                 .padding(.horizontal, layout.horizontalPadding)

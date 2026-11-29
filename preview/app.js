@@ -166,6 +166,16 @@
       selectedLabAxis: 0,
       selectedHistoryIdx: 0,
       activeWorkout: null,
+      examSession: {
+        view: "lobby",
+        autoSave: true,
+        activeIdx: 0,
+        modeByStation: { cmj: "direct", e1rm: "calc", sprint20: "stopwatch" },
+        results: { cmj: null, e1rm: null, sprint20: null },
+        savedFlags: { cmj: false, e1rm: false, sprint20: false },
+        skipped: { cmj: false, e1rm: false, sprint20: false },
+        animPaused: false
+      },
       lastActiveDate: todayStr,
       lastSavedAtMs: null
     };
@@ -735,6 +745,9 @@
   function selectTab(tab) {
     document.querySelectorAll(".view-section").forEach((s) => s.classList.toggle("active", s.id === "tab-" + tab));
     document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+    const vp = document.getElementById("viewport");
+    if (vp) vp.scrollTop = 0;
+    if (tab !== "train") stopExamTimers();
   }
   document.querySelectorAll(".tab-btn").forEach((b) => b.addEventListener("click", () => selectTab(b.dataset.tab)));
 
@@ -1655,11 +1668,17 @@
   // ================= TRAIN & FIXED TIMESTAMP TIMER =================
   function selectTrainSegment(seg) {
     const isStr = seg === "strength";
+    const isRun = seg === "run";
+    const isExam = seg === "exam";
     document.querySelectorAll("[data-train-seg]").forEach((b) => b.classList.toggle("active", b.dataset.trainSeg === seg));
     document.getElementById("train-strength").style.display = isStr ? "block" : "none";
-    document.getElementById("train-run").style.display = isStr ? "none" : "block";
+    document.getElementById("train-run").style.display = isRun ? "block" : "none";
+    const examEl = document.getElementById("train-exam");
+    if (examEl) examEl.style.display = isExam ? "block" : "none";
     const platesBtn = document.getElementById("btnOpenPlates");
     if (platesBtn) platesBtn.style.display = isStr ? "inline-flex" : "none";
+    if (isExam) renderPhysicalExam();
+    else stopExamTimers();
   }
   document.querySelectorAll("[data-train-seg]").forEach((btn) => btn.addEventListener("click", () => selectTrainSegment(btn.dataset.trainSeg)));
 
@@ -1674,6 +1693,10 @@
     const listEl = document.getElementById("routineList");
     document.getElementById("btnToggleEditRoutine").textContent = isEditingRoutine ? "Listo" : "Editar";
     document.getElementById("btnAddExercise").style.display = isEditingRoutine ? "inline-flex" : "none";
+
+    if (document.querySelector('[data-train-seg="exam"]')?.classList.contains("active")) {
+      renderPhysicalExam();
+    }
 
     const fatigueMap = computeMuscleFatigueMap();
     const usedSubs = new Set(state.routine.map((r) => r.id));
@@ -1930,6 +1953,618 @@
   document.getElementById("btnHeroEdit").addEventListener("click", () => { isEditingRoutine = true; selectTab("train"); selectTrainSegment("strength"); renderTrain(); });
   document.getElementById("btnQuickSession").addEventListener("click", () => { if (state.activeWorkout) openActiveWorkoutSheet(); else selectTab("train"); });
   setInterval(tickActiveWorkoutClocks, 1000);
+
+  // ================= GUIDED PHYSICAL EXAM (SALTO · FUERZA · SPRINT 20M) =================
+  const EXAM_STATIONS = [
+    {
+      key: "cmj",
+      title: "Salto Vertical",
+      short: "Salto",
+      unit: "cm",
+      min: 10,
+      max: 115,
+      phases: ["1. Descenso rápido", "2. Despegue vertical", "3. Caída extendida"],
+      cues: [
+        "Manos en cintura (o alcance máximo en pared)",
+        "Aterrizá con rodillas y tobillos extendidos",
+        "Cargá el mejor de 2–3 intentos"
+      ]
+    },
+    {
+      key: "e1rm",
+      title: "Fuerza Máxima (e1RM)",
+      short: "Fuerza",
+      unit: "kg",
+      min: 5,
+      max: 350,
+      phases: ["1. Bajada controlada", "2. Pausa técnica", "3. Empuje explosivo"],
+      cues: [
+        "Rango válido: 1 a 10 repeticiones",
+        "Esfuerzo real: RIR 0 a 3",
+        "Técnica limpia sin compensar lumbar"
+      ]
+    },
+    {
+      key: "sprint20",
+      title: "Sprint 20 m",
+      short: "Sprint",
+      unit: "s",
+      min: 2.0,
+      max: 8.0,
+      phases: ["1. Salida fija", "2. Aceleración baja", "3. Cruce 20 m"],
+      cues: [
+        "Medí 20 m exactos en terreno plano",
+        "Salida fija sin carrera previa",
+        "Frená al cruzar la marca (sin GPS)"
+      ]
+    }
+  ];
+
+  let examAnimTimer = null;
+  let examPhaseIdx = 0;
+  let examWatchState = { status: "idle", countdown: 3, startedMs: 0, elapsedSec: 0, timerId: null, rafId: null };
+
+  function stopExamTimers() {
+    if (examAnimTimer) { clearInterval(examAnimTimer); examAnimTimer = null; }
+    if (examWatchState.timerId) { clearInterval(examWatchState.timerId); examWatchState.timerId = null; }
+    if (examWatchState.rafId) { cancelAnimationFrame(examWatchState.rafId); examWatchState.rafId = null; }
+    if (examWatchState.status !== "done") {
+      examWatchState.status = "idle";
+      examWatchState.countdown = 3;
+    }
+  }
+
+  function ensureExamSession() {
+    if (!state.examSession) {
+      state.examSession = defaultState().examSession;
+    }
+    return state.examSession;
+  }
+
+  function playExamBeep(freq = 660, durationSec = 0.08) {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      const ctx = new Ctx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.06, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + durationSec);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + durationSec + 0.02);
+    } catch (_) {}
+  }
+
+  function getExamSafetyState() {
+    const fMap = computeMuscleFatigueMap();
+    const legKeys = ["quads", "hamstrings", "glutes", "calves"];
+    const redLegs = [];
+    for (const k of legKeys) {
+      const st = fMap[k] && fMap[k].combined;
+      if (st && st.visualState === "rest_required") {
+        redLegs.push({
+          key: k,
+          name: MUSCLE_GROUPS[k] ? MUSCLE_GROUPS[k].name : k,
+          hoursUntilNotRed: Math.max(1, Math.round(st.hoursUntilNotRed || 6))
+        });
+      }
+    }
+    const isSpineRed = state.spinePain >= 4;
+    const isSpineYellow = state.spinePain >= 2 && state.spinePain < 4;
+    const impactBlocked = isSpineRed || redLegs.length > 0;
+    const reasons = [];
+    if (isSpineRed) reasons.push(`Columna L1–S1 en rojo (dolor ${state.spinePain}/10)`);
+    if (redLegs.length) reasons.push(`${redLegs.map((l) => l.name).join(", ")} en rojo (reposo sí o sí)`);
+    return { isSpineRed, isSpineYellow, redLegs, impactBlocked, reasonText: reasons.join(" · ") };
+  }
+
+  function renderExamAnimationSVG(stationKey, paused) {
+    if (stationKey === "cmj") {
+      return `
+        <svg class="exam-svg" viewBox="0 0 280 124" aria-hidden="true">
+          <line x1="20" y1="108" x2="260" y2="108" stroke="rgba(255,255,255,0.18)" stroke-width="2" />
+          <line x1="212" y1="18" x2="212" y2="108" stroke="rgba(59,130,246,0.35)" stroke-width="2" stroke-dasharray="4 4" />
+          <path d="M212 36 L220 44 M212 36 L204 44" stroke="#30d158" stroke-width="2" fill="none" stroke-linecap="round" />
+          <g class="anim-jump-body">
+            <circle cx="140" cy="36" r="9" fill="#e2e8f0" />
+            <line x1="140" y1="45" x2="140" y2="74" stroke="#3b82f6" stroke-width="6" stroke-linecap="round" />
+            <path d="M140 53 L126 66 L133 74 M140 53 L154 66 L147 74" stroke="#93c5fd" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+            <g class="anim-jump-legs">
+              <line x1="140" y1="74" x2="132" y2="106" stroke="#30d158" stroke-width="5.5" stroke-linecap="round" />
+              <line x1="140" y1="74" x2="148" y2="106" stroke="#30d158" stroke-width="5.5" stroke-linecap="round" />
+            </g>
+          </g>
+        </svg>`;
+    }
+    if (stationKey === "e1rm") {
+      return `
+        <svg class="exam-svg" viewBox="0 0 280 124" aria-hidden="true">
+          <line x1="20" y1="108" x2="260" y2="108" stroke="rgba(255,255,255,0.18)" stroke-width="2" />
+          <line x1="88" y1="24" x2="88" y2="108" stroke="rgba(255,255,255,0.14)" stroke-width="3" />
+          <line x1="192" y1="24" x2="192" y2="108" stroke="rgba(255,255,255,0.14)" stroke-width="3" />
+          <circle cx="140" cy="40" r="8.5" fill="#e2e8f0" />
+          <line x1="140" y1="49" x2="140" y2="76" stroke="#3b82f6" stroke-width="6" stroke-linecap="round" />
+          <line x1="140" y1="76" x2="128" y2="106" stroke="#94a3b8" stroke-width="5" stroke-linecap="round" />
+          <line x1="140" y1="76" x2="152" y2="106" stroke="#94a3b8" stroke-width="5" stroke-linecap="round" />
+          <g class="anim-bar-lift">
+            <line x1="66" y1="54" x2="214" y2="54" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round" />
+            <rect x="60" y="40" width="9" height="28" rx="3" fill="#3b82f6" />
+            <rect x="211" y="40" width="9" height="28" rx="3" fill="#3b82f6" />
+          </g>
+        </svg>`;
+    }
+    return `
+      <svg class="exam-svg" viewBox="0 0 280 124" aria-hidden="true">
+        <defs><clipPath id="examTrackClip"><rect x="20" y="100" width="240" height="14" /></clipPath></defs>
+        <line x1="20" y1="106" x2="260" y2="106" stroke="rgba(255,255,255,0.18)" stroke-width="2" />
+        <g clip-path="url(#examTrackClip)">
+          <g class="anim-track-scroll" stroke="rgba(59,130,246,0.45)" stroke-width="2">
+            <line x1="20" y1="106" x2="34" y2="106" /><line x1="60" y1="106" x2="74" y2="106" />
+            <line x1="100" y1="106" x2="114" y2="106" /><line x1="140" y1="106" x2="154" y2="106" />
+            <line x1="180" y1="106" x2="194" y2="106" /><line x1="220" y1="106" x2="234" y2="106" />
+            <line x1="260" y1="106" x2="274" y2="106" />
+          </g>
+        </g>
+        <line x1="234" y1="22" x2="234" y2="106" stroke="#30d158" stroke-width="2" stroke-dasharray="4 3" />
+        <g class="anim-sprint-bob">
+          <circle cx="136" cy="36" r="8.5" fill="#e2e8f0" />
+          <line x1="133" y1="45" x2="120" y2="73" stroke="#3b82f6" stroke-width="6" stroke-linecap="round" />
+          <line x1="128" y1="53" x2="150" y2="60" stroke="#93c5fd" stroke-width="4" stroke-linecap="round" />
+          <line class="anim-sprint-leg-a" x1="120" y1="73" x2="138" y2="102" stroke="#30d158" stroke-width="5" stroke-linecap="round" />
+          <line class="anim-sprint-leg-b" x1="120" y1="73" x2="102" y2="102" stroke="#60a5fa" stroke-width="5" stroke-linecap="round" />
+        </g>
+      </svg>`;
+  }
+
+  function syncLabInputsFromExam() {
+    const setVal = (id, kind) => {
+      const el = document.getElementById(id);
+      const latest = state.measurementEvents.filter((m) => m.kind === kind).slice(-1)[0];
+      if (el && latest) el.value = String(latest.value);
+    };
+    setVal("tCmj", "cmj");
+    setVal("tE1rm", "e1rm");
+    setVal("tSprint20", "sprint20");
+  }
+
+  function commitExamStationValue(stationKey, rawVal, forceSave = false) {
+    const stDef = EXAM_STATIONS.find((s) => s.key === stationKey);
+    const val = Number(rawVal);
+    if (!stDef || !Number.isFinite(val) || val < stDef.min || val > stDef.max) {
+      showToast(`Valor fuera de rango (${stDef ? stDef.min + "–" + stDef.max + " " + stDef.unit : ""})`);
+      return false;
+    }
+    const exam = ensureExamSession();
+    const safety = getExamSafetyState();
+    const isImpactStation = stationKey === "cmj" || stationKey === "sprint20";
+    if (isImpactStation && safety.impactBlocked) {
+      if (exam.autoSave || forceSave) {
+        showToast("Bloqueado por seguridad L1–S1 / fatiga roja en piernas");
+        return false;
+      }
+    }
+    const cleanVal = stationKey === "sprint20" ? Number(val.toFixed(2)) : Number(val.toFixed(1));
+    exam.results[stationKey] = cleanVal;
+    exam.skipped[stationKey] = false;
+
+    const shouldPersist = (exam.autoSave || forceSave) && !(isImpactStation && safety.impactBlocked);
+    if (shouldPersist) {
+      state.measurementEvents.push({
+        kind: stationKey,
+        value: cleanVal,
+        unit: stDef.unit,
+        recordedAtMs: Date.now(),
+        source: "guided_exam"
+      });
+      exam.savedFlags[stationKey] = true;
+      saveState();
+      syncLabInputsFromExam();
+      renderLab();
+      renderHome();
+      showToast(`${stDef.short} guardado (${cleanVal} ${stDef.unit})`);
+    } else {
+      saveState();
+      showToast(`${stDef.short} registrado en Modo Práctica`);
+    }
+    return true;
+  }
+
+  function renderPhysicalExam() {
+    const host = document.getElementById("train-exam");
+    if (!host) return;
+    const exam = ensureExamSession();
+    const safety = getExamSafetyState();
+    const d = deriveState();
+    const weightKg = (d.bodyComp && d.bodyComp.weightTrend7dKg) || Number(state.bodyMeasurements.weightKg) || 70;
+    const completedCount = EXAM_STATIONS.filter((s) => exam.results[s.key] !== null).length;
+
+    if (exam.view === "lobby") {
+      stopExamTimers();
+      host.innerHTML = `
+        <div class="card exam-lobby-card">
+          <div class="card-head" style="margin-bottom:6px">
+            <div>
+              <div class="eyebrow">Entrenar · Examen Físico</div>
+              <div class="card-title" style="margin-top:2px">Salto · Fuerza · Sprint 20 m</div>
+            </div>
+            <span class="cov-pill mono" style="color:${exam.autoSave ? "var(--green)" : "var(--yellow)"}">${completedCount}/3 · ${exam.autoSave ? "Auto-guardado" : "Práctica"}</span>
+          </div>
+          <div class="muted" style="font-size:12px;line-height:1.4">Animación guiada de técnica + cálculo automático para tu Radar y Lab.</div>
+
+          <div class="exam-switch-row">
+            <div style="min-width:0">
+              <div style="font-size:13px;font-weight:700">Guardar resultados automáticamente durante el examen</div>
+              <div class="muted" style="font-size:11px;margin-top:2px">${exam.autoSave ? "Se guarda cada estación al instante en tu historial." : "Modo Práctica: probá todo sin tocar tu historial."}</div>
+            </div>
+            <button type="button" class="exam-toggle ${exam.autoSave ? "on" : ""}" id="btnExamAutoSaveToggle" aria-pressed="${exam.autoSave ? "true" : "false"}" aria-label="Guardar resultados automáticamente durante el examen"></button>
+          </div>
+
+          ${safety.impactBlocked ? `<div class="exam-safety-banner red"><strong>Bloqueo de seguridad activo:</strong> ${safety.reasonText}. Salto y Sprint 20 m quedan bloqueados para guardado real; podés saltearlos o hacer Fuerza.</div>` : (safety.isSpineYellow ? `<div class="exam-safety-banner yellow"><strong>Precaución lumbar (dolor ${state.spinePain}/10):</strong> moderá la intensidad en Salto y Sprint.</div>` : "")}
+
+          <div class="exam-station-pills">
+            ${EXAM_STATIONS.map((st, idx) => {
+              const val = exam.results[st.key];
+              const blocked = (st.key === "cmj" || st.key === "sprint20") && safety.impactBlocked;
+              const cls = blocked ? "blocked" : (val !== null ? "done" : "");
+              const sub = blocked ? "Bloqueado" : (val !== null ? `${val} ${st.unit}` : (exam.skipped[st.key] ? "Salteado" : "Pendiente"));
+              return `<button type="button" class="exam-pill-btn ${cls}" data-exam-jump="${idx}"><span class="exam-pill-title">${idx + 1}. ${st.short}</span><span class="exam-pill-sub mono">${sub}</span></button>`;
+            }).join("")}
+          </div>
+
+          <div style="display:flex;gap:8px">
+            <button type="button" class="btn-primary" id="btnStartGuidedExam">${completedCount > 0 && completedCount < 3 ? "Continuar examen" : "Empezar examen"}</button>
+            ${completedCount > 0 ? `<button type="button" class="btn-secondary" id="btnResetGuidedExam" style="white-space:nowrap">Reiniciar</button>` : ""}
+          </div>
+        </div>
+      `;
+
+      const onBtn = (sel, fn) => { const el = host.querySelector(sel); if (el) el.addEventListener("click", fn); };
+      onBtn("#btnExamAutoSaveToggle", () => {
+        exam.autoSave = !exam.autoSave;
+        saveState();
+        renderPhysicalExam();
+      });
+      onBtn("#btnStartGuidedExam", () => {
+        const firstPending = EXAM_STATIONS.findIndex((s) => exam.results[s.key] === null && !exam.skipped[s.key]);
+        exam.activeIdx = firstPending >= 0 ? firstPending : 0;
+        exam.view = "station";
+        saveState();
+        renderPhysicalExam();
+      });
+      onBtn("#btnResetGuidedExam", () => {
+        exam.results = { cmj: null, e1rm: null, sprint20: null };
+        exam.savedFlags = { cmj: false, e1rm: false, sprint20: false };
+        exam.skipped = { cmj: false, e1rm: false, sprint20: false };
+        exam.activeIdx = 0;
+        saveState();
+        renderPhysicalExam();
+      });
+      host.querySelectorAll("[data-exam-jump]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          exam.activeIdx = Number(btn.dataset.examJump);
+          exam.view = "station";
+          saveState();
+          renderPhysicalExam();
+        });
+      });
+      return;
+    }
+
+    if (exam.view === "summary") {
+      stopExamTimers();
+      const unsavedSafe = EXAM_STATIONS.filter((s) => {
+        const val = exam.results[s.key];
+        const blocked = (s.key === "cmj" || s.key === "sprint20") && safety.impactBlocked;
+        return val !== null && !exam.savedFlags[s.key] && !blocked;
+      });
+      host.innerHTML = `
+        <div class="card">
+          <div class="card-head" style="margin-bottom:8px">
+            <div>
+              <div class="eyebrow">Examen Completo</div>
+              <div class="card-title" style="margin-top:2px">Resumen de Estaciones</div>
+            </div>
+            <span class="cov-pill" style="color:${exam.autoSave ? "var(--green)" : "var(--yellow)"}">${exam.autoSave ? "Historial al día" : "Modo Práctica"}</span>
+          </div>
+
+          <div class="exam-station-pills">
+            ${EXAM_STATIONS.map((st, idx) => {
+              const val = exam.results[st.key];
+              const blocked = (st.key === "cmj" || st.key === "sprint20") && safety.impactBlocked;
+              const sub = blocked ? "Bloqueado" : (val !== null ? `${val} ${st.unit}` : (exam.skipped[st.key] ? "Salteado" : "Sin cargar"));
+              return `<button type="button" class="exam-pill-btn ${val !== null ? "done" : (blocked ? "blocked" : "")}" data-exam-jump="${idx}"><span class="exam-pill-title">${st.short}</span><span class="exam-pill-sub mono">${sub}</span></button>`;
+            }).join("")}
+          </div>
+
+          ${unsavedSafe.length ? `<button type="button" class="btn-primary" id="btnExamSavePracticeAll" style="margin-bottom:8px">Guardar estos resultados en mi historial (${unsavedSafe.length})</button>` : ""}
+          <div style="display:flex;gap:8px">
+            <button type="button" class="btn-secondary" id="btnExamBackToLobby" style="flex:1">Volver al inicio</button>
+            <button type="button" class="btn-secondary" id="btnExamGoToLab" style="flex:1">Ver en Lab →</button>
+          </div>
+        </div>
+      `;
+      const onSumBtn = (sel, fn) => { const el = host.querySelector(sel); if (el) el.addEventListener("click", fn); };
+      onSumBtn("#btnExamSavePracticeAll", () => {
+        for (const st of unsavedSafe) commitExamStationValue(st.key, exam.results[st.key], true);
+        renderPhysicalExam();
+      });
+      onSumBtn("#btnExamBackToLobby", () => { exam.view = "lobby"; saveState(); renderPhysicalExam(); });
+      onSumBtn("#btnExamGoToLab", () => { selectTab("lab"); renderLab(); });
+      host.querySelectorAll("[data-exam-jump]").forEach((b) => b.addEventListener("click", () => {
+        exam.activeIdx = Number(b.dataset.examJump); exam.view = "station"; saveState(); renderPhysicalExam();
+      }));
+      return;
+    }
+
+    // ACTIVE STATION VIEW
+    const st = EXAM_STATIONS[Math.min(EXAM_STATIONS.length - 1, Math.max(0, exam.activeIdx))];
+    const mode = exam.modeByStation[st.key] || (st.key === "cmj" ? "direct" : (st.key === "e1rm" ? "calc" : "stopwatch"));
+    const isImpactStation = st.key === "cmj" || st.key === "sprint20";
+    const stationBlocked = isImpactStation && safety.impactBlocked;
+    const realSaveBlocked = stationBlocked && exam.autoSave;
+
+    if (!examAnimTimer && !exam.animPaused) {
+      examAnimTimer = setInterval(() => {
+        examPhaseIdx = (examPhaseIdx + 1) % st.phases.length;
+        const pEl = document.getElementById("examPhaseText");
+        if (pEl) pEl.textContent = st.phases[examPhaseIdx];
+      }, 950);
+    }
+
+    let inputBlockHtml = "";
+    if (st.key === "cmj") {
+      inputBlockHtml = `
+        <div class="segmented" style="margin-bottom:8px">
+          <button type="button" class="seg-btn ${mode === "direct" ? "active" : ""}" data-exam-mode="direct">CMJ Directo</button>
+          <button type="button" class="seg-btn ${mode === "sargent" ? "active" : ""}" data-exam-mode="sargent">Test Sargent (Pared)</button>
+        </div>
+        ${mode === "direct" ? `
+          <label class="eyebrow" for="examValDirect">Altura de salto CMJ (cm)</label>
+          <input class="input-field mono" id="examValDirect" type="number" step="0.5" placeholder="Ej: 41" value="${exam.results.cmj ?? ""}" style="margin-top:4px;margin-bottom:8px" />
+        ` : `
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+            <div><label class="eyebrow" for="examReachCm">Parado (cm)</label><input class="input-field mono" id="examReachCm" type="number" step="0.5" placeholder="221" style="margin-top:3px" /></div>
+            <div><label class="eyebrow" for="examTouchCm">Salto (cm)</label><input class="input-field mono" id="examTouchCm" type="number" step="0.5" placeholder="262" style="margin-top:3px" /></div>
+          </div>
+          <div class="auto-calc-box mono" id="examSargentPreview" style="font-size:12px;margin-bottom:8px">Cargá ambos alcances para calcular altura y potencia Sayers.</div>
+        `}
+      `;
+    } else if (st.key === "e1rm") {
+      inputBlockHtml = `
+        <div class="segmented" style="margin-bottom:8px">
+          <button type="button" class="seg-btn ${mode === "calc" ? "active" : ""}" data-exam-mode="calc">Calculadora</button>
+          <button type="button" class="seg-btn ${mode === "direct" ? "active" : ""}" data-exam-mode="direct">e1RM Directo</button>
+        </div>
+        ${mode === "calc" ? `
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px">
+            <div><label class="eyebrow" for="examStrKg">Peso (kg)</label><input class="input-field mono" id="examStrKg" type="number" step="0.5" placeholder="80" style="margin-top:3px" /></div>
+            <div><label class="eyebrow" for="examStrReps">Reps (1–10)</label><input class="input-field mono" id="examStrReps" type="number" min="1" max="10" placeholder="5" style="margin-top:3px" /></div>
+            <div><label class="eyebrow" for="examStrRir">RIR (0–3)</label><input class="input-field mono" id="examStrRir" type="number" min="0" max="3" placeholder="1" style="margin-top:3px" /></div>
+          </div>
+          <div class="auto-calc-box mono" id="examE1rmPreview" style="font-size:12px;margin-bottom:8px">Completá peso, reps (1–10) y RIR (0–3) para estimar e1RM.</div>
+        ` : `
+          <label class="eyebrow" for="examValDirect">1RM estimado (kg)</label>
+          <input class="input-field mono" id="examValDirect" type="number" step="0.5" placeholder="Ej: 100" value="${exam.results.e1rm ?? ""}" style="margin-top:4px;margin-bottom:8px" />
+        `}
+      `;
+    } else {
+      const watchDisp = examWatchState.status === "countdown"
+        ? `Salida en ${examWatchState.countdown}…`
+        : (examWatchState.elapsedSec > 0 ? `${examWatchState.elapsedSec.toFixed(2)} s` : "0.00 s");
+      const spdKmh = examWatchState.elapsedSec > 0 ? ((20 / examWatchState.elapsedSec) * 3.6).toFixed(1) : "—";
+      inputBlockHtml = `
+        <div class="segmented" style="margin-bottom:8px">
+          <button type="button" class="seg-btn ${mode === "stopwatch" ? "active" : ""}" data-exam-mode="stopwatch">Cronómetro</button>
+          <button type="button" class="seg-btn ${mode === "manual" ? "active" : ""}" data-exam-mode="manual">Carga Manual</button>
+        </div>
+        ${mode === "stopwatch" ? `
+          <div class="exam-stopwatch-box">
+            <div class="exam-stopwatch-time mono" id="examWatchTime">${watchDisp}</div>
+            <div class="exam-stopwatch-sub mono" id="examWatchSub">${examWatchState.status === "running" ? "Corriendo 20 m · tocá al cruzar la marca" : (examWatchState.elapsedSec > 0 ? `Velocidad media: ${spdKmh} km/h` : "Preparate en la línea de salida")}</div>
+            <div style="display:flex;gap:8px;margin-top:10px">
+              <button type="button" class="btn-primary" id="btnExamWatchAction" style="height:38px;font-size:13px">${examWatchState.status === "running" ? "¡LLEGUÉ!" : (examWatchState.status === "countdown" ? "Contando…" : "Iniciar 3-2-1-YA!")}</button>
+              <button type="button" class="btn-secondary" id="btnExamWatchReset" style="height:38px;font-size:12px;white-space:nowrap">Cero</button>
+            </div>
+          </div>
+        ` : `
+          <label class="eyebrow" for="examValDirect">Tiempo en 20 m (seg)</label>
+          <input class="input-field mono" id="examValDirect" type="number" step="0.05" placeholder="Ej: 3.15" value="${exam.results.sprint20 ?? ""}" style="margin-top:4px;margin-bottom:8px" />
+        `}
+      `;
+    }
+
+    host.innerHTML = `
+      <div class="card">
+        <div class="card-head" style="margin-bottom:4px">
+          <div>
+            <div class="eyebrow">Estación ${exam.activeIdx + 1} de 3 · ${exam.autoSave ? "Auto-guardado ON" : "Modo Práctica"}</div>
+            <div class="card-title" style="margin-top:2px">${st.title}</div>
+          </div>
+          <button type="button" class="btn-chip" id="btnExamToLobby">Inicio</button>
+        </div>
+
+        <div class="exam-stage-box ${exam.animPaused ? "paused" : ""}" id="examStageBox">
+          <div class="exam-stage-top">
+            <span class="exam-phase-pill" id="examPhaseText">${st.phases[examPhaseIdx % st.phases.length]}</span>
+            <button type="button" class="exam-play-btn" id="btnExamToggleAnim">${exam.animPaused ? "▶ Reanudar" : "❚❚ Pausa"}</button>
+          </div>
+          ${renderExamAnimationSVG(st.key, exam.animPaused)}
+        </div>
+
+        <div class="exam-cues">
+          ${st.cues.map((c) => `<div class="exam-cue-item"><span class="exam-cue-dot"></span><span>${c}</span></div>`).join("")}
+        </div>
+
+        ${stationBlocked ? `<div class="exam-safety-banner red"><strong>Estación bloqueada por seguridad:</strong> ${safety.reasonText}. ${exam.autoSave ? "No se puede guardar en historial real; salteá la estación o pasá a Modo Práctica." : "Estás en Modo Práctica (solo visual, no se guardará)."}</div>` : (safety.isSpineYellow && isImpactStation ? `<div class="exam-safety-banner yellow"><strong>Precaución L1–S1 (dolor ${state.spinePain}/10):</strong> evitá impacto máximo si sentís molestia.</div>` : (st.key === "e1rm" && safety.redLegs.length > 0 ? `<div class="exam-safety-banner yellow"><strong>Piernas en rojo:</strong> evaluá fuerza en tren superior (press/remo).</div>` : ""))}
+
+        ${inputBlockHtml}
+
+        <div style="display:flex;gap:8px;margin-top:4px">
+          <button type="button" class="btn-primary" id="btnExamCommitNext" ${realSaveBlocked ? "disabled style=\"opacity:0.45;cursor:not-allowed\"" : ""}>${exam.autoSave ? "Guardar y seguir" : "Confirmar y seguir"}</button>
+          <button type="button" class="btn-secondary" id="btnExamSkipStation" style="white-space:nowrap">Saltear</button>
+        </div>
+        ${realSaveBlocked ? `<button type="button" class="btn-secondary" id="btnExamSwitchPractice" style="width:100%;height:34px;font-size:12px;margin-top:6px">Pasar a Modo Práctica (sin guardar)</button>` : ""}
+      </div>
+    `;
+
+    const onStBtn = (sel, fn) => { const el = host.querySelector(sel); if (el) el.addEventListener("click", fn); };
+    onStBtn("#btnExamToLobby", () => { stopExamTimers(); exam.view = "lobby"; saveState(); renderPhysicalExam(); });
+    onStBtn("#btnExamToggleAnim", () => {
+      exam.animPaused = !exam.animPaused;
+      if (exam.animPaused && examAnimTimer) { clearInterval(examAnimTimer); examAnimTimer = null; }
+      saveState();
+      renderPhysicalExam();
+    });
+    host.querySelectorAll("[data-exam-mode]").forEach((b) => {
+      b.addEventListener("click", () => {
+        stopExamTimers();
+        exam.modeByStation[st.key] = b.dataset.examMode;
+        saveState();
+        renderPhysicalExam();
+      });
+    });
+
+    onStBtn("#btnExamSwitchPractice", () => { exam.autoSave = false; saveState(); renderPhysicalExam(); });
+
+    if (st.key === "cmj" && mode === "sargent") {
+      const rEl = host.querySelector("#examReachCm");
+      const tEl = host.querySelector("#examTouchCm");
+      const pEl = host.querySelector("#examSargentPreview");
+      const updateSarg = () => {
+        const h = Number(tEl.value) - Number(rEl.value);
+        if (rEl.value && tEl.value && h > 0) {
+          const sayersW = Math.max(0, Math.round(51.9 * h + 48.9 * weightKg - 2007));
+          pEl.textContent = `Salto neto: ${h.toFixed(1)} cm · Potencia Sayers est.: ${sayersW} W`;
+        } else {
+          pEl.textContent = "Cargá ambos alcances para calcular altura y potencia Sayers.";
+        }
+      };
+      rEl.addEventListener("input", updateSarg);
+      tEl.addEventListener("input", updateSarg);
+    }
+
+    if (st.key === "e1rm" && mode === "calc") {
+      const kEl = host.querySelector("#examStrKg");
+      const rEl = host.querySelector("#examStrReps");
+      const iEl = host.querySelector("#examStrRir");
+      const pEl = host.querySelector("#examE1rmPreview");
+      const updateE1 = () => {
+        const kg = Number(kEl.value), reps = Number(rEl.value), rir = Number(iEl.value);
+        if (kg > 0 && reps >= 1 && reps <= 10 && iEl.value !== "" && rir >= 0 && rir <= 3) {
+          const epley = kg * (1 + reps / 30);
+          const brzycki = kg * (36 / (37 - reps));
+          const est = 0.5 * (epley + brzycki);
+          pEl.textContent = `e1RM estimado: ${est.toFixed(1)} kg (Epley ${epley.toFixed(1)} · Brzycki ${brzycki.toFixed(1)})`;
+        } else {
+          pEl.textContent = "Completá peso, reps (1–10) y RIR (0–3) para estimar e1RM.";
+        }
+      };
+      kEl.addEventListener("input", updateE1);
+      rEl.addEventListener("input", updateE1);
+      iEl.addEventListener("input", updateE1);
+    }
+
+    if (st.key === "sprint20" && mode === "stopwatch") {
+      const actBtn = host.querySelector("#btnExamWatchAction");
+      const rstBtn = host.querySelector("#btnExamWatchReset");
+      const timeEl = host.querySelector("#examWatchTime");
+      const subEl = host.querySelector("#examWatchSub");
+      const updateWatchRaf = () => {
+        if (examWatchState.status !== "running") return;
+        examWatchState.elapsedSec = (performance.now() - examWatchState.startedMs) / 1000;
+        if (timeEl) timeEl.textContent = `${examWatchState.elapsedSec.toFixed(2)} s`;
+        examWatchState.rafId = requestAnimationFrame(updateWatchRaf);
+      };
+      actBtn.addEventListener("click", () => {
+        if (examWatchState.status === "idle" || examWatchState.status === "done") {
+          stopExamTimers();
+          examWatchState.status = "countdown";
+          examWatchState.countdown = 3;
+          examWatchState.elapsedSec = 0;
+          if (timeEl) timeEl.textContent = "Salida en 3…";
+          if (subEl) subEl.textContent = "Preparate en la marca";
+          actBtn.textContent = "Contando…";
+          playExamBeep(520, 0.07);
+          examWatchState.timerId = setInterval(() => {
+            examWatchState.countdown -= 1;
+            if (examWatchState.countdown > 0) {
+              if (timeEl) timeEl.textContent = `Salida en ${examWatchState.countdown}…`;
+              playExamBeep(520, 0.07);
+            } else {
+              clearInterval(examWatchState.timerId);
+              examWatchState.timerId = null;
+              examWatchState.status = "running";
+              examWatchState.startedMs = performance.now();
+              actBtn.textContent = "¡LLEGUÉ!";
+              if (subEl) subEl.textContent = "Corriendo 20 m · tocá al cruzar la marca";
+              playExamBeep(880, 0.14);
+              examWatchState.rafId = requestAnimationFrame(updateWatchRaf);
+            }
+          }, 1000);
+        } else if (examWatchState.status === "running") {
+          examWatchState.elapsedSec = (performance.now() - examWatchState.startedMs) / 1000;
+          if (examWatchState.rafId) { cancelAnimationFrame(examWatchState.rafId); examWatchState.rafId = null; }
+          examWatchState.status = "done";
+          const sec = Number(examWatchState.elapsedSec.toFixed(2));
+          if (timeEl) timeEl.textContent = `${sec.toFixed(2)} s`;
+          if (subEl) subEl.textContent = `Velocidad media: ${((20 / Math.max(0.5, sec)) * 3.6).toFixed(1)} km/h`;
+          actBtn.textContent = "Repetir 3-2-1-YA!";
+          playExamBeep(740, 0.1);
+        }
+      });
+      rstBtn.addEventListener("click", () => {
+        stopExamTimers();
+        examWatchState.status = "idle";
+        examWatchState.elapsedSec = 0;
+        renderPhysicalExam();
+      });
+    }
+
+    onStBtn("#btnExamSkipStation", () => {
+      stopExamTimers();
+      exam.skipped[st.key] = true;
+      if (exam.activeIdx < EXAM_STATIONS.length - 1) exam.activeIdx += 1;
+      else exam.view = "summary";
+      saveState();
+      renderPhysicalExam();
+    });
+
+    onStBtn("#btnExamCommitNext", () => {
+      let valToSave = null;
+      if (st.key === "cmj") {
+        if (mode === "direct") valToSave = Number(host.querySelector("#examValDirect").value);
+        else valToSave = Number(host.querySelector("#examTouchCm").value) - Number(host.querySelector("#examReachCm").value);
+      } else if (st.key === "e1rm") {
+        if (mode === "direct") valToSave = Number(host.querySelector("#examValDirect").value);
+        else {
+          const kg = Number(host.querySelector("#examStrKg").value);
+          const reps = Number(host.querySelector("#examStrReps").value);
+          const rirRaw = host.querySelector("#examStrRir").value;
+          const rir = Number(rirRaw);
+          if (!(kg > 0 && reps >= 1 && reps <= 10 && rirRaw !== "" && rir >= 0 && rir <= 3)) {
+            showToast("Ingresá peso > 0, reps 1–10 y RIR 0–3");
+            return;
+          }
+          valToSave = 0.5 * (kg * (1 + reps / 30) + kg * (36 / (37 - reps)));
+        }
+      } else {
+        if (mode === "stopwatch") valToSave = examWatchState.elapsedSec;
+        else valToSave = Number(host.querySelector("#examValDirect").value);
+      }
+
+      if (commitExamStationValue(st.key, valToSave, false)) {
+        stopExamTimers();
+        if (exam.activeIdx < EXAM_STATIONS.length - 1) exam.activeIdx += 1;
+        else exam.view = "summary";
+        saveState();
+        renderPhysicalExam();
+      }
+    });
+  }
 
   // Plate loader
   document.getElementById("btnOpenPlates").addEventListener("click", () => {
@@ -2596,6 +3231,7 @@
     if (bfRatEl && d.autoTargetBF) bfRatEl.textContent = d.autoTargetBF.rationale;
     const uNameEl = document.getElementById("mUserName");
     if (uNameEl && state.userName && uNameEl.value !== state.userName) uNameEl.value = state.userName;
+    syncLabInputsFromExam();
     const perfExtraEl = document.getElementById("perfExtraSummary");
     if (perfExtraEl) {
       const parts = [];
@@ -2841,6 +3477,15 @@
     if (rhr >= 35 && rhr <= 120) state.measurementEvents.push({ kind: "resting_hr", value: rhr, unit: "bpm", recordedAtMs: nowMs });
     saveState(); renderLab(); renderHome(); showToast("Test real guardado");
   });
+
+  const btnGuidedFromLab = document.getElementById("btnOpenGuidedExamFromLab");
+  if (btnGuidedFromLab) {
+    btnGuidedFromLab.addEventListener("click", () => {
+      selectTab("train");
+      selectTrainSegment("exam");
+      renderPhysicalExam();
+    });
+  }
 
   const btnSaveLabs = document.getElementById("btnSaveLabValues");
   if (btnSaveLabs) {

@@ -172,6 +172,7 @@
           <div class="segmented">
             <button class="seg-btn active" data-train-seg="strength">Fuerza</button>
             <button class="seg-btn" data-train-seg="run">Cardio</button>
+            <button class="seg-btn" data-train-seg="exam">Examen</button>
           </div>
 
           <div id="train-strength">
@@ -254,6 +255,8 @@
               <div id="cardioHistoryList"></div>
             </div>
           </div>
+
+          <div id="train-exam" style="display:none"></div>
         </section>
 
         <!-- ================= LAB TAB (3 UNIFIED BLOCKS + ZERO FAKE DATA) ================= -->
@@ -385,7 +388,8 @@
                 <div><label class="eyebrow" for="tRestingHr" style="white-space:nowrap">FC reposo (lpm)</label><input class="input-field mono" id="tRestingHr" type="number" step="1" placeholder="lpm" style="height:34px;margin-top:2px" /></div>
               </div>
               <div class="muted" id="perfExtraSummary" style="font-size:11.5px;margin-bottom:8px"></div>
-              <button class="btn-primary" id="btnSavePerfTests" style="height:36px;font-size:12.5px;margin-bottom:12px">Guardar test real</button>
+              <button class="btn-primary" id="btnSavePerfTests" style="height:36px;font-size:12.5px;margin-bottom:8px">Guardar test real</button>
+              <button class="btn-secondary" id="btnOpenGuidedExamFromLab" style="width:100%;height:36px;font-size:12px;margin-bottom:12px">Hacer Examen Guiado (con animación) →</button>
 
               <div class="eyebrow" style="margin-bottom:6px">Sueño Nocturno y Atajo iOS</div>
               <div style="display:flex;gap:8px;margin-bottom:8px">

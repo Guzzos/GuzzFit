@@ -168,8 +168,12 @@ public struct ProfileView: View {
         let center = CGPoint(x: size.width * 0.5, y: size.height * 0.5)
         let radius = min(size.width, size.height) * 0.34
         let count = max(3, caps.count)
-        let angles: [Double] = (0..<count).map { i in
-            -Double.pi / 2.0 + (Double(i) * 2.0 * Double.pi / Double(count))
+        var angles: [Double] = []
+        angles.reserveCapacity(count)
+        let angleStep: Double = (2.0 * Double.pi) / Double(count)
+        let startAngle: Double = -Double.pi * 0.5
+        for i in 0..<count {
+            angles.append(startAngle + Double(i) * angleStep)
         }
 
         for ring in [0.25, 0.5, 0.75, 1.0] {

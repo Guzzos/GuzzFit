@@ -19,10 +19,6 @@ targets:
       - path: Sources
       - path: Resources
         buildPhase: resources
-    info:
-      path: Info.plist
-    entitlements:
-      path: AXISApp.entitlements
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.axisfi.axis

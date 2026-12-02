@@ -46,6 +46,7 @@ jobs:
         run: |
           brew install xcodegen
           cd AXISApp && xcodegen generate
+          cd .. && git diff --exit-code AXISApp/Info.plist AXISApp/AXISApp.entitlements
 
       - name: Build unsigned Release .app (iOS ARM64)
         run: |

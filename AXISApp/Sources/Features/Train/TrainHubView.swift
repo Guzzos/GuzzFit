@@ -582,7 +582,7 @@ public struct TrainHubView: View {
                         .font(.caption2)
                         .foregroundStyle(palette.textSecondary)
                 }
-                if let def,
+                if let def = definition,
                    let bonus = def.muscleWeights.keys.compactMap({ dailyStore.derivedState.trainingEmphasisSets[$0] }).max(),
                    bonus > 0 {
                     Text("+\(bonus) obj.")

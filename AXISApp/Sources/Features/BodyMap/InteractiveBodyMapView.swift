@@ -597,7 +597,7 @@ private struct BodyMapCanvasView: View, Equatable {
     let metrics: [String: BodyZoneRenderMetric]
     let zones: [BodyMuscleZone]
 
-    static func == (lhs: BodyMapCanvasView, rhs: BodyMapCanvasView) -> Bool {
+    nonisolated static func == (lhs: BodyMapCanvasView, rhs: BodyMapCanvasView) -> Bool {
         lhs.dataVersion == rhs.dataVersion
             && lhs.facingSide == rhs.facingSide
             && lhs.zoomRegion == rhs.zoomRegion
@@ -973,7 +973,7 @@ private struct AxisSceneKitRepresentable: UIViewRepresentable {
     let muscleFatigueMap: [AnatomicalMuscleGroup: MuscleGroupStatus]
     let onSelectMuscle: (AnatomicalMuscleGroup, BodySide) -> Void
 
-    final class Coordinator: NSObject {
+    @MainActor final class Coordinator: NSObject {
         var loadedMesh: GLBBodyMeshLoader.LoadedMesh?
         var onSelectMuscle: (AnatomicalMuscleGroup, BodySide) -> Void
         init(loadedMesh: GLBBodyMeshLoader.LoadedMesh?, onSelectMuscle: @escaping (AnatomicalMuscleGroup, BodySide) -> Void) {

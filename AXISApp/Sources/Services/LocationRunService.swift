@@ -65,7 +65,7 @@ public final class LocationRunService: NSObject {
     private let databaseManager: DatabaseManager
     private var pendingBatch: [RunGPSPoint] = []
     private var lastFlushDate: Date = Date()
-    private var powerObserver: NSObjectProtocol?
+    nonisolated(unsafe) private var powerObserver: NSObjectProtocol?
 
     private var baroHysteresis = ElevationHysteresisTracker(thresholdM: 2.5)
     private var gpsAltHysteresis = ElevationHysteresisTracker(thresholdM: 4.0)

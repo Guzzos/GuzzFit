@@ -146,85 +146,110 @@ public struct ProfileView: View {
                         .foregroundStyle(activeAxis.scorePct != nil ? palette.accent : palette.textSecondary)
                 }
 
-                Canvas { context, size in
-                    let center = CGPoint(x: size.width * 0.5, y: size.height * 0.5)
-                    let radius = min(size.width, size.height) * 0.34
-                    let count = max(3, caps.count)
-                    let angles: [Double] = (0..<count).map { i in
-                        -Double.pi / 2.0 + (Double(i) * 2.0 * Double.pi / Double(count))
-                    }
+                capabilityRadarCanvas(caps: caps)
 
-                    for ring in [0.25, 0.5, 0.75, 1.0] {
-                        var ringPath = Path()
-                        for (idx, angle) in angles.enumerated() {
-                            let pt = CGPoint(
-                                x: center.x + CGFloat(cos(angle) * Double(radius) * ring),
-                                y: center.y + CGFloat(sin(angle) * Double(radius) * ring)
-                            )
-                            if idx == 0 { ringPath.move(to: pt) } else { ringPath.addLine(to: pt) }
-                        }
-                        ringPath.closeSubpath()
-                        context.stroke(ringPath, with: .color(palette.hairline), lineWidth: 1)
-                    }
-
-                    for angle in angles {
-                        var axis = Path()
-                        axis.move(to: center)
-                        axis.addLine(to: CGPoint(
-                            x: center.x + CGFloat(cos(angle)) * radius,
-                            y: center.y + CGFloat(sin(angle)) * radius
-                        ))
-                        context.stroke(axis, with: .color(palette.hairline), lineWidth: 1)
-                    }
-
-                    var dataPath = Path()
-                    for (idx, item) in caps.enumerated() {
-                        let angle = angles[idx]
-                        let r = radius * CGFloat((item.scorePct ?? 0.0) / 100.0)
-                        let pt = CGPoint(
-                            x: center.x + CGFloat(cos(angle)) * r,
-                            y: center.y + CGFloat(sin(angle)) * r
-                        )
-                        if idx == 0 { dataPath.move(to: pt) } else { dataPath.addLine(to: pt) }
-                    }
-                    dataPath.closeSubpath()
-                    context.fill(dataPath, with: .color(palette.accent.opacity(0.24)))
-                    context.stroke(dataPath, with: .color(palette.accent), lineWidth: 2.2)
-                }
-                .frame(height: 185)
-
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-                    ForEach(Array(caps.enumerated()), id: \.offset) { idx, item in
-                        Button {
-                            selectedAxisIndex = idx
-                        } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(item.axis.rawValue)
-                                    .font(.caption2.weight(.semibold))
-                                    .foregroundStyle(idx == selectedAxisIndex ? palette.textPrimary : palette.textSecondary)
-                                Text(item.scorePct.map { "\(Int($0.rounded()))%" } ?? "Sin eval.")
-                                    .font(.caption.weight(.bold).monospacedDigit())
-                                    .foregroundStyle(item.scorePct != nil ? palette.accent : palette.textSecondary)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 8)
-                            .background(idx == selectedAxisIndex ? palette.surfaceElevated : palette.canvas.opacity(0.6))
-                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .stroke(idx == selectedAxisIndex ? palette.accent.opacity(0.6) : palette.hairline, lineWidth: 1)
-                            )
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
+                capabilityAxisGrid(caps: caps)
 
                 Text("\(activeAxis.axis.rawValue): \(activeAxis.measuredLabel) · \(activeAxis.referenceBasis)")
                     .font(AxisTypography.caption)
                     .foregroundStyle(palette.textSecondary)
             }
         }
+    }
+
+    private func capabilityRadarCanvas(caps: [CapabilityScore]) -> some View {
+        Canvas { context, size in
+            drawCapabilityRadar(in: &context, size: size, caps: caps)
+        }
+        .frame(height: 185)
+    }
+
+    private func drawCapabilityRadar(in context: inout GraphicsContext, size: CGSize, caps: [CapabilityScore]) {
+        let center = CGPoint(x: size.width * 0.5, y: size.height * 0.5)
+        let radius = min(size.width, size.height) * 0.34
+        let count = max(3, caps.count)
+        let angles: [Double] = (0..<count).map { i in
+            -Double.pi / 2.0 + (Double(i) * 2.0 * Double.pi / Double(count))
+        }
+
+        for ring in [0.25, 0.5, 0.75, 1.0] {
+            let ringCG = CGFloat(ring)
+            var ringPath = Path()
+            for (idx, angle) in angles.enumerated() {
+                let cosA = CGFloat(cos(angle))
+                let sinA = CGFloat(sin(angle))
+                let pt = CGPoint(
+                    x: center.x + cosA * radius * ringCG,
+                    y: center.y + sinA * radius * ringCG
+                )
+                if idx == 0 { ringPath.move(to: pt) } else { ringPath.addLine(to: pt) }
+            }
+            ringPath.closeSubpath()
+            context.stroke(ringPath, with: .color(palette.hairline), lineWidth: 1)
+        }
+
+        for angle in angles {
+            let cosA = CGFloat(cos(angle))
+            let sinA = CGFloat(sin(angle))
+            var axis = Path()
+            axis.move(to: center)
+            axis.addLine(to: CGPoint(
+                x: center.x + cosA * radius,
+                y: center.y + sinA * radius
+            ))
+            context.stroke(axis, with: .color(palette.hairline), lineWidth: 1)
+        }
+
+        var dataPath = Path()
+        for (idx, item) in caps.enumerated() {
+            let angle = angles[idx]
+            let cosA = CGFloat(cos(angle))
+            let sinA = CGFloat(sin(angle))
+            let r = radius * CGFloat((item.scorePct ?? 0.0) / 100.0)
+            let pt = CGPoint(
+                x: center.x + cosA * r,
+                y: center.y + sinA * r
+            )
+            if idx == 0 { dataPath.move(to: pt) } else { dataPath.addLine(to: pt) }
+        }
+        dataPath.closeSubpath()
+        context.fill(dataPath, with: .color(palette.accent.opacity(0.24)))
+        context.stroke(dataPath, with: .color(palette.accent), lineWidth: 2.2)
+    }
+
+    private func capabilityAxisGrid(caps: [CapabilityScore]) -> some View {
+        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+            ForEach(Array(caps.enumerated()), id: \.offset) { idx, item in
+                capabilityAxisTile(idx: idx, item: item)
+            }
+        }
+    }
+
+    private func capabilityAxisTile(idx: Int, item: CapabilityScore) -> some View {
+        let isSelected = idx == selectedAxisIndex
+        let scoreLabel = item.scorePct.map { "\(Int($0.rounded()))%" } ?? "Sin eval."
+        return Button {
+            selectedAxisIndex = idx
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.axis.rawValue)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(isSelected ? palette.textPrimary : palette.textSecondary)
+                Text(scoreLabel)
+                    .font(.caption.weight(.bold).monospacedDigit())
+                    .foregroundStyle(item.scorePct != nil ? palette.accent : palette.textSecondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .background(isSelected ? palette.surfaceElevated : palette.canvas.opacity(0.6))
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .stroke(isSelected ? palette.accent.opacity(0.6) : palette.hairline, lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
     }
 
     private var progressHistoryCard: some View {

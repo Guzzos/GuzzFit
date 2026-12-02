@@ -348,7 +348,7 @@ public final class DailyStore {
         let recentWorkouts7d = allWorkouts.filter { $0.loggedAtUnixMs >= sevenDaysAgoMsInt64 }
         let strengthSessions7d = max(snapshot.weeklyCompletedSessions, Set(recentWorkouts7d.map(\.sessionId)).count)
         let workingSets7d = recentWorkouts7d.filter(\.isWorkingSet).count
-        let avgDailySteps7d: Int? = recentStepsSummaries.isEmpty ? nil : Int((Double(recentStepsSummaries.map(\.nonRunWalkSteps).reduce(0, +)) / Double(recentStepsSummaries.count)).rounded())
+        let avgDailySteps7d: Int? = recentStepsSummaries.isEmpty ? nil : Int((Double(recentStepsSummaries.map(\.netNeatSteps).reduce(0, +)) / Double(recentStepsSummaries.count)).rounded())
 
         let histWindow = fetchLastNDaysNutritionAndWeights(days: 28, now: now)
         let adaptiveRes = EnergyEngine.adaptiveTDEE(

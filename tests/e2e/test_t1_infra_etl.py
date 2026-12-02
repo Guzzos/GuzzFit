@@ -25,7 +25,7 @@ from common import (
 
 
 def _swift_corpus_text(subdir: str) -> tuple[list[Path], str]:
-    root = REPO_ROOT / "AXISApp" / "Sources" / subdir
+    root = REPO_ROOT / "GuzzFit" / "Sources" / subdir
     files = find_swift_files(root)
     if not files:
         raise AssertionError(f"No Swift source files found under {root.relative_to(REPO_ROOT)}")
@@ -73,7 +73,7 @@ def test_E2E_T1_F01_04_zero_remote_repositories_configured() -> None:
 
 
 def test_E2E_T1_F01_05_project_layout_top_level_directories_exist() -> None:
-    for rel in ["Packages/AxisCore", "AXISApp", "etl", "scripts", "docs", "preview", ".github/workflows"]:
+    for rel in ["Packages/AxisCore", "GuzzFit", "etl", "scripts", "docs", "preview", ".github/workflows"]:
         p = REPO_ROOT / rel
         assert p.is_dir(), f"Required top-level directory missing: {rel}"
 
@@ -185,16 +185,16 @@ def test_E2E_T1_F04_01_validate_sidestore_passes_on_repo() -> None:
 
 
 def test_E2E_T1_F04_02_entitlements_is_empty_dict_zero_paid_keys() -> None:
-    ent_path = REPO_ROOT / "AXISApp" / "AXISApp.entitlements"
-    assert ent_path.is_file(), "AXISApp/AXISApp.entitlements missing"
+    ent_path = REPO_ROOT / "GuzzFit" / "GuzzFit.entitlements"
+    assert ent_path.is_file(), "GuzzFit/GuzzFit.entitlements missing"
     with ent_path.open("rb") as fh:
         data = plistlib.load(fh)
-    assert data == {}, f"AXISApp.entitlements must be empty <dict/> for Free Apple ID, got: {data}"
+    assert data == {}, f"GuzzFit.entitlements must be empty <dict/> for Free Apple ID, got: {data}"
 
 
 def test_E2E_T1_F04_03_info_plist_declares_all_eight_privacy_usage_descriptions() -> None:
-    plist_path = REPO_ROOT / "AXISApp" / "Info.plist"
-    assert plist_path.is_file(), "AXISApp/Info.plist missing"
+    plist_path = REPO_ROOT / "GuzzFit" / "Info.plist"
+    assert plist_path.is_file(), "GuzzFit/Info.plist missing"
     with plist_path.open("rb") as fh:
         plist = plistlib.load(fh)
     required_keys = [
@@ -213,7 +213,7 @@ def test_E2E_T1_F04_03_info_plist_declares_all_eight_privacy_usage_descriptions(
 
 
 def test_E2E_T1_F04_04_info_plist_declares_background_modes_and_axis_url_scheme() -> None:
-    with (REPO_ROOT / "AXISApp" / "Info.plist").open("rb") as fh:
+    with (REPO_ROOT / "GuzzFit" / "Info.plist").open("rb") as fh:
         plist = plistlib.load(fh)
     bg_modes = plist.get("UIBackgroundModes", [])
     assert "location" in bg_modes and "audio" in bg_modes, f"UIBackgroundModes must contain location and audio, got: {bg_modes}"
@@ -223,11 +223,11 @@ def test_E2E_T1_F04_04_info_plist_declares_background_modes_and_axis_url_scheme(
 
 
 def test_E2E_T1_F04_05_project_yml_has_zero_app_extensions_or_widgets() -> None:
-    yml = read_text(REPO_ROOT / "AXISApp" / "project.yml")
+    yml = read_text(REPO_ROOT / "GuzzFit" / "project.yml")
     assert "app-extension" not in yml.lower()
     assert "widgetkit" not in yml.lower()
     assert "live-activity" not in yml.lower()
-    assert "AXISApp:" in yml
+    assert "GuzzFit:" in yml
 
 
 # ==============================================================================
@@ -236,10 +236,10 @@ def test_E2E_T1_F04_05_project_yml_has_zero_app_extensions_or_widgets() -> None:
 
 
 def test_E2E_T1_F05_01_xcodegen_project_yml_targets_ios17_and_links_axiscore() -> None:
-    yml = read_text(REPO_ROOT / "AXISApp" / "project.yml")
+    yml = read_text(REPO_ROOT / "GuzzFit" / "project.yml")
     assert "17.0" in yml, "project.yml must set iOS 17.0 deployment target"
     assert "AxisCore" in yml, "project.yml must link local AxisCore package"
-    assert "com.axisfi" in yml, "project.yml must define com.axisfi bundle identifier"
+    assert "com.guzzfit" in yml, "project.yml must define com.guzzfit bundle identifier"
 
 
 def test_E2E_T1_F05_02_ci_linux_workflow_runs_anti_pii_sidestore_etl_and_swift_test() -> None:
@@ -263,9 +263,9 @@ def test_E2E_T1_F05_04_docs_source_json_matches_altstore_2_schema_and_info_plist
     data = json.loads(read_text(src_json_path))
     assert "apps" in data and len(data["apps"]) >= 1
     app = data["apps"][0]
-    assert app["bundleIdentifier"].startswith("com.axisfi")
+    assert app["bundleIdentifier"].startswith("com.guzzfit")
     assert app["appPermissions"]["entitlements"] == []
-    with (REPO_ROOT / "AXISApp" / "Info.plist").open("rb") as fh:
+    with (REPO_ROOT / "GuzzFit" / "Info.plist").open("rb") as fh:
         plist = plistlib.load(fh)
     privacy = app["appPermissions"]["privacy"]
     for k, v in privacy.items():
@@ -276,7 +276,7 @@ def test_E2E_T1_F05_05_generate_source_json_updates_size_and_sha256_on_temp_ipa(
     script = REPO_ROOT / "scripts" / "generate_source_json.py"
     assert script.is_file(), "scripts/generate_source_json.py missing"
     with tempfile.TemporaryDirectory() as tmp:
-        fake_ipa = Path(tmp) / "AXIS-1.0.0.ipa"
+        fake_ipa = Path(tmp) / "GuzzFit-1.0.0.ipa"
         fake_ipa.write_bytes(b"PK\x03\x04SYNTHETIC_IPA_PAYLOAD")
         out_json = Path(tmp) / "source.json"
         rc, out, err = run_cmd([
@@ -314,8 +314,8 @@ def test_E2E_T1_F06_01_etl_build_from_cache_generates_axis_foods_db() -> None:
 
 
 def test_E2E_T1_F06_02_axis_foods_db_has_contract_schema_and_delete_journal_mode() -> None:
-    db_path = REPO_ROOT / "AXISApp" / "Resources" / "axis_foods.db"
-    assert db_path.is_file(), "AXISApp/Resources/axis_foods.db missing"
+    db_path = REPO_ROOT / "GuzzFit" / "Resources" / "axis_foods.db"
+    assert db_path.is_file(), "GuzzFit/Resources/axis_foods.db missing"
     conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
     try:
         jm = conn.execute("PRAGMA journal_mode;").fetchone()[0]
@@ -334,7 +334,7 @@ def test_E2E_T1_F06_02_axis_foods_db_has_contract_schema_and_delete_journal_mode
 
 
 def test_E2E_T1_F06_03_axis_foods_db_contains_all_three_sources() -> None:
-    db_path = REPO_ROOT / "AXISApp" / "Resources" / "axis_foods.db"
+    db_path = REPO_ROOT / "GuzzFit" / "Resources" / "axis_foods.db"
     conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
     try:
         counts = dict(conn.execute("SELECT source, COUNT(*) FROM foods GROUP BY source;").fetchall())
@@ -348,7 +348,7 @@ def test_E2E_T1_F06_03_axis_foods_db_contains_all_three_sources() -> None:
 def test_E2E_T1_F06_04_synonyms_and_raw_cooked_yield_factors_populated() -> None:
     syn_json = json.loads(read_text(REPO_ROOT / "etl" / "synonyms_ar.json"))
     assert len(syn_json) >= 10
-    db_path = REPO_ROOT / "AXISApp" / "Resources" / "axis_foods.db"
+    db_path = REPO_ROOT / "GuzzFit" / "Resources" / "axis_foods.db"
     conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
     try:
         palta_rows = conn.execute("SELECT name_es FROM foods_fts WHERE foods_fts MATCH 'palta' LIMIT 10;").fetchall()
@@ -371,7 +371,7 @@ def test_E2E_T1_F06_05_etl_existing_unit_suite_passes() -> None:
 
 def test_E2E_T1_F21_01_crypto_backup_service_uses_cryptokit_and_document_picker() -> None:
     files, text = _swift_corpus_text("Services")
-    _assert_all_swift_parse(files, "AXISApp/Sources/Services")
+    _assert_all_swift_parse(files, "GuzzFit/Sources/Services")
     assert "CryptoKit" in text and "AES.GCM" in text
     assert "UIDocumentPickerViewController" in text or "fileExporter" in text
     assert "completeUntilFirstUserAuthentication" in text
@@ -408,7 +408,7 @@ def test_E2E_T1_F21_05_notification_service_schedules_sidestore_day5_and_day6() 
 
 def test_E2E_T1_F22_01_location_run_service_disables_auto_pause_for_background() -> None:
     files, text = _swift_corpus_text("Services")
-    _assert_all_swift_parse(files, "AXISApp/Sources/Services")
+    _assert_all_swift_parse(files, "GuzzFit/Sources/Services")
     assert "CoreLocation" in text and "CLLocationManager" in text
     assert "pausesLocationUpdatesAutomatically = false" in text
 
@@ -445,7 +445,7 @@ def test_E2E_T1_F22_05_weather_hydration_and_pdf_report_services_exist() -> None
 
 def test_E2E_T1_F23_01_app_shell_defines_entry_point_container_and_deeplink() -> None:
     files, text = _swift_corpus_text("App")
-    _assert_all_swift_parse(files, "AXISApp/Sources/App")
+    _assert_all_swift_parse(files, "GuzzFit/Sources/App")
     assert "@main" in text
     assert "sleep" in text and "wake" in text
 
@@ -458,7 +458,7 @@ def test_E2E_T1_F23_02_database_recovery_view_allows_export_on_boot_error() -> N
 
 def test_E2E_T1_F23_03_design_system_defines_oled_and_outdoor_high_contrast_tokens() -> None:
     files, text = _swift_corpus_text("DesignSystem")
-    _assert_all_swift_parse(files, "AXISApp/Sources/DesignSystem")
+    _assert_all_swift_parse(files, "GuzzFit/Sources/DesignSystem")
     assert "000000" in text or "Color.black" in text
     assert "outdoor" in text.lower() or "HighContrast" in text
 
@@ -485,7 +485,7 @@ def test_E2E_T1_F23_05_onboarding_flow_supports_60s_setup_and_calibration_banner
 
 def test_E2E_T1_F24_01_home_feed_view_places_sesion_de_hoy_above_fold() -> None:
     files, text = _swift_corpus_text("Features")
-    _assert_all_swift_parse(files, "AXISApp/Sources/Features")
+    _assert_all_swift_parse(files, "GuzzFit/Sources/Features")
     assert "HomeFeedView" in text
     assert "Sesión de Hoy" in text or "Sesion de Hoy" in text
 
@@ -522,7 +522,7 @@ def test_E2E_T1_F24_05_interactive_body_map_uses_nearest_centroid_44pt_and_4_mod
 
 def test_E2E_T1_F25_01_train_hub_and_spinal_warmup_view_present() -> None:
     files, text = _swift_corpus_text("Features")
-    _assert_all_swift_parse(files, "AXISApp/Sources/Features")
+    _assert_all_swift_parse(files, "GuzzFit/Sources/Features")
     assert "SpinalWarmupView" in text
     assert "Aplastando la pared" in text and "Levantando el cielo" in text
 
@@ -559,7 +559,7 @@ def test_E2E_T1_F25_05_athletics_lab_view_has_240fps_sargent_mysprint_and_finger
 
 def test_E2E_T1_F26_01_nutrition_view_supports_quick4_oil_repeat_and_social_meal() -> None:
     files, text = _swift_corpus_text("Features")
-    _assert_all_swift_parse(files, "AXISApp/Sources/Features")
+    _assert_all_swift_parse(files, "GuzzFit/Sources/Features")
     assert "NutritionView" in text
     assert "aceite" in text.lower() and "Social" in text
 

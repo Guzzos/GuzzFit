@@ -5,8 +5,8 @@ Guzzfit MakeHuman CC0 Parametric 3D Mesh Builder (`etl/build_body_mesh.py`).
 Builds:
   - preview/assets/guzzfit_body_male.glb
   - preview/assets/guzzfit_body_female.glb
-  - AXISApp/Resources/guzzfit_body_male.glb
-  - AXISApp/Resources/guzzfit_body_female.glb
+  - GuzzFit/Resources/guzzfit_body_male.glb
+  - GuzzFit/Resources/guzzfit_body_female.glb
 
 Asset License: MakeHuman base mesh & targets are CC0 1.0 Universal
 (https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.md).
@@ -28,7 +28,7 @@ import pygltflib
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CACHE_DIR = REPO_ROOT / "etl" / "raw_cache" / "makehuman"
 PREVIEW_ASSETS = REPO_ROOT / "preview" / "assets"
-IOS_RESOURCES = REPO_ROOT / "AXISApp" / "Resources"
+IOS_RESOURCES = REPO_ROOT / "GuzzFit" / "Resources"
 
 MH_RAW_BASE = "https://raw.githubusercontent.com/makehumancommunity/makehuman/master/makehuman/data"
 

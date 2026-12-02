@@ -24,7 +24,7 @@ public struct PrivateVaultStorage: Sendable {
             in: .userDomainMask
         ).first ?? FileManager.default.temporaryDirectory
         self.directoryURL = directoryURL
-            ?? baseSupport.appendingPathComponent("AXIS/PrivateVault", isDirectory: true)
+            ?? baseSupport.appendingPathComponent("GuzzFit/PrivateVault", isDirectory: true)
     }
 
     public func ensureVaultDirectory() throws {

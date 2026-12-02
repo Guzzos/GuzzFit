@@ -21,7 +21,7 @@ public actor KeychainService {
 
     private let serviceIdentifier: String
 
-    public init(serviceIdentifier: String = "com.axisfi.axis") {
+    public init(serviceIdentifier: String = "com.guzzfit.app") {
         self.serviceIdentifier = serviceIdentifier
     }
 

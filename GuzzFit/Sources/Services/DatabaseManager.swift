@@ -65,7 +65,7 @@ public final class DatabaseManager: @unchecked Sendable {
             in: .userDomainMask
         ).first ?? FileManager.default.temporaryDirectory
         let resolvedDir = userDirectoryURL
-            ?? baseSupport.appendingPathComponent("AXIS", isDirectory: true)
+            ?? baseSupport.appendingPathComponent("GuzzFit", isDirectory: true)
         self.userDatabaseDirectoryURL = resolvedDir
         self.userDatabaseURL = resolvedDir.appendingPathComponent("axis_user.db", isDirectory: false)
         self._bootState = Self.openDatabases(

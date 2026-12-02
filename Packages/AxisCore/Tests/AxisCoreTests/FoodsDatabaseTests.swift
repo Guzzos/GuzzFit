@@ -10,7 +10,7 @@ final class FoodsDatabaseTests: XCTestCase {
             .deletingLastPathComponent() // AxisCore
             .deletingLastPathComponent() // Packages
             .deletingLastPathComponent() // repoRoot
-            .appendingPathComponent("AXISApp/Resources/axis_foods.db")
+            .appendingPathComponent("GuzzFit/Resources/axis_foods.db")
             .path
     }
 

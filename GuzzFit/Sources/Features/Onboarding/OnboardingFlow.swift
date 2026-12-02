@@ -16,7 +16,7 @@ public struct CalibratedProfileImportPayload: Codable, Sendable, Equatable {
     public var equipmentProfileId: String?
 }
 
-/// 60-second progressive 4-step onboarding placed under `AXISApp/Sources/Features/Onboarding/`
+/// 60-second progressive 4-step onboarding placed under `GuzzFit/Sources/Features/Onboarding/`
 /// with Phase 1 clinical defaults (`plyometricsCleared = false`, `sprintsCleared = false`)
 /// and optional local JSON calibration import (`0` mandatory medical PDFs).
 public struct OnboardingFlow: View {
@@ -169,7 +169,7 @@ public struct OnboardingFlow: View {
                     .font(AxisTypography.sectionTitle)
                     .foregroundStyle(palette.textPrimary)
 
-                Text("Sin PDFs médicos obligatorios: AXIS arranca en Fase 1 con rampa segura de 4 semanas y semáforo lumbar 0–1 / 2–3 / ≥4.")
+                Text("Sin PDFs médicos obligatorios: GuzzFit arranca en Fase 1 con rampa segura de 4 semanas y semáforo lumbar 0–1 / 2–3 / ≥4.")
                     .font(AxisTypography.body)
                     .foregroundStyle(palette.textSecondary)
 

@@ -3,7 +3,7 @@ import Observation
 import AxisCore
 
 @main
-public struct AXISApp: App {
+public struct GuzzFitApp: App {
     @Environment(\.scenePhase) private var scenePhase
     @State private var container = AppContainer()
 

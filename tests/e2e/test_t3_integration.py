@@ -20,8 +20,8 @@ from common import (
 
 
 def _all_axisapp_text() -> str:
-    files = find_swift_files(REPO_ROOT / "AXISApp" / "Sources")
-    assert files, "AXISApp/Sources has no Swift files"
+    files = find_swift_files(REPO_ROOT / "GuzzFit" / "Sources")
+    assert files, "GuzzFit/Sources has no Swift files"
     return "\n".join(f.read_text(encoding="utf-8") for f in files)
 
 
@@ -45,7 +45,7 @@ def test_E2E_T3_03_generate_source_json_and_validate_sidestore_round_trip() -> N
     gen = REPO_ROOT / "scripts" / "generate_source_json.py"
     val = REPO_ROOT / "scripts" / "validate_sidestore.py"
     with tempfile.TemporaryDirectory() as tmp:
-        ipa = Path(tmp) / "AXIS-1.0.1.ipa"
+        ipa = Path(tmp) / "GuzzFit-1.0.1.ipa"
         ipa.write_bytes(b"PK\x03\x04ROUND_TRIP_IPA")
         out_json = Path(tmp) / "source.json"
         rc1, out1, err1 = run_cmd(["python3", str(gen), "--ipa", str(ipa), "--version", "1.0.1", "--build", "2", "--output", str(out_json)])
@@ -73,7 +73,7 @@ def test_E2E_T3_04_etl_build_output_satisfies_foods_db_fts5_contract() -> None:
 
 def test_E2E_T3_05_services_align_with_info_plist_permissions_and_file_protection() -> None:
     text = _all_axisapp_text()
-    with (REPO_ROOT / "AXISApp" / "Info.plist").open("rb") as fh:
+    with (REPO_ROOT / "GuzzFit" / "Info.plist").open("rb") as fh:
         plist = plistlib.load(fh)
     assert "NSLocationAlwaysAndWhenInUseUsageDescription" in plist
     assert "NSMicrophoneUsageDescription" in plist
@@ -85,7 +85,7 @@ def test_E2E_T3_05_services_align_with_info_plist_permissions_and_file_protectio
 
 def test_E2E_T3_06_app_shell_deeplink_and_recovery_integrate_with_services() -> None:
     text = _all_axisapp_text()
-    with (REPO_ROOT / "AXISApp" / "Info.plist").open("rb") as fh:
+    with (REPO_ROOT / "GuzzFit" / "Info.plist").open("rb") as fh:
         plist = plistlib.load(fh)
     schemes = [s for u in plist.get("CFBundleURLTypes", []) for s in u.get("CFBundleURLSchemes", [])]
     assert "axis" in schemes
@@ -107,10 +107,10 @@ def test_E2E_T3_08_design_system_oled_and_profile_faceid_0_of_6_integrate() -> N
 
 
 def test_E2E_T3_27_sidestore_zero_extension_contract_across_project_plist_source_and_ci() -> None:
-    yml = read_text(REPO_ROOT / "AXISApp" / "project.yml")
+    yml = read_text(REPO_ROOT / "GuzzFit" / "project.yml")
     wf = read_text(REPO_ROOT / ".github" / "workflows" / "build-ios-ipa.yml")
     src = json.loads(read_text(REPO_ROOT / "docs" / "source.json"))
-    with (REPO_ROOT / "AXISApp" / "AXISApp.entitlements").open("rb") as fh:
+    with (REPO_ROOT / "GuzzFit" / "GuzzFit.entitlements").open("rb") as fh:
         ent = plistlib.load(fh)
     assert ent == {}
     assert src["apps"][0]["appPermissions"]["entitlements"] == []
@@ -127,7 +127,7 @@ def test_E2E_T3_28_zero_pii_chain_across_ci_keychain_and_coach() -> None:
 
 
 def test_E2E_T3_29_foods_db_null_micros_and_yield_align_with_nutrition_view() -> None:
-    db_path = REPO_ROOT / "AXISApp" / "Resources" / "axis_foods.db"
+    db_path = REPO_ROOT / "GuzzFit" / "Resources" / "axis_foods.db"
     conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
     try:
         nulls = conn.execute("SELECT COUNT(*) FROM foods WHERE vit_d_ug IS NULL;").fetchone()[0]
@@ -140,10 +140,10 @@ def test_E2E_T3_29_foods_db_null_micros_and_yield_align_with_nutrition_view() ->
 
 
 def test_E2E_T3_30_bundled_axis_foods_db_matches_etl_and_has_no_wal_sidecars() -> None:
-    bundled = REPO_ROOT / "AXISApp" / "Resources" / "axis_foods.db"
+    bundled = REPO_ROOT / "GuzzFit" / "Resources" / "axis_foods.db"
     assert bundled.is_file()
-    assert not (REPO_ROOT / "AXISApp" / "Resources" / "axis_foods.db-wal").exists()
-    assert not (REPO_ROOT / "AXISApp" / "Resources" / "axis_foods.db-shm").exists()
+    assert not (REPO_ROOT / "GuzzFit" / "Resources" / "axis_foods.db-wal").exists()
+    assert not (REPO_ROOT / "GuzzFit" / "Resources" / "axis_foods.db-shm").exists()
     conn = sqlite3.connect(f"file:{bundled}?mode=ro", uri=True)
     try:
         bundled_count = conn.execute("SELECT COUNT(*) FROM foods;").fetchone()[0]
@@ -166,14 +166,14 @@ def test_E2E_T3_31_all_axiscore_and_axisapp_swift_sources_validate_cleanly() -> 
     assert swift_bin is not None
     rc, out, err = run_cmd([swift_bin, "test", "--package-path", str(REPO_ROOT / "Packages" / "AxisCore")], env=swift_env(), timeout=300)
     assert rc == 0, f"AxisCore swift test failed:\n{out}\n{err}"
-    app_files = find_swift_files(REPO_ROOT / "AXISApp" / "Sources")
+    app_files = find_swift_files(REPO_ROOT / "GuzzFit" / "Sources")
     ok, msg = swiftc_parse_files(app_files)
-    assert ok, f"swiftc -parse failed across AXISApp:\n{msg}"
+    assert ok, f"swiftc -parse failed across GuzzFit:\n{msg}"
 
 
 def test_E2E_T3_32_project_yml_bundles_axis_foods_db_and_passes_sidestore_validation() -> None:
-    yml = read_text(REPO_ROOT / "AXISApp" / "project.yml")
+    yml = read_text(REPO_ROOT / "GuzzFit" / "project.yml")
     assert "Resources" in yml
-    assert (REPO_ROOT / "AXISApp" / "Resources" / "axis_foods.db").is_file()
+    assert (REPO_ROOT / "GuzzFit" / "Resources" / "axis_foods.db").is_file()
     rc, out, err = run_cmd(["python3", str(REPO_ROOT / "scripts" / "validate_sidestore.py")])
     assert rc == 0, f"validate_sidestore.py failed:\n{out}\n{err}"

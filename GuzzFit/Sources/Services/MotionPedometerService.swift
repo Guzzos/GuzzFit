@@ -39,7 +39,7 @@ public final class MotionPedometerService: @unchecked Sendable {
 
     public init() {
         let opQueue = OperationQueue()
-        opQueue.name = "com.axisfi.axis.coremotion"
+        opQueue.name = "com.guzzfit.app.coremotion"
         opQueue.maxConcurrentOperationCount = 1
         self.queue = opQueue
     }

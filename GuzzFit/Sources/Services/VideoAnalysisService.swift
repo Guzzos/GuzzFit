@@ -22,7 +22,7 @@ public struct VideoFrameMetadata: Sendable, Equatable {
 
 private final class CaptureSessionCoordinator: NSObject, AVCaptureMetadataOutputObjectsDelegate, AVCaptureFileOutputRecordingDelegate, @unchecked Sendable {
     let session = AVCaptureSession()
-    private let sessionQueue = DispatchQueue(label: "com.axisfi.axis.camera.session")
+    private let sessionQueue = DispatchQueue(label: "com.guzzfit.app.camera.session")
 
     private var videoDevice: AVCaptureDevice?
     private var movieOutput: AVCaptureMovieFileOutput?

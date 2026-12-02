@@ -27,7 +27,7 @@ from common import (
 
 
 def _swift_corpus_text(subdir: str) -> tuple[list[Path], str]:
-    root = REPO_ROOT / "AXISApp" / "Sources" / subdir
+    root = REPO_ROOT / "GuzzFit" / "Sources" / subdir
     files = find_swift_files(root)
     if not files:
         raise AssertionError(f"No Swift source files found under {root.relative_to(REPO_ROOT)}")
@@ -76,8 +76,8 @@ def test_E2E_T2_F01_05_gitignore_does_not_suppress_required_project_sources() ->
     for required in [
         "PROJECT.md",
         "TEST_INFRA.md",
-        "AXISApp/Info.plist",
-        "AXISApp/Resources/axis_foods.db",
+        "GuzzFit/Info.plist",
+        "GuzzFit/Resources/axis_foods.db",
         "scripts/check_anti_pii.py",
     ]:
         rc, _, _ = run_cmd(["git", "check-ignore", "-q", "--no-index", required])
@@ -126,10 +126,10 @@ def test_E2E_T2_F02_04_axiscore_grdb_supports_fts5_at_runtime() -> None:
 
 
 def test_E2E_T2_F02_05_swiftc_parse_succeeds_across_all_axisapp_swift_files() -> None:
-    app_files = find_swift_files(REPO_ROOT / "AXISApp" / "Sources")
-    assert len(app_files) >= 10, "Expected >=10 Swift files in AXISApp/Sources"
+    app_files = find_swift_files(REPO_ROOT / "GuzzFit" / "Sources")
+    assert len(app_files) >= 10, "Expected >=10 Swift files in GuzzFit/Sources"
     ok, msg = swiftc_parse_files(app_files)
-    assert ok, f"swiftc -parse failed across AXISApp/Sources:\n{msg}"
+    assert ok, f"swiftc -parse failed across GuzzFit/Sources:\n{msg}"
 
 
 # ==============================================================================
@@ -197,7 +197,7 @@ def test_E2E_T2_F04_01_validate_sidestore_rejects_forbidden_entitlements() -> No
 
 def test_E2E_T2_F04_02_validate_sidestore_rejects_missing_microphone_description() -> None:
     script = REPO_ROOT / "scripts" / "validate_sidestore.py"
-    with (REPO_ROOT / "AXISApp" / "Info.plist").open("rb") as fh:
+    with (REPO_ROOT / "GuzzFit" / "Info.plist").open("rb") as fh:
         plist = plistlib.load(fh)
     plist.pop("NSMicrophoneUsageDescription", None)
     with tempfile.TemporaryDirectory() as tmp:
@@ -210,7 +210,7 @@ def test_E2E_T2_F04_02_validate_sidestore_rejects_missing_microphone_description
 
 def test_E2E_T2_F04_03_validate_sidestore_rejects_missing_audio_background_mode() -> None:
     script = REPO_ROOT / "scripts" / "validate_sidestore.py"
-    with (REPO_ROOT / "AXISApp" / "Info.plist").open("rb") as fh:
+    with (REPO_ROOT / "GuzzFit" / "Info.plist").open("rb") as fh:
         plist = plistlib.load(fh)
     plist["UIBackgroundModes"] = ["location"]
     with tempfile.TemporaryDirectory() as tmp:
@@ -233,7 +233,7 @@ def test_E2E_T2_F04_04_validate_sidestore_rejects_privacy_string_drift_in_source
 
 
 def test_E2E_T2_F04_05_entitlements_contains_zero_app_groups_or_icloud_keys() -> None:
-    raw = read_text(REPO_ROOT / "AXISApp" / "AXISApp.entitlements")
+    raw = read_text(REPO_ROOT / "GuzzFit" / "GuzzFit.entitlements")
     for forbidden in ["application-groups", "icloud", "aps-environment", "healthkit", "associated-domains"]:
         assert forbidden not in raw.lower(), f"Forbidden entitlement fragment found: {forbidden}"
 
@@ -259,7 +259,7 @@ def test_E2E_T2_F05_02_ci_linux_runs_anti_pii_before_swift_test() -> None:
 
 
 def test_E2E_T2_F05_03_project_yml_restricts_iphone_only_and_disables_mac_catalyst() -> None:
-    yml = read_text(REPO_ROOT / "AXISApp" / "project.yml")
+    yml = read_text(REPO_ROOT / "GuzzFit" / "project.yml")
     assert "TARGETED_DEVICE_FAMILY" in yml
     assert "SUPPORTS_MACCATALYST: NO" in yml or "SUPPORTS_MACCATALYST: false" in yml
 
@@ -295,7 +295,7 @@ def test_E2E_T2_F05_05_docs_source_json_has_no_raw_local_paths_or_tokens() -> No
 
 
 def test_E2E_T2_F06_01_missing_argenfoods_nutrients_stay_sql_null_never_zero() -> None:
-    db_path = REPO_ROOT / "AXISApp" / "Resources" / "axis_foods.db"
+    db_path = REPO_ROOT / "GuzzFit" / "Resources" / "axis_foods.db"
     conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
     try:
         null_vitd = conn.execute(
@@ -307,7 +307,7 @@ def test_E2E_T2_F06_01_missing_argenfoods_nutrients_stay_sql_null_never_zero() -
 
 
 def test_E2E_T2_F06_02_grasas_oils_preserve_kcal_without_kj_confusion() -> None:
-    db_path = REPO_ROOT / "AXISApp" / "Resources" / "axis_foods.db"
+    db_path = REPO_ROOT / "GuzzFit" / "Resources" / "axis_foods.db"
     conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
     try:
         rows = conn.execute(
@@ -321,7 +321,7 @@ def test_E2E_T2_F06_02_grasas_oils_preserve_kcal_without_kj_confusion() -> None:
 
 
 def test_E2E_T2_F06_03_all_foods_pass_macro_anti_garbage_bounds() -> None:
-    db_path = REPO_ROOT / "AXISApp" / "Resources" / "axis_foods.db"
+    db_path = REPO_ROOT / "GuzzFit" / "Resources" / "axis_foods.db"
     conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
     try:
         bad = conn.execute(
@@ -338,7 +338,7 @@ def test_E2E_T2_F06_03_all_foods_pass_macro_anti_garbage_bounds() -> None:
 
 
 def test_E2E_T2_F06_04_fts5_remove_diacritics_and_sanitized_punctuation_queries() -> None:
-    db_path = REPO_ROOT / "AXISApp" / "Resources" / "axis_foods.db"
+    db_path = REPO_ROOT / "GuzzFit" / "Resources" / "axis_foods.db"
     conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
     try:
         for raw_query in ["atun", "jamon", "coca-cola", "70%", 'pollo "crudo"']:
@@ -354,7 +354,7 @@ def test_E2E_T2_F06_04_fts5_remove_diacritics_and_sanitized_punctuation_queries(
 
 
 def test_E2E_T2_F06_05_off_ar_barcodes_match_779_prefix_and_valid_atwater_ratio() -> None:
-    db_path = REPO_ROOT / "AXISApp" / "Resources" / "axis_foods.db"
+    db_path = REPO_ROOT / "GuzzFit" / "Resources" / "axis_foods.db"
     conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
     try:
         rows = conn.execute(
@@ -393,7 +393,7 @@ def test_E2E_T2_F21_03_sensitive_storage_uses_complete_protection_class() -> Non
 
 def test_E2E_T2_F21_04_keychain_service_never_writes_key_to_userdefaults() -> None:
     _, text = _swift_corpus_text("Services")
-    keychain_files = [p for p in find_swift_files(REPO_ROOT / "AXISApp" / "Sources" / "Services") if "Keychain" in p.name]
+    keychain_files = [p for p in find_swift_files(REPO_ROOT / "GuzzFit" / "Sources" / "Services") if "Keychain" in p.name]
     assert keychain_files, "KeychainService swift file missing"
     ktext = keychain_files[0].read_text(encoding="utf-8")
     assert "UserDefaults" not in ktext, "API key must never be stored in UserDefaults"

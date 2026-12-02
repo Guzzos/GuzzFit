@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-SideStore & Free Apple ID Compliance Validator for AXIS Fitness.
+SideStore & Free Apple ID Compliance Validator for GuzzFit.
 
 Checks:
-1. AXISApp/Info.plist: all 8 NS*UsageDescription keys, UIBackgroundModes (location, audio),
-   CFBundleURLSchemes (axis).
-2. AXISApp/AXISApp.entitlements: strictly empty <dict/>, zero forbidden keys.
-3. AXISApp/project.yml: valid iOS target settings, zero extension targets.
+1. GuzzFit/Info.plist: all 8 NS*UsageDescription keys, UIBackgroundModes (location, audio),
+   CFBundleURLSchemes (guzzfit).
+2. GuzzFit/GuzzFit.entitlements: strictly empty <dict/>, zero forbidden keys.
+3. GuzzFit/project.yml: valid iOS target settings, zero extension targets.
 4. docs/source.json: appPermissions.entitlements == [] and appPermissions.privacy matches
    Info.plist verbatim.
 5. Optional --app-bundle <path>: zero PlugIns/ directory and zero embedded.mobileprovision.
@@ -77,8 +77,8 @@ def validate_info_plist(plist_path: Path) -> tuple[dict, list[str]]:
         for entry in url_types:
             if isinstance(entry, dict) and isinstance(entry.get("CFBundleURLSchemes"), list):
                 schemes.extend(str(s) for s in entry["CFBundleURLSchemes"])
-    if "axis" not in schemes:
-        errors.append(f"{plist_path}: CFBundleURLSchemes missing 'axis'")
+    if "guzzfit" not in schemes:
+        errors.append(f"{plist_path}: CFBundleURLSchemes missing 'guzzfit'")
 
     return info, errors
 
@@ -106,9 +106,9 @@ def validate_project_yml(project_yml_path: Path) -> list[str]:
 
     raw = project_yml_path.read_text(encoding="utf-8")
     required_snippets = (
-        "com.axisfi.axis",
+        "com.guzzfit.app",
         "Info.plist",
-        "AXISApp.entitlements",
+        "GuzzFit.entitlements",
         "AxisCore",
     )
     for snippet in required_snippets:
@@ -143,8 +143,8 @@ def validate_source_json(source_path: Path, info_plist: dict) -> list[str]:
         return [f"{source_path}: 'apps' must be a non-empty list"]
 
     app = apps[0]
-    if app.get("bundleIdentifier") != "com.axisfi.axis":
-        errors.append(f"{source_path}: apps[0].bundleIdentifier must be 'com.axisfi.axis'")
+    if app.get("bundleIdentifier") != "com.guzzfit.app":
+        errors.append(f"{source_path}: apps[0].bundleIdentifier must be 'com.guzzfit.app'")
 
     perms = app.get("appPermissions")
     if not isinstance(perms, dict):
@@ -201,7 +201,7 @@ def validate_app_bundle(bundle_path: Path) -> list[str]:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Validate AXIS SideStore & Info.plist/Entitlements Compliance")
+    parser = argparse.ArgumentParser(description="Validate GuzzFit SideStore & Info.plist/Entitlements Compliance")
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent, help="Repository root")
     parser.add_argument("--info-plist", type=Path, default=None, help="Optional Info.plist override path")
     parser.add_argument("--entitlements", type=Path, default=None, help="Optional .entitlements override path")
@@ -211,9 +211,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     root = args.root.resolve()
-    info_plist_path = args.info_plist.resolve() if args.info_plist is not None else (root / "AXISApp" / "Info.plist")
-    ent_path = args.entitlements.resolve() if args.entitlements is not None else (root / "AXISApp" / "AXISApp.entitlements")
-    project_yml_path = args.project_yml.resolve() if args.project_yml is not None else (root / "AXISApp" / "project.yml")
+    info_plist_path = args.info_plist.resolve() if args.info_plist is not None else (root / "GuzzFit" / "Info.plist")
+    ent_path = args.entitlements.resolve() if args.entitlements is not None else (root / "GuzzFit" / "GuzzFit.entitlements")
+    project_yml_path = args.project_yml.resolve() if args.project_yml is not None else (root / "GuzzFit" / "project.yml")
     source_json_path = args.source_json.resolve() if args.source_json is not None else (root / "docs" / "source.json")
 
     all_errors: list[str] = []

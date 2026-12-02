@@ -93,7 +93,7 @@ enum E2EFixtures {
     }
 
     static var foodsDBPath: String {
-        repoRoot.appendingPathComponent("AXISApp/Resources/axis_foods.db").path
+        repoRoot.appendingPathComponent("GuzzFit/Resources/axis_foods.db").path
     }
 
     static func makeTempDBPath(name: String = UUID().uuidString) -> String {

@@ -92,7 +92,7 @@ public actor NotificationService {
             let spec5 = LocalNotificationSpec(
                 identifier: Identifier.sideStoreDay5,
                 title: "SideStore: Día 5 de 7",
-                body: "Renová AXIS con StosVPN + SideStore antes del vencimiento y exportá tu .axisbackup.",
+                body: "Renová GuzzFit con StosVPN + SideStore antes del vencimiento y exportá tu .axisbackup.",
                 timeInterval: max(60.0, day5Date.timeIntervalSince(now)),
                 route: "axis://backups"
             )
@@ -107,7 +107,7 @@ public actor NotificationService {
             let spec6 = LocalNotificationSpec(
                 identifier: Identifier.sideStoreDay6,
                 title: "SideStore: Último día (6/7)",
-                body: "AXIS vence mañana. Exportá .axisbackup y refrescá en SideStore.",
+                body: "GuzzFit vence mañana. Exportá .axisbackup y refrescá en SideStore.",
                 timeInterval: max(60.0, day6Date.timeIntervalSince(now)),
                 route: "axis://backups"
             )

@@ -37,7 +37,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 ETL_DIR = Path(__file__).resolve().parent
 CACHE_DIR = ETL_DIR / "cache"
 RAW_CACHE_DIR = ETL_DIR / "raw_cache"
-DEFAULT_OUTPUT = REPO_ROOT / "AXISApp" / "Resources" / "axis_foods.db"
+DEFAULT_OUTPUT = REPO_ROOT / "GuzzFit" / "Resources" / "axis_foods.db"
 
 ARGENFOODS_BASE_URL = "https://www.argenfood.unlu.edu.ar/Tablas/Grupo/"
 ARGENFOODS_CANONICAL_FILES = [
@@ -60,7 +60,7 @@ USDA_FOUNDATION_URL = (
 )
 OFF_SEARCH_URL = "https://search.openfoodfacts.org/search"
 OFF_API_URL = "https://world.openfoodfacts.org/api/v2/search"
-USER_AGENT = "AXIS-Fitness-ETL/1.0"
+USER_AGENT = "GuzzFit-ETL/1.0"
 
 ARGENFOODS_CACHE = CACHE_DIR / "argenfoods_sanitized.jsonl.gz"
 USDA_CACHE = CACHE_DIR / "usda_curated_sanitized.jsonl.gz"

@@ -72,7 +72,7 @@ public struct CoachView: View {
                 .padding(.vertical, 10)
             }
             .background(palette.canvas)
-            .navigationTitle("AXIS Coach")
+            .navigationTitle("GuzzFit Coach")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

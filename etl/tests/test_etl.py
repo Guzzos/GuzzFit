@@ -10,7 +10,7 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 ETL_DIR = REPO_ROOT / "etl"
 SCRIPT = ETL_DIR / "build_foods_db.py"
-PROD_DB = REPO_ROOT / "AXISApp" / "Resources" / "axis_foods.db"
+PROD_DB = REPO_ROOT / "GuzzFit" / "Resources" / "axis_foods.db"
 
 sys.path.insert(0, str(ETL_DIR))
 import build_foods_db as etl  # noqa: E402
@@ -125,7 +125,7 @@ def test_from_cache_builds_fast_valid_sqlite_db(tmp_path: Path) -> None:
 def test_production_axis_foods_db_matches_cache_build(tmp_path: Path) -> None:
     import hashlib
 
-    assert PROD_DB.is_file(), "AXISApp/Resources/axis_foods.db must exist"
+    assert PROD_DB.is_file(), "GuzzFit/Resources/axis_foods.db must exist"
     rebuilt1 = tmp_path / "rebuilt1.db"
     rebuilt2 = tmp_path / "rebuilt2.db"
     subprocess.run(

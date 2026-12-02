@@ -1,6 +1,6 @@
-name: AXISApp
+name: GuzzFit
 options:
-  bundleIdPrefix: com.axisfi
+  bundleIdPrefix: com.guzzfit
   deploymentTarget:
     iOS: "17.0"
   xcodeVersion: "16.4"
@@ -11,7 +11,7 @@ packages:
     path: ../Packages/AxisCore
 
 targets:
-  AXISApp:
+  GuzzFit:
     type: application
     platform: iOS
     deploymentTarget: "17.0"
@@ -21,8 +21,8 @@ targets:
         buildPhase: resources
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.axisfi.axis
-        PRODUCT_NAME: AXIS
+        PRODUCT_BUNDLE_IDENTIFIER: com.guzzfit.app
+        PRODUCT_NAME: GuzzFit
         MARKETING_VERSION: "1.0.0"
         CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "6.0"
@@ -33,12 +33,12 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_FILE: Info.plist
-        CODE_SIGN_ENTITLEMENTS: AXISApp.entitlements
+        CODE_SIGN_ENTITLEMENTS: GuzzFit.entitlements
     dependencies:
       - package: AxisCore
         product: AxisCore
 
-  AXISUITests:
+  GuzzFitUITests:
     type: bundle.ui-testing
     platform: iOS
     deploymentTarget: "17.0"
@@ -49,4 +49,4 @@ targets:
         SWIFT_VERSION: "6.0"
         GENERATE_INFOPLIST_FILE: YES
     dependencies:
-      - target: AXISApp
+      - target: GuzzFit

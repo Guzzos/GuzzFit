@@ -130,7 +130,7 @@ private enum QuickActionIntentStore {
 
         let baseSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
-        let dbPath = baseSupport.appendingPathComponent("AXIS/axis_user.sqlite").path
+        let dbPath = baseSupport.appendingPathComponent("GuzzFit/axis_user.sqlite").path
         guard let db = try? UserDatabase(path: dbPath) else {
             return "No se pudo abrir la base local."
         }

@@ -31,7 +31,7 @@ public final class DeepLinkRouter {
 
     @discardableResult
     public func handle(_ url: URL) -> Bool {
-        guard let scheme = url.scheme?.lowercased(), scheme == "axis" else {
+        guard let scheme = url.scheme?.lowercased(), scheme == "guzzfit" || scheme == "axis" else {
             return false
         }
 

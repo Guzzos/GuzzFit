@@ -41,7 +41,7 @@ python3 tests/e2e/run_e2e.py --mode full --tier 1 --json
 | ID | Feature (`PROJECT.md`) | Milestone | Backend | Tier 1 | Tier 2 | Tier 3 / Tier 4 Coverage | Status |
 |---|---|---|---|---:|---:|---|---|
 | `F01` | Local Git Repo & `.gitignore` | M1 | Python | 5 | 5 | `T3-01`, `T4-01` | Ready (commit check finalized at M6) |
-| `F02` | User-Space Swift 6.1 Toolchain & Sysroot | M1 | Python | 5 | 5 | `T3-01`, `T4-01` | Ready (`T2_F02_05` awaits M4/M5 `AXISApp/Sources`) |
+| `F02` | User-Space Swift 6.1 Toolchain & Sysroot | M1 | Python | 5 | 5 | `T3-01`, `T4-01` | Ready (`T2_F02_05` awaits M4/M5 `GuzzFit/Sources`) |
 | `F03` | Anti-PII / Anti-PHI Gate (`check_anti_pii.py`) | M1 | Python | 5 | 5 | `T3-02`, `T4-03` | Verified (`10/10` T1+T2 PASS) |
 | `F04` | SideStore Manifest & Entitlements (`FM-ARCH-02`) | M1 | Python | 5 | 5 | `T3-03`, `T4-01` | Verified (`10/10` T1+T2 PASS) |
 | `F05` | XcodeGen + CI Workflows + `source.json` (`FM-ARCH-03`) | M1 | Python | 5 | 5 | `T3-03`, `T4-01` | Verified (`10/10` T1+T2 PASS) |

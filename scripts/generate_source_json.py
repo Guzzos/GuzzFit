@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Generate or update docs/source.json (AltStore / SideStore 2.0 feed) from AXISApp/Info.plist
+Generate or update docs/source.json (AltStore / SideStore 2.0 feed) from GuzzFit/Info.plist
 and an optional compiled .ipa artifact.
 """
 
@@ -67,17 +67,17 @@ def build_source_payload(
     else:
         ipa_size = 0
         ipa_sha256 = ""
-        ipa_filename = f"AXIS-{version}.ipa"
+        ipa_filename = f"GuzzFit-{version}.ipa"
 
     return {
-        "name": "Guzzfit Source",
-        "identifier": "com.axisfi.source",
+        "name": "GuzzFit Source",
+        "identifier": "com.guzzfit.source",
         "sourceURL": f"https://raw.githubusercontent.com/{repo}/main/docs/source.json",
         "apps": [
             {
-                "name": "Guzzfit",
-                "bundleIdentifier": "com.axisfi.axis",
-                "developerName": "Guzzfit Open Source",
+                "name": "GuzzFit",
+                "bundleIdentifier": "com.guzzfit.app",
+                "developerName": "GuzzFit Open Source",
                 "subtitle": "Offline-first biomechanics, spine-safe strength & nutrition",
                 "localizedDescription": (
                     "100% offline-first training, ARGENFOODS/EAN-779 nutrition, "
@@ -110,12 +110,12 @@ def build_source_payload(
 def main(argv: Sequence[str] | None = None) -> int:
     root_default = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(description="Generate docs/source.json for SideStore / AltStore")
-    parser.add_argument("--info-plist", type=Path, default=root_default / "AXISApp" / "Info.plist")
+    parser.add_argument("--info-plist", type=Path, default=root_default / "GuzzFit" / "Info.plist")
     parser.add_argument("--output", type=Path, default=root_default / "docs" / "source.json")
     parser.add_argument("--ipa", type=Path, default=None, help="Optional .ipa path to compute size and sha256")
     parser.add_argument("--version", default="1.0.0", help="Marketing version (e.g. 1.0.0)")
     parser.add_argument("--build-version", default="1", help="Build version number")
-    parser.add_argument("--repo", default="axis-fitness/axis-fitness", help="GitHub owner/repo slug")
+    parser.add_argument("--repo", default="Guzzos/GuzzFit", help="GitHub owner/repo slug")
     parser.add_argument("--date", default=None, help="ISO-8601 UTC release timestamp")
     parser.add_argument("--notes", default="Initial release", help="Version release notes")
     args = parser.parse_args(argv)

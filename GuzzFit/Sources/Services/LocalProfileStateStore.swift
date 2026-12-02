@@ -181,7 +181,7 @@ public struct BiomarkerLabValues: Codable, Sendable, Equatable {
 }
 
 /// Persistent local daily & clinical profile state saved atomically to
-/// `Application Support/AXIS/axis_daily_state.json` with
+/// `Application Support/GuzzFit/axis_daily_state.json` with
 /// `NSFileProtectionCompleteUntilFirstUserAuthentication` (`FileProtectionType.completeUntilFirstUserAuthentication`)
 /// so background GPS runs and morning shortcuts never hit lock-screen access errors (`FM-ARCH-01`).
 public struct DailyPersistentState: Codable, Sendable, Equatable {
@@ -287,7 +287,7 @@ public struct DailyPersistentState: Codable, Sendable, Equatable {
     }
 }
 
-/// Manages JSON persistence of `DailyPersistentState` inside `Application Support/AXIS/`.
+/// Manages JSON persistence of `DailyPersistentState` inside `Application Support/GuzzFit/`.
 /// Keeps `UserDefaults` restricted to non-clinical UI preferences while storing biometric,
 /// spine, hydration, weight, and adaptive TDEE history safely in protected app support storage.
 public struct LocalProfileStateStore: Sendable {
@@ -298,7 +298,7 @@ public struct LocalProfileStateStore: Sendable {
             for: .applicationSupportDirectory,
             in: .userDomainMask
         ).first ?? FileManager.default.temporaryDirectory
-        let axisDir = directoryURL ?? baseSupport.appendingPathComponent("AXIS", isDirectory: true)
+        let axisDir = directoryURL ?? baseSupport.appendingPathComponent("GuzzFit", isDirectory: true)
         self.fileURL = axisDir.appendingPathComponent("axis_daily_state.json", isDirectory: false)
     }
 

@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>es-AR</string>
 	<key>CFBundleDisplayName</key>
-	<string>Guzzfit</string>
+	<string>GuzzFit</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -26,9 +26,10 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>com.axisfi.axis</string>
+			<string>com.guzzfit.app</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
+				<string>guzzfit</string>
 				<string>axis</string>
 			</array>
 		</dict>

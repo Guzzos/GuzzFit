@@ -33,7 +33,7 @@ def test_E2E_T4_01_full_sidestore_release_prep_dry_run_workload() -> None:
         rc3, o3, e3 = run_cmd(["python3", str(REPO_ROOT / "etl" / "build_foods_db.py"), "--from-cache", "--output", str(tmp_db)], timeout=120)
         assert rc3 == 0, f"Step 3 ETL build failed:\n{o3}\n{e3}"
 
-        tmp_ipa = tmp_path / "AXIS-1.0.0.ipa"
+        tmp_ipa = tmp_path / "GuzzFit-1.0.0.ipa"
         tmp_ipa.write_bytes(b"PK\x03\x04SYNTHETIC_IPA_ARCHIVE" + tmp_db.read_bytes()[:1024])
         tmp_src = tmp_path / "source.json"
         rc4, o4, e4 = run_cmd([
@@ -103,21 +103,21 @@ def test_E2E_T4_03_anti_pii_leak_injection_and_containment_workload() -> None:
 
 
 def test_E2E_T4_04_full_ios_app_and_core_static_integration_workload() -> None:
-    """Verify AxisCore unit suite + swiftc -parse over every SwiftUI/Service/App file in AXISApp."""
+    """Verify AxisCore unit suite + swiftc -parse over every SwiftUI/Service/App file in GuzzFit."""
     swift_bin = find_swift_binary("swift")
     assert swift_bin is not None
     rc, out, err = run_cmd([swift_bin, "test", "--package-path", str(REPO_ROOT / "Packages" / "AxisCore")], env=swift_env(), timeout=300)
     assert rc == 0, f"AxisCore swift test failed:\n{out}\n{err}"
 
-    app_files = find_swift_files(REPO_ROOT / "AXISApp" / "Sources")
-    assert len(app_files) >= 15, f"Expected >= 15 AXISApp Swift files, found {len(app_files)}"
+    app_files = find_swift_files(REPO_ROOT / "GuzzFit" / "Sources")
+    assert len(app_files) >= 15, f"Expected >= 15 GuzzFit Swift files, found {len(app_files)}"
     ok, msg = swiftc_parse_files(app_files)
     assert ok, f"swiftc -parse failed:\n{msg}"
 
 
 def test_E2E_T4_05_full_ux_screen_inventory_and_anti_friction_audit_workload() -> None:
-    """Verify every required screen, modal, safety lock, and service hook exists in AXISApp/Sources."""
-    app_files = find_swift_files(REPO_ROOT / "AXISApp" / "Sources")
+    """Verify every required screen, modal, safety lock, and service hook exists in GuzzFit/Sources."""
+    app_files = find_swift_files(REPO_ROOT / "GuzzFit" / "Sources")
     corpus = "\n".join(f.read_text(encoding="utf-8") for f in app_files)
     required_symbols = [
         "MainTabView", "QuickActionSheet", "ActiveSessionBar", "OnboardingFlow",
@@ -129,7 +129,7 @@ def test_E2E_T4_05_full_ux_screen_inventory_and_anti_friction_audit_workload() -
         "interactiveDismissDisabled", "notifyOthersOnDeactivation",
     ]
     for sym in required_symbols:
-        assert sym in corpus, f"Required UX/app contract symbol missing in AXISApp/Sources: {sym}"
+        assert sym in corpus, f"Required UX/app contract symbol missing in GuzzFit/Sources: {sym}"
 
 
 def test_E2E_T4_06_local_profile_and_clean_local_git_state_workload() -> None:

@@ -18,7 +18,7 @@ The AXIS Fitness E2E suite (`tests/e2e/`) is **requirement-driven and opaque-box
 
 ### Authoritative Expected-Output Oracles
 Every assertion in `tests/e2e/` is derived from one of these authoritative sources:
-1. **`PROJECT.md`** — Architecture, 28-feature inventory, Interface Contracts (`AxisCore ↔ AXISApp`, `etl/build_foods_db.py ↔ FoodsDatabase`, `AXISApp ↔ SideStore/CI`).
+1. **`PROJECT.md`** — Architecture, 28-feature inventory, Interface Contracts (`AxisCore ↔ GuzzFit`, `etl/build_foods_db.py ↔ FoodsDatabase`, `GuzzFit ↔ SideStore/CI`).
 2. **Domain Specifications (`survey_features_science.md`, `survey_etl_infra.md`, `implementation_plan.md`, `premortem_report.md`)** — Exact clinical thresholds, physiological equations (Schofield/Henry, Mifflin-St Jeor, Katch-McArdle, Minetti 2002, Kouri FFMI, Casey Butt, Epley/Brzycki, Sayers 1999, Samozino 2008, EWMA ACWR, Vermeulen 1999, Rothfusz Heat Index), and 29 `FM-*` mitigations.
 3. **Reference Oracles in Environment** — Python `sqlite3` (3.40.1 w/ FTS5), `plistlib`, `hashlib`, `git`, `swift test`, `swiftc -parse`, and Node `v22` DOM/SVG execution.
 
@@ -88,9 +88,9 @@ python3 tests/e2e/run_e2e.py --mode full --tier 1 --json
 
 ### 4.1 CLI & Build/CI Contracts (Python E2E)
 - `python3 scripts/check_anti_pii.py`: Exits `0` when all `git ls-files` are clean of PII/PHI tokens and forbidden extensions (`.pdf`, `.xlsx`); exits non-zero when synthetic PII or forbidden files are staged/tested.
-- `python3 scripts/validate_sidestore.py`: Validates `AXISApp/AXISApp.entitlements` is empty `<dict/>`, `AXISApp/Info.plist` has all 8 `NS*UsageDescription` keys + `UIBackgroundModes: [location, audio]` + `axis://` URL scheme, `0` `.appex` extensions, and `docs/source.json` `appPermissions.privacy` matches `Info.plist` verbatim.
+- `python3 scripts/validate_sidestore.py`: Validates `GuzzFit/GuzzFit.entitlements` is empty `<dict/>`, `GuzzFit/Info.plist` has all 8 `NS*UsageDescription` keys + `UIBackgroundModes: [location, audio]` + `axis://` URL scheme, `0` `.appex` extensions, and `docs/source.json` `appPermissions.privacy` matches `Info.plist` verbatim.
 - `python3 scripts/generate_source_json.py`: Produces valid AltStore/SideStore 2.0 JSON with `sha256`, `size`, `date`, `version`, `buildVersion`, and synced `appPermissions`.
-- `python3 etl/build_foods_db.py --from-cache`: Produces `AXISApp/Resources/axis_foods.db` with `PRAGMA journal_mode = DELETE`, valid `meta`, `foods`, `foods_fts` (`unicode61 remove_diacritics 2`), `NULL` (never `0.0`) for `'...'` entries, `kcal_100g` (never kJ) from duplicate `<ENERC>`, and anti-garbage macro consistency (`|kcal - (4P+4C+9F)|/kcal <= 0.15` or `0.20` w/ high fiber, `P+C+F <= 105`).
+- `python3 etl/build_foods_db.py --from-cache`: Produces `GuzzFit/Resources/axis_foods.db` with `PRAGMA journal_mode = DELETE`, valid `meta`, `foods`, `foods_fts` (`unicode61 remove_diacritics 2`), `NULL` (never `0.0`) for `'...'` entries, `kcal_100g` (never kJ) from duplicate `<ENERC>`, and anti-garbage macro consistency (`|kcal - (4P+4C+9F)|/kcal <= 0.15` or `0.20` w/ high fiber, `P+C+F <= 105`).
 
 ### 4.2 Interactive Preview Contract (`preview/index.html`, Node v22 E2E)
 - Standalone HTML file with `#000000` OLED canvas + Outdoor High-Contrast toggle.

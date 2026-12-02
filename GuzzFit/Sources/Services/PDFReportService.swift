@@ -53,7 +53,7 @@ public struct PDFReportService: Sendable {
             let contentWidth = pageRect.width - (margin * 2)
 
             y = drawText(
-                "AXIS — Resumen Clínico-Deportivo (No Diagnóstico)",
+                "GuzzFit — Resumen Clínico-Deportivo (No Diagnóstico)",
                 font: .boldSystemFont(ofSize: 16),
                 color: .black,
                 rect: CGRect(x: margin, y: y, width: contentWidth, height: 24)

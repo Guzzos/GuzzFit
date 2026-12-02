@@ -50,7 +50,7 @@ public struct DatabaseRecoveryView: View {
                                 .font(AxisTypography.sectionTitle)
                                 .foregroundStyle(palette.trafficRed)
 
-                            Text("AXIS protegió tus datos y evitó borrar la base local automáticamente. Exportá una copia antes de reiniciar.")
+                            Text("GuzzFit protegió tus datos y evitó borrar la base local automáticamente. Exportá una copia antes de reiniciar.")
                                 .font(AxisTypography.body)
                                 .foregroundStyle(palette.textPrimary)
 

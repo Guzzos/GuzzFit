@@ -969,7 +969,7 @@ public struct ProfileView: View {
                     showCoachSheet = true
                 } label: {
                     navRow(
-                        title: "Abrir AXIS Coach",
+                        title: "Abrir GuzzFit Coach",
                         subtitle: "Dictado Rioplatense · Undo 8s · PII Scrubbed",
                         systemImage: "bubble.left.and.text.bubble.right.fill",
                         tint: palette.accent

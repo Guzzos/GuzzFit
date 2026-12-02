@@ -467,6 +467,272 @@ public enum ExerciseCatalog: Sendable {
             isUnilateral: true,
             aliases: ["pallof_press", "mcgill_side_plank"]
         ),
+
+        // MARK: - Full Commercial Gym Catalog (Pecho, Espalda, Piernas, Hombros, Brazos, Core)
+        ExerciseDefinition(
+            id: "press_banca_barra",
+            displayName: "Press de Banca Plano (Barra)",
+            vectors: SpineVectorScores(axial: 0, extensionFacet: 1, psoasL2Traction: 0, flexionTorsion: 0),
+            phase1RpeCap: 8.5,
+            preferredLoadMode: .barbell,
+            primaryMuscles: ["chest"],
+            synergistMuscles: ["triceps", "shoulders"],
+            stabilizerMuscles: ["core_transverse"]
+        ),
+        ExerciseDefinition(
+            id: "press_inclinado_mancuernas",
+            displayName: "Press Inclinado con Mancuernas",
+            vectors: SpineVectorScores(axial: 0, extensionFacet: 1, psoasL2Traction: 0, flexionTorsion: 0),
+            phase1RpeCap: 8.5,
+            preferredLoadMode: .twoDumbbells,
+            primaryMuscles: ["chest"],
+            synergistMuscles: ["shoulders", "triceps"],
+            stabilizerMuscles: ["core_transverse"]
+        ),
+        ExerciseDefinition(
+            id: "press_pecho_maquina",
+            displayName: "Press de Pecho en Máquina Convergente",
+            vectors: SpineVectorScores(axial: 0, extensionFacet: 0, psoasL2Traction: 0, flexionTorsion: 0),
+            phase1RpeCap: 9.0,
+            preferredLoadMode: .bodyweight,
+            primaryMuscles: ["chest"],
+            synergistMuscles: ["triceps", "shoulders"],
+            stabilizerMuscles: ["core_transverse"]
+        ),
+        ExerciseDefinition(
+            id: "aperturas_polea",
+            displayName: "Aperturas en Polea / Peck Deck",
+            vectors: SpineVectorScores(axial: 0, extensionFacet: 0, psoasL2Traction: 0, flexionTorsion: 0),
+            phase1RpeCap: 9.0,
+            preferredLoadMode: .bodyweight,
+            primaryMuscles: ["chest"],
+            synergistMuscles: ["shoulders"],
+            stabilizerMuscles: ["core_transverse"]
+        ),
+        ExerciseDefinition(
+            id: "fondos_paralelas",
+            displayName: "Fondos en Paralelas",
+            vectors: SpineVectorScores(axial: 0, extensionFacet: 1, psoasL2Traction: 0, flexionTorsion: 0),
+            phase1RpeCap: 8.5,
+            bodyweightFraction: 1.0,
+            preferredLoadMode: .bodyweight,
+            primaryMuscles: ["chest", "triceps"],
+            synergistMuscles: ["shoulders"],
+            stabilizerMuscles: ["core_transverse"]
+        ),
+        ExerciseDefinition(
+            id: "jalon_pecho_polea",
+            displayName: "Jalón al Pecho (Polea Alta)",
+            vectors: SpineVectorScores(axial: 0, extensionFacet: 1, psoasL2Traction: 0, flexionTorsion: 0),
+            phase1RpeCap: 9.0,
+            preferredLoadMode: .bodyweight,
+            primaryMuscles: ["lats"],
+            synergistMuscles: ["biceps", "traps", "forearms"],
+            stabilizerMuscles: ["core_transverse"]
+        ),
+        ExerciseDefinition(
+            id: "remo_polea_baja",
+            displayName: "Remo en Polea Baja (Gironda)",
+            vectors: SpineVectorScores(axial: 0, extensionFacet: 1, psoasL2Traction: 0, flexionTorsion: 0),
+            phase1RpeCap: 8.5,
+            preferredLoadMode: .bodyweight,
+            primaryMuscles: ["lats", "traps"],
+            synergistMuscles: ["biceps", "forearms"],
+            stabilizerMuscles: ["spinal_erectors", "core_transverse"]
+        ),
+        ExerciseDefinition(
+            id: "remo_maquina_pecho_apoyado",
+            displayName: "Remo en Máquina Pecho Apoyado / T-Bar",
+            vectors: SpineVectorScores(axial: 0, extensionFacet: 0, psoasL2Traction: 0, flexionTorsion: 0),
+            phase1RpeCap: 9.0,
+            preferredLoadMode: .bodyweight,
+            primaryMuscles: ["lats", "traps"],
+            synergistMuscles: ["biceps", "shoulders", "forearms"],
+            stabilizerMuscles: ["core_transverse"]
+        ),
+        ExerciseDefinition(
+            id: "dominadas_pronas",
+            displayName: "Dominadas Pronas / Asistidas",
+            vectors: SpineVectorScores(axial: 0, extensionFacet: 1, psoasL2Traction: 0, flexionTorsion: 0),
+            phase1RpeCap: 8.5,
+            bodyweightFraction: 1.0,
+            preferredLoadMode: .bodyweight,
+            primaryMuscles: ["lats"],
+            synergistMuscles: ["biceps", "traps", "forearms"],
+            stabilizerMuscles: ["core_transverse"]
+        ),
+        ExerciseDefinition(
+            id: "pullover_polea",
+            displayName: "Pull-Over en Polea Alta",
+            vectors: SpineVectorScores(axial: 0, extensionFacet: 1, psoasL2Traction: 0, flexionTorsion: 0),
+            phase1RpeCap: 9.0,
+            preferredLoadMode: .bodyweight,
+            primaryMuscles: ["lats"],
+            synergistMuscles: ["triceps", "chest"],
+            stabilizerMuscles: ["core_transverse"]
+        ),
+        ExerciseDefinition(
+            id: "face_pull_polea",
+            displayName: "Face Pull en Polea",
+            vectors: SpineVectorScores(axial: 0, extensionFacet: 0, psoasL2Traction: 0, flexionTorsion: 0),
+            phase1RpeCap: 9.0,
+            preferredLoadMode: .bodyweight,
+            primaryMuscles: ["traps", "shoulders"],
+            synergistMuscles: ["forearms"],
+            stabilizerMuscles: ["core_transverse"]
+        ),
+        ExerciseDefinition(
+            id: "prensa_45",
+            displayName: "Prensa de Piernas 45°",
+            vectors: SpineVectorScores(axial: 1, extensionFacet: 0, psoasL2Traction: 0, flexionTorsion: 0),
+            phase1RpeCap: 9.0,
+            preferredLoadMode: .bodyweight,
+            primaryMuscles: ["quads", "glutes"],
+            synergistMuscles: ["hamstrings", "adductors"],
+            stabilizerMuscles: ["core_transverse"]
+        ),
+        ExerciseDefinition(
+            id: "hack_squat_maquina",
+            displayName: "Hack Squat en Máquina",
+            vectors: SpineVectorScores(axial: 1, extensionFacet: 0, psoasL2Traction: 0, flexionTorsion: 0),
+            phase1RpeCap: 8.5,
+            preferredLoadMode: .bodyweight,
+            primaryMuscles: ["quads"],
+            synergistMuscles: ["glutes", "adductors"],
+            stabilizerMuscles: ["core_transverse"]
+        ),
+        ExerciseDefinition(
+            id: "extension_cuadriceps",
+            displayName: "Extensión de Cuádriceps en Máquina",
+            vectors: SpineVectorScores(axial: 0, extensionFacet: 0, psoasL2Traction: 0, flexionTorsion: 0),
+            phase1RpeCap: 9.0,
+            preferredLoadMode: .bodyweight,
+            primaryMuscles: ["quads"],
+            synergistMuscles: [],
+            stabilizerMuscles: ["core_transverse"]
+        ),
+        ExerciseDefinition(
+            id: "curl_femoral_maquina",
+            displayName: "Curl Femoral Sentado / Acostado",
+            vectors: SpineVectorScores(axial: 0, extensionFacet: 0, psoasL2Traction: 0, flexionTorsion: 0),
+            phase1RpeCap: 9.0,
+            preferredLoadMode: .bodyweight,
+            primaryMuscles: ["hamstrings"],
+            synergistMuscles: ["calves"],
+            stabilizerMuscles: ["glutes"]
+        ),
+        ExerciseDefinition(
+            id: "hip_thrust_barra",
+            displayName: "Hip Thrust (Barra / Máquina)",
+            vectors: SpineVectorScores(axial: 0, extensionFacet: 1, psoasL2Traction: 0, flexionTorsion: 0),
+            phase1RpeCap: 9.0,
+            preferredLoadMode: .barbell,
+            primaryMuscles: ["glutes"],
+            synergistMuscles: ["hamstrings", "quads"],
+            stabilizerMuscles: ["core_transverse"]
+        ),
+        ExerciseDefinition(
+            id: "aductores_maquina",
+            displayName: "Aductores en Máquina",
+            vectors: SpineVectorScores(axial: 0, extensionFacet: 0, psoasL2Traction: 0, flexionTorsion: 0),
+            phase1RpeCap: 9.0,
+            preferredLoadMode: .bodyweight,
+            primaryMuscles: ["adductors"],
+            synergistMuscles: ["quads"],
+            stabilizerMuscles: ["core_transverse"]
+        ),
+        ExerciseDefinition(
+            id: "gemelos_maquina",
+            displayName: "Elevación de Gemelos en Máquina",
+            vectors: SpineVectorScores(axial: 1, extensionFacet: 0, psoasL2Traction: 0, flexionTorsion: 0),
+            phase1RpeCap: 9.0,
+            preferredLoadMode: .bodyweight,
+            primaryMuscles: ["calves"],
+            synergistMuscles: [],
+            stabilizerMuscles: ["core_transverse"]
+        ),
+        ExerciseDefinition(
+            id: "press_militar_mancuernas",
+            displayName: "Press Militar Sentado (Mancuernas / Máquina)",
+            vectors: SpineVectorScores(axial: 1, extensionFacet: 1, psoasL2Traction: 0, flexionTorsion: 0),
+            phase1RpeCap: 8.5,
+            preferredLoadMode: .twoDumbbells,
+            primaryMuscles: ["shoulders"],
+            synergistMuscles: ["triceps", "traps"],
+            stabilizerMuscles: ["core_transverse"]
+        ),
+        ExerciseDefinition(
+            id: "elevaciones_laterales_polea",
+            displayName: "Elevaciones Laterales (Polea / Mancuernas)",
+            vectors: SpineVectorScores(axial: 0, extensionFacet: 0, psoasL2Traction: 0, flexionTorsion: 0),
+            phase1RpeCap: 9.0,
+            preferredLoadMode: .twoDumbbells,
+            primaryMuscles: ["shoulders"],
+            synergistMuscles: ["traps"],
+            stabilizerMuscles: ["core_transverse"],
+            isUnilateral: true
+        ),
+        ExerciseDefinition(
+            id: "pajaros_peck_deck",
+            displayName: "Pájaros / Peck Deck Inverso",
+            vectors: SpineVectorScores(axial: 0, extensionFacet: 0, psoasL2Traction: 0, flexionTorsion: 0),
+            phase1RpeCap: 9.0,
+            preferredLoadMode: .bodyweight,
+            primaryMuscles: ["shoulders", "traps"],
+            synergistMuscles: [],
+            stabilizerMuscles: ["core_transverse"]
+        ),
+        ExerciseDefinition(
+            id: "curl_barra_z",
+            displayName: "Curl de Bíceps con Barra Z / Predicador",
+            vectors: SpineVectorScores(axial: 0, extensionFacet: 0, psoasL2Traction: 0, flexionTorsion: 0),
+            phase1RpeCap: 9.0,
+            preferredLoadMode: .barbell,
+            primaryMuscles: ["biceps"],
+            synergistMuscles: ["forearms"],
+            stabilizerMuscles: ["core_transverse"]
+        ),
+        ExerciseDefinition(
+            id: "curl_inclinado_mancuernas",
+            displayName: "Curl Inclinado con Mancuernas",
+            vectors: SpineVectorScores(axial: 0, extensionFacet: 0, psoasL2Traction: 0, flexionTorsion: 0),
+            phase1RpeCap: 9.0,
+            preferredLoadMode: .twoDumbbells,
+            primaryMuscles: ["biceps"],
+            synergistMuscles: ["forearms"],
+            stabilizerMuscles: ["shoulders"],
+            isUnilateral: true
+        ),
+        ExerciseDefinition(
+            id: "extension_triceps_polea",
+            displayName: "Extensión de Tríceps en Polea (Soga / Barra)",
+            vectors: SpineVectorScores(axial: 0, extensionFacet: 0, psoasL2Traction: 0, flexionTorsion: 0),
+            phase1RpeCap: 9.0,
+            preferredLoadMode: .bodyweight,
+            primaryMuscles: ["triceps"],
+            synergistMuscles: ["forearms"],
+            stabilizerMuscles: ["core_transverse"]
+        ),
+        ExerciseDefinition(
+            id: "press_frances_z",
+            displayName: "Press Francés con Barra Z",
+            vectors: SpineVectorScores(axial: 0, extensionFacet: 0, psoasL2Traction: 0, flexionTorsion: 0),
+            phase1RpeCap: 8.5,
+            preferredLoadMode: .barbell,
+            primaryMuscles: ["triceps"],
+            synergistMuscles: ["forearms"],
+            stabilizerMuscles: ["shoulders"]
+        ),
+        ExerciseDefinition(
+            id: "crunch_polea_alta",
+            displayName: "Crunch Abdominal en Polea Alta",
+            vectors: SpineVectorScores(axial: 0, extensionFacet: 0, psoasL2Traction: 0, flexionTorsion: 1),
+            phase1RpeCap: 8.5,
+            preferredLoadMode: .bodyweight,
+            primaryMuscles: ["core"],
+            synergistMuscles: ["obliques"],
+            stabilizerMuscles: ["lats"]
+        ),
     ]
 
     public static let byNormalizedID: [String: ExerciseDefinition] = {

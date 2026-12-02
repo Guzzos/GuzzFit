@@ -534,9 +534,9 @@ public enum DerivedStateEngine: Sendable {
             return max(0, Int((Double(nowMs - ms) / 86_400_000.0).rounded(.down)))
         }
         let cadences: [ControlCadenceItem] = [
-            makeCadence(id: "weight", title: "Peso en ayunas", interval: 3, days: daysSinceLatest([.weightKg])),
+            makeCadence(id: "weight", title: "Peso en ayunas", interval: 14, days: daysSinceLatest([.weightKg])),
             makeCadence(id: "measures", title: "Perímetros corporales", interval: 14, days: daysSinceLatest([.waistCm, .chestCm, .armCm, .thighCm])),
-            makeCadence(id: "perf", title: "Tests de rendimiento", interval: 28, days: daysSinceLatest([.cmjCm, .e1rmKg, .sprint20s, .restingHrBpm])),
+            makeCadence(id: "perf", title: "Tests de rendimiento", interval: 42, days: daysSinceLatest([.cmjCm, .e1rmKg, .sprint20s, .restingHrBpm])),
             ControlCadenceItem(
                 id: "medical",
                 title: "Estudios médicos",

@@ -102,25 +102,40 @@ public struct HomeFeedView: View {
                     .font(.system(size: 22, weight: .black, design: .rounded))
                     .tracking(1.2)
                     .foregroundStyle(palette.textPrimary)
-                Text(timeGreeting)
+                Text("Objetivo: No ser un fucking panza")
                     .font(.caption.weight(.medium))
                     .foregroundStyle(palette.textSecondary)
             }
 
             Spacer()
 
-            Button {
-                onOpenCoach()
-            } label: {
-                Image(systemName: "mic.fill")
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(palette.textPrimary)
-                    .frame(minWidth: layout.minTapTarget, minHeight: layout.minTapTarget)
-                    .background(palette.surfaceElevated)
-                    .clipShape(Circle())
+            HStack(spacing: 8) {
+                HStack(spacing: 4) {
+                    Image(systemName: "flame.fill")
+                        .font(.caption.weight(.bold))
+                    Text("\(dailyStore.usageStreakDays)")
+                        .font(.caption.weight(.heavy).monospacedDigit())
+                }
+                .foregroundStyle(dailyStore.usageStreakDays > 0 ? Color.orange : palette.textSecondary)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(dailyStore.usageStreakDays > 0 ? Color.orange.opacity(0.16) : palette.surfaceElevated)
+                .clipShape(Capsule())
+                .accessibilityLabel("Racha de \(dailyStore.usageStreakDays) días")
+
+                Button {
+                    onOpenCoach()
+                } label: {
+                    Image(systemName: "mic.fill")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(palette.textPrimary)
+                        .frame(minWidth: layout.minTapTarget, minHeight: layout.minTapTarget)
+                        .background(palette.surfaceElevated)
+                        .clipShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Abrir Guzzfit Coach por voz")
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Abrir Guzzfit Coach por voz")
         }
         .padding(.horizontal, layout.horizontalPadding)
     }
@@ -263,11 +278,15 @@ public struct HomeFeedView: View {
     private var sessionDeHoyCard: some View {
         let rx = dailyStore.prescription
         let isRedStop = rx.spineTrafficLight == .redStop
+        let todayKey = WeekdayKey.today()
+        let todayPlan = dailyStore.dayPlan(for: todayKey)
+        let redMuscles = dailyStore.redMuscles3D
+        let blockedBy3DRed = !redMuscles.isEmpty && todayPlan.dayType != .rest
         return AxisCard {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .center) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Sesión de Hoy")
+                        Text("Sesión de Hoy · \(todayKey.fullEs) · \(todayPlan.dayType.rawValue)")
                             .font(AxisTypography.sectionTitle)
                             .foregroundStyle(palette.textPrimary)
                         Text(
@@ -285,6 +304,12 @@ public struct HomeFeedView: View {
                         : dailyStore.snapshot.equipmentProfile.name,
                         systemImage: "dumbbell.fill"
                     )
+                }
+
+                if blockedBy3DRed {
+                    Text("Bloqueo 3D activo: \(redMuscles.map { "\($0.group.displayNameEs) (\(Int($0.hoursUntilNotRed.rounded()))h)" }.joined(separator: ", ")) en rojo (reposo sí o sí).")
+                        .font(AxisTypography.caption)
+                        .foregroundStyle(palette.trafficRed)
                 }
 
                 HStack(spacing: 14) {
@@ -321,19 +346,27 @@ public struct HomeFeedView: View {
                 }
 
                 AxisPrimaryButton(
-                    isRedStop
-                    ? "Solo Movilidad Suave (STOP Carga)"
-                    : (activeWorkoutStore.isActive ? "Reanudar Sesión de Hoy" : "Iniciar Sesión de Hoy"),
-                    systemImage: isRedStop ? "hand.raised.fill" : "play.fill"
+                    blockedBy3DRed
+                    ? "Bloqueado (músculo en rojo)"
+                    : (isRedStop
+                       ? "Solo Movilidad Suave (STOP Carga)"
+                       : (activeWorkoutStore.isActive ? "Reanudar Sesión de Hoy" : "Iniciar Sesión de Hoy")),
+                    systemImage: blockedBy3DRed || isRedStop ? "hand.raised.fill" : "play.fill"
                 ) {
-                    if isRedStop {
+                    if blockedBy3DRed {
+                        return
+                    } else if isRedStop {
                         showWarmupSheet = true
                     } else if activeWorkoutStore.isActive {
                         activeWorkoutStore.isPresentingSessionSheet = true
+                    } else if todayPlan.dayType == .cardio || todayPlan.dayType == .cycling {
+                        onSelectTab(.train)
                     } else {
                         showWarmupSheet = true
                     }
                 }
+                .disabled(blockedBy3DRed)
+                .opacity(blockedBy3DRed ? 0.5 : 1.0)
 
                 HStack(spacing: 8) {
                     Button {

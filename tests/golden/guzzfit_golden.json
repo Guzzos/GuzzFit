@@ -48,8 +48,8 @@
         "daysSinceLast" : 0,
         "id" : "weight",
         "isDue" : false,
-        "recommendedIntervalDays" : 3,
-        "statusLabel" : "Al día · prox. en 3d",
+        "recommendedIntervalDays" : 14,
+        "statusLabel" : "Al día · prox. en 14d",
         "title" : "Peso en ayunas"
       },
       {
@@ -64,8 +64,8 @@
         "daysSinceLast" : 0,
         "id" : "perf",
         "isDue" : false,
-        "recommendedIntervalDays" : 28,
-        "statusLabel" : "Al día · prox. en 28d",
+        "recommendedIntervalDays" : 42,
+        "statusLabel" : "Al día · prox. en 42d",
         "title" : "Tests de rendimiento"
       },
       {
@@ -180,8 +180,8 @@
         "daysSinceLast" : 0,
         "id" : "weight",
         "isDue" : false,
-        "recommendedIntervalDays" : 3,
-        "statusLabel" : "Al día · prox. en 3d",
+        "recommendedIntervalDays" : 14,
+        "statusLabel" : "Al día · prox. en 14d",
         "title" : "Peso en ayunas"
       },
       {
@@ -196,8 +196,8 @@
         "daysSinceLast" : 0,
         "id" : "perf",
         "isDue" : false,
-        "recommendedIntervalDays" : 28,
-        "statusLabel" : "Al día · prox. en 28d",
+        "recommendedIntervalDays" : 42,
+        "statusLabel" : "Al día · prox. en 42d",
         "title" : "Tests de rendimiento"
       },
       {
@@ -337,8 +337,8 @@
       {
         "id" : "weight",
         "isDue" : false,
-        "recommendedIntervalDays" : 3,
-        "statusLabel" : "Cada 3 días",
+        "recommendedIntervalDays" : 14,
+        "statusLabel" : "Cada 14 días",
         "title" : "Peso en ayunas"
       },
       {
@@ -351,8 +351,8 @@
       {
         "id" : "perf",
         "isDue" : false,
-        "recommendedIntervalDays" : 28,
-        "statusLabel" : "Cada 28 días",
+        "recommendedIntervalDays" : 42,
+        "statusLabel" : "Cada 42 días",
         "title" : "Tests de rendimiento"
       },
       {

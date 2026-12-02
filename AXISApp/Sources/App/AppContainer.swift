@@ -42,8 +42,12 @@ public final class DailyStore {
     public var customRoutineIds: [ExerciseID]?
     public var selectedWeekRamp: Int = 1
     public var recentRunMinutesByLogicalDate: [String: Double] = [:]
-    public private(set) var cardioHistory: [CardioSessionRecord] = []
+    public var cardioHistory: [CardioSessionRecord] = []
     public var biomarkerLabs: BiomarkerLabValues = BiomarkerLabValues()
+    public var weeklyPlan: [String: WeeklyDayPlan] = WeeklyDayPlan.defaultSchedule()
+    public var selectedTrainDay: WeekdayKey = WeekdayKey.today()
+    public var activeUsageDates: Set<String> = []
+    public var dailyStrengthSessions: [DailyStrengthSessionRecord] = []
     public private(set) var muscleFatigueMap: [AnatomicalMuscleGroup: MuscleGroupStatus] = [:]
     public private(set) var derivedState: DerivedState = DerivedStateEngine.derive(
         profile: AthleteBaselineProfile(),
@@ -87,6 +91,13 @@ public final class DailyStore {
             self.recentRunMinutesByLogicalDate = saved.recentRunMinutesByLogicalDate ?? [:]
             self.cardioHistory = saved.cardioHistory ?? []
             self.biomarkerLabs = saved.biomarkerLabs ?? BiomarkerLabValues()
+            var loadedPlan = WeeklyDayPlan.defaultSchedule()
+            if let savedPlan = saved.weeklyPlan {
+                for (k, v) in savedPlan { loadedPlan[k] = v }
+            }
+            self.weeklyPlan = loadedPlan
+            self.activeUsageDates = Set(saved.activeUsageDates ?? [])
+            self.dailyStrengthSessions = saved.dailyStrengthSessions ?? []
             self.waterIntakeMlToday = saved.waterByLogicalDate[todayLogical] ?? 0.0
             self.latestFastedWeightKg = saved.fastedWeightsByLogicalDate[todayLogical] ?? restored.massKg
             self.prescription = PrescriptionEngine.evaluate(snapshot: restored, now: now)
@@ -121,8 +132,104 @@ public final class DailyStore {
             selectedWeekRamp: selectedWeekRamp,
             recentRunMinutesByLogicalDate: recentRunMinutesByLogicalDate,
             cardioHistory: cardioHistory,
-            biomarkerLabs: biomarkerLabs
+            biomarkerLabs: biomarkerLabs,
+            weeklyPlan: weeklyPlan,
+            activeUsageDates: activeUsageDates.sorted(),
+            dailyStrengthSessions: dailyStrengthSessions
         )
+    }
+
+    public var redMuscles3D: [(group: AnatomicalMuscleGroup, hoursUntilNotRed: Double)] {
+        AnatomicalMuscleGroup.allCases.compactMap { grp in
+            guard let st = muscleFatigueMap[grp], st.combined.visualState == .restRequired else { return nil }
+            return (grp, max(1.0, st.combined.hoursUntilNotRed))
+        }
+    }
+
+    public var usageStreakDays: Int {
+        guard !activeUsageDates.isEmpty else { return 0 }
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = LogicalClock.buenosAiresTimeZone
+        var cursor = Date()
+        var dayStr = LogicalClock.logicalDay(for: cursor, cutoffHour: logicalCutoffHour)
+        if !activeUsageDates.contains(dayStr) {
+            cursor = cal.date(byAdding: .day, value: -1, to: cursor) ?? cursor
+            dayStr = LogicalClock.logicalDay(for: cursor, cutoffHour: logicalCutoffHour)
+            if !activeUsageDates.contains(dayStr) { return 0 }
+        }
+        var streak = 0
+        while activeUsageDates.contains(dayStr) {
+            streak += 1
+            cursor = cal.date(byAdding: .day, value: -1, to: cursor) ?? cursor
+            dayStr = LogicalClock.logicalDay(for: cursor, cutoffHour: logicalCutoffHour)
+        }
+        return streak
+    }
+
+    public func markUsageToday(now: Date = Date()) {
+        let day = LogicalClock.logicalDay(for: now, cutoffHour: logicalCutoffHour)
+        activeUsageDates.insert(day)
+    }
+
+    public func dayPlan(for day: WeekdayKey) -> WeeklyDayPlan {
+        weeklyPlan[day.rawValue] ?? WeeklyDayPlan.defaultSchedule()[day.rawValue] ?? WeeklyDayPlan(dayType: .strength)
+    }
+
+    public func updateDayType(_ type: DayTrainingType, for day: WeekdayKey) {
+        var plan = dayPlan(for: day)
+        plan.dayType = type
+        if type == .strength && plan.exerciseIds.isEmpty {
+            plan.exerciseIds = WeeklyDayPlan.defaultSchedule()[WeekdayKey.mon.rawValue]?.exerciseIds ?? []
+        }
+        weeklyPlan[day.rawValue] = plan
+        persistState()
+    }
+
+    public func updateDayExercises(_ exerciseIds: [ExerciseID], for day: WeekdayKey) {
+        var plan = dayPlan(for: day)
+        plan.exerciseIds = exerciseIds
+        weeklyPlan[day.rawValue] = plan
+        if day == WeekdayKey.today() {
+            customRoutineIds = exerciseIds
+        }
+        persistState()
+    }
+
+    public func recordDailyStrengthSession(sessionId: String, weekday: WeekdayKey, now: Date = Date()) {
+        let day = LogicalClock.logicalDay(for: now, cutoffHour: logicalCutoffHour)
+        let sets = (try? databaseManager.userDatabase?.fetchWorkoutSets(logicalDate: day))?.filter { $0.sessionId == sessionId } ?? todayWorkouts.filter { $0.sessionId == sessionId }
+        guard !sets.isEmpty else { return }
+        var grouped: [ExerciseID: [WorkoutSetLog]] = [:]
+        var order: [ExerciseID] = []
+        for s in sets where s.isWorkingSet {
+            if grouped[s.exerciseId] == nil { order.append(s.exerciseId) }
+            grouped[s.exerciseId, default: []].append(s)
+        }
+        let perfs: [DailyExercisePerformance] = order.compactMap { exId in
+            guard let items = grouped[exId], let first = items.first else { return nil }
+            let reps = items.reduce(0) { $0 + $1.reps }
+            let maxKg = items.map(\.weightKg).max() ?? 0.0
+            let vol = items.reduce(0.0) { $0 + $1.weightKg * Double($1.reps) }
+            return DailyExercisePerformance(
+                exerciseId: exId,
+                exerciseName: first.exerciseName,
+                completedSets: items.count,
+                totalReps: reps,
+                maxWeightKg: maxKg,
+                totalVolumeKg: vol
+            )
+        }
+        guard !perfs.isEmpty else { return }
+        let rec = DailyStrengthSessionRecord(
+            id: sessionId,
+            logicalDate: day,
+            weekdayKey: weekday.rawValue,
+            finishedAtMs: Int64(now.timeIntervalSince1970 * 1000),
+            exercises: perfs
+        )
+        dailyStrengthSessions.insert(rec, at: 0)
+        markUsageToday(now: now)
+        persistState()
     }
 
     public func saveCardioSession(_ record: CardioSessionRecord, now: Date = Date()) {
@@ -130,6 +237,7 @@ public final class DailyStore {
         compact.routeSegments = CardioEngine.downsampleRoute(record.routeSegments, maxPointsTotal: 300)
         cardioHistory.insert(compact, at: 0)
         recentRunMinutesByLogicalDate[record.logicalDate, default: 0.0] += record.movingSeconds / 60.0
+        markUsageToday(now: now)
         recomputeDerivedState(now: now)
         refreshPrescription(now: now)
         persistState()
@@ -396,6 +504,7 @@ public final class DailyStore {
             )
             try? databaseManager.userDatabase?.recordMeasurementEvent(ev)
             measurementEvents.append(ev)
+            markUsageToday(now: now)
             if kind == .weightKg { snapshot.massKg = value }
             if kind == .heightCm { snapshot.heightCm = value }
             recomputeDerivedState(now: now)
@@ -423,6 +532,7 @@ public final class DailyStore {
             if let hrs = rec.durationHours {
                 recentSleepNightsHours.append(hrs)
             }
+            markUsageToday(now: now)
             recomputeDerivedState(now: now)
             refreshPrescription(now: now)
         } else {
@@ -473,6 +583,7 @@ public final class DailyStore {
         snapshot.lumbarZone = zone
         snapshot.latestRedFlags = redFlags
         lastSpineCheckInLogicalDate = day
+        markUsageToday(now: now)
         bodyMapDataVersion &+= 1
         refreshPrescription(now: now)
     }
@@ -515,6 +626,7 @@ public final class DailyStore {
         let updated = max(0.0, (waterByLogicalDate[day] ?? waterIntakeMlToday) + deltaMl)
         waterIntakeMlToday = updated
         waterByLogicalDate[day] = updated
+        markUsageToday(now: now)
         persistState()
     }
 
@@ -525,6 +637,7 @@ public final class DailyStore {
         latestFastedWeightKg = kg
         fastedWeightsByLogicalDate[day] = kg
         snapshot.massKg = kg
+        markUsageToday(now: now)
         refreshPrescription(now: now)
     }
 
@@ -536,10 +649,12 @@ public final class DailyStore {
             todayMeals = meals
             dailyIntakeKcalByLogicalDate[day] = meals.reduce(0.0) { $0 + $1.totalKcal }
         }
+        markUsageToday(now: now)
         persistState()
     }
 
     public func notifyWorkoutCommitted(now: Date = Date()) {
+        markUsageToday(now: now)
         reloadLogsFromDatabase(now: now)
         refreshPrescription(now: now)
     }
@@ -645,6 +760,7 @@ public final class DailyStore {
 public final class ActiveWorkoutStore {
     public private(set) var isActive: Bool = false
     public private(set) var sessionId: String?
+    public var activeWeekday: WeekdayKey = WeekdayKey.today()
     public var currentExerciseId: ExerciseID?
     public var isSymmetricLR: Bool = true
     public private(set) var nextRecommendedSide: BodySide = .left
@@ -662,9 +778,10 @@ public final class ActiveWorkoutStore {
         self.logicalCutoffHour = logicalCutoffHour
     }
 
-    public func startSession(exerciseId: ExerciseID? = nil) {
+    public func startSession(exerciseId: ExerciseID? = nil, weekday: WeekdayKey = WeekdayKey.today()) {
         if !isActive {
             sessionId = UUID().uuidString
+            activeWeekday = weekday
             loggedSetsCount = 0
             isActive = true
         }
@@ -787,7 +904,10 @@ public final class ActiveWorkoutStore {
         dailyStore.notifyWorkoutCommitted(now: now)
     }
 
-    public func finishSession() {
+    public func finishSession(dailyStore: DailyStore? = nil) {
+        if let dailyStore, let sid = sessionId {
+            dailyStore.recordDailyStrengthSession(sessionId: sid, weekday: activeWeekday)
+        }
         isActive = false
         sessionId = nil
         currentExerciseId = nil

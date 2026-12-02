@@ -230,8 +230,10 @@ final class PlausibilityAndDerivedTests: XCTestCase {
             now: now
         )
         XCTAssertEqual(state.controlCadences.count, 4)
+        XCTAssertEqual(state.controlCadences.first(where: { $0.id == "weight" })?.recommendedIntervalDays, 14)
         XCTAssertTrue(state.controlCadences.first(where: { $0.id == "weight" })?.isDue ?? false)
         XCTAssertTrue(state.controlCadences.first(where: { $0.id == "measures" })?.isDue ?? false)
+        XCTAssertEqual(state.controlCadences.first(where: { $0.id == "perf" })?.recommendedIntervalDays, 42)
         XCTAssertEqual(state.controlCadences.first(where: { $0.id == "medical" })?.recommendedIntervalDays, 180)
         XCTAssertFalse(state.controlCadences.first(where: { $0.id == "medical" })?.isDue ?? true)
     }

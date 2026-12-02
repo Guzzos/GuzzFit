@@ -20,6 +20,7 @@ public struct ProfileView: View {
     @State private var showWidgetsGuide: Bool = false
     @State private var selectedAxisIndex: Int = 0
     @State private var selectedHistoryMetric: Int = 0
+    @State private var selectedLabDay: WeekdayKey = WeekdayKey.today()
     @State private var plausibilityNotice: String?
 
     @State private var inputWeightKg: Double = 70.0
@@ -53,6 +54,7 @@ public struct ProfileView: View {
                     athleteHeaderCard
                     fiveCapabilityRadarCard
                     progressHistoryCard
+                    perDayProgressCard
                     block1ProfileAndMeasuresCard
                     block2PerformanceAndSleepCard
                     navigationSectionsCard
@@ -288,6 +290,174 @@ public struct ProfileView: View {
                         context.stroke(line, with: .color(palette.accent), lineWidth: 2.5)
                     }
                     .frame(height: 82)
+                }
+            }
+        }
+    }
+
+    private var perDayProgressCard: some View {
+        let dayPlan = dailyStore.dayPlan(for: selectedLabDay)
+        let strengthRuns = dailyStore.dailyStrengthSessions.filter { $0.weekdayKey == selectedLabDay.rawValue }
+        let cardioRuns = dailyStore.cardioHistory.filter { rec in
+            var cal = Calendar(identifier: .gregorian)
+            cal.timeZone = LogicalClock.buenosAiresTimeZone
+            let dt = Date(timeIntervalSince1970: Double(rec.startedAtMs) / 1000.0)
+            return cal.component(.weekday, from: dt) == selectedLabDay.calendarWeekdayNumber
+        }
+        let weekCutoffMs = Int64(Date().addingTimeInterval(-7 * 86_400).timeIntervalSince1970 * 1000)
+
+        var setsByMuscle: [AnatomicalMuscleGroup: Double] = [:]
+        var minsByMuscle: [AnatomicalMuscleGroup: Int] = [:]
+        for sess in dailyStore.dailyStrengthSessions where sess.finishedAtMs >= weekCutoffMs {
+            for ex in sess.exercises {
+                if let def = ExerciseCatalog.lookup(ex.exerciseId) {
+                    for raw in def.primaryMuscles {
+                        if let g = MuscleFatigueEngine.mapCatalogMuscleKey(raw) {
+                            setsByMuscle[g, default: 0] += Double(ex.completedSets)
+                        }
+                    }
+                    for raw in def.synergistMuscles {
+                        if let g = MuscleFatigueEngine.mapCatalogMuscleKey(raw) {
+                            setsByMuscle[g, default: 0] += Double(ex.completedSets) * 0.5
+                        }
+                    }
+                }
+            }
+        }
+        for c in dailyStore.cardioHistory where c.startedAtMs >= weekCutoffMs {
+            let mins = max(1, Int((c.movingSeconds / 60.0).rounded()))
+            let targets: [AnatomicalMuscleGroup] = c.activity == .cycling ? [.quads, .glutes, .calves] : [.quads, .hamstrings, .glutes, .calves]
+            for g in targets { minsByMuscle[g, default: 0] += mins }
+        }
+
+        return AxisCard {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text("Progreso por Día (Lun–Dom)")
+                        .font(AxisTypography.cardTitle)
+                        .foregroundStyle(palette.textPrimary)
+                    Spacer()
+                    AxisPillBadge("\(selectedLabDay.fullEs) · \(dayPlan.dayType.rawValue)", systemImage: "calendar")
+                }
+
+                HStack(spacing: 4) {
+                    ForEach(WeekdayKey.allCases) { day in
+                        Button {
+                            selectedLabDay = day
+                        } label: {
+                            Text(day.shortEs)
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(day == selectedLabDay ? Color.white : palette.textSecondary)
+                                .frame(maxWidth: .infinity, minHeight: 30)
+                                .background(day == selectedLabDay ? palette.accent : palette.surfaceElevated)
+                                .clipShape(RoundedRectangle(cornerRadius: 8))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+
+                if dayPlan.dayType == .cardio || dayPlan.dayType == .cycling {
+                    if let latest = cardioRuns.first {
+                        let prev = cardioRuns.dropFirst().first
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("\(latest.activity.displayName) · \(latest.logicalDate)")
+                                    .font(.subheadline.weight(.bold))
+                                Text(String(format: "%.2f km · %d min · +%dm", latest.distanceKm, Int(latest.movingSeconds / 60), Int(latest.elevationGainM)))
+                                    .font(.caption.monospacedDigit())
+                                    .foregroundStyle(palette.textSecondary)
+                            }
+                            Spacer()
+                            if let prev {
+                                let dKm = latest.distanceKm - prev.distanceKm
+                                Text(String(format: "%+.2f km", dKm))
+                                    .font(.caption.weight(.bold).monospacedDigit())
+                                    .foregroundStyle(dKm >= 0 ? palette.trafficGreen : palette.trafficRed)
+                            } else {
+                                Text("Base")
+                                    .font(.caption.weight(.bold))
+                                    .foregroundStyle(palette.accent)
+                            }
+                        }
+                    } else {
+                        Text("Todavía no registraste \(dayPlan.dayType.rawValue) los \(selectedLabDay.fullEs.lowercased()).")
+                            .font(AxisTypography.caption)
+                            .foregroundStyle(palette.textSecondary)
+                    }
+                } else if dayPlan.dayType == .rest {
+                    Text("\(selectedLabDay.fullEs) configurado como descanso.")
+                        .font(AxisTypography.caption)
+                        .foregroundStyle(palette.textSecondary)
+                } else if let latest = strengthRuns.first {
+                    let prev = strengthRuns.dropFirst().first
+                    let prevMap = Dictionary(uniqueKeysWithValues: (prev?.exercises ?? []).map { ($0.exerciseId, $0) })
+                    let curIds = Set(latest.exercises.map(\.exerciseId))
+                    Text("Último: \(latest.logicalDate)\(prev.map { " vs \($0.logicalDate)" } ?? " · 1ª sesión")")
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(palette.textSecondary)
+
+                    ForEach(latest.exercises, id: \.exerciseId) { ex in
+                        let prevEx = prevMap[ex.exerciseId]
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(ex.exerciseName)
+                                    .font(.caption.weight(.bold))
+                                Text("\(ex.completedSets)s · \(ex.totalReps) reps · \(String(format: "%.1f", ex.maxWeightKg)) kg")
+                                    .font(.caption2.monospacedDigit())
+                                    .foregroundStyle(palette.textSecondary)
+                            }
+                            Spacer()
+                            if let prevEx {
+                                let dReps = ex.totalReps - prevEx.totalReps
+                                let dSets = ex.completedSets - prevEx.completedSets
+                                let dKg = ex.maxWeightKg - prevEx.maxWeightKg
+                                Text("\(dSets != 0 ? "\(dSets > 0 ? "+" : "")\(dSets)s " : "")\(dReps != 0 ? "\(dReps > 0 ? "+" : "")\(dReps)r " : "")\(abs(dKg) >= 0.5 ? String(format: "%+.1fkg", dKg) : (dReps == 0 && dSets == 0 ? "Igual" : ""))")
+                                    .font(.caption2.weight(.bold).monospacedDigit())
+                                    .foregroundStyle(ex.totalVolumeKg >= prevEx.totalVolumeKg ? palette.trafficGreen : palette.trafficRed)
+                            } else if let prev {
+                                let replaced = prev.exercises.first(where: { !curIds.contains($0.exerciseId) })
+                                Text(replaced != nil ? "Reemplazado" : "Nuevo")
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(palette.trafficYellow)
+                            } else {
+                                Text("Base")
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(palette.accent)
+                            }
+                        }
+                        .padding(8)
+                        .background(palette.surfaceElevated)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                    }
+                } else {
+                    Text("Todavía no registraste Fuerza los \(selectedLabDay.fullEs.lowercased()).")
+                        .font(AxisTypography.caption)
+                        .foregroundStyle(palette.textSecondary)
+                }
+
+                Divider()
+
+                Text("Volumen semanal por músculo (7d)")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(palette.textPrimary)
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
+                    ForEach(AnatomicalMuscleGroup.allCases) { g in
+                        let s = setsByMuscle[g, default: 0.0]
+                        let m = minsByMuscle[g, default: 0]
+                        HStack {
+                            Text(g.displayNameEs)
+                                .font(.caption2)
+                                .lineLimit(1)
+                            Spacer()
+                            Text("\(s.truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(s))s" : String(format: "%.1fs", s))\(m > 0 ? " +\(m)m" : "")")
+                                .font(.caption2.weight(.bold).monospacedDigit())
+                                .foregroundStyle((s > 0 || m > 0) ? palette.accent : palette.textSecondary)
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 5)
+                        .background(palette.surfaceElevated)
+                        .clipShape(RoundedRectangle(cornerRadius: 7))
+                    }
                 }
             }
         }

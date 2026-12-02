@@ -50,10 +50,11 @@ public struct TrainHubView: View {
 
     @Binding public var selectedSegment: TrainSegment
     public let onOpenLabTab: () -> Void
+    @State private var selectedDay: WeekdayKey = WeekdayKey.today()
     @State private var selectedCardioActivity: CardioActivityKind = .running
     @State private var selectedHistorySession: CardioSessionRecord?
     @State private var selectedTemplate: TrainTemplateKind = .etapa1Dia1
-    @State private var activeSlotIds: [ExerciseID] = TrainTemplateKind.etapa1Dia1.exerciseIds
+    @State private var activeSlotIds: [ExerciseID] = WeeklyDayPlan.defaultSchedule()[WeekdayKey.today().rawValue]?.exerciseIds ?? TrainTemplateKind.etapa1Dia1.exerciseIds
     @State private var showWarmupSheet: Bool = false
     @State private var showLumbarCheckIn: Bool = false
     @State private var showAthleticsLab: Bool = false
@@ -90,9 +91,11 @@ public struct TrainHubView: View {
                     .pickerStyle(.segmented)
 
                     if selectedSegment == .strength {
+                        weeklyScheduleCard
                         spineCheckInAndRampCard
                         routineAuditCard
                     } else if selectedSegment == .run {
+                        weeklyScheduleCard
                         weeklyPEAndRunLaunchCard
                     } else {
                         PhysicalExamView(
@@ -130,19 +133,91 @@ public struct TrainHubView: View {
                 }
             }
             .onAppear {
-                if let saved = dailyStore.customRoutineIds, !saved.isEmpty {
-                    activeSlotIds = saved
-                }
+                selectedDay = dailyStore.selectedTrainDay
+                syncDayRoutineToEditor(for: selectedDay)
                 selectedWeekRamp = dailyStore.selectedWeekRamp
             }
             .onChange(of: activeSlotIds) { _, newIds in
-                dailyStore.customRoutineIds = newIds
-                dailyStore.persistState()
+                dailyStore.updateDayExercises(newIds, for: selectedDay)
             }
             .onChange(of: selectedWeekRamp) { _, newWeek in
                 dailyStore.selectedWeekRamp = newWeek
                 dailyStore.persistState()
             }
+        }
+    }
+
+    private var weeklyScheduleCard: some View {
+        let dayPlan = dailyStore.dayPlan(for: selectedDay)
+        return AxisCard {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text("Plan Semanal (Editable)")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(palette.textSecondary)
+                    Spacer()
+                    Text("\(selectedDay.fullEs)\(selectedDay == WeekdayKey.today() ? " · Hoy" : "")")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(palette.accent)
+                }
+
+                HStack(spacing: 4) {
+                    ForEach(WeekdayKey.allCases) { day in
+                        let plan = dailyStore.dayPlan(for: day)
+                        let isSelected = (day == selectedDay)
+                        Button {
+                            selectedDay = day
+                            dailyStore.selectedTrainDay = day
+                            syncDayRoutineToEditor(for: day)
+                            if plan.dayType == .cardio || plan.dayType == .cycling {
+                                selectedCardioActivity = plan.dayType == .cycling ? .cycling : .running
+                                selectedSegment = .run
+                            } else if plan.dayType == .strength && selectedSegment == .run {
+                                selectedSegment = .strength
+                            }
+                        } label: {
+                            VStack(spacing: 2) {
+                                Text(day.shortEs)
+                                    .font(.caption2.weight(.bold))
+                                Text(plan.dayType.rawValue)
+                                    .font(.system(size: 9, weight: .semibold))
+                                    .lineLimit(1)
+                            }
+                            .foregroundStyle(isSelected ? Color.white : palette.textPrimary)
+                            .frame(maxWidth: .infinity, minHeight: 38)
+                            .background(isSelected ? palette.accent : palette.surfaceElevated)
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+
+                Picker("Tipo del día", selection: Binding(
+                    get: { dayPlan.dayType },
+                    set: { newType in
+                        dailyStore.updateDayType(newType, for: selectedDay)
+                        syncDayRoutineToEditor(for: selectedDay)
+                        if newType == .cardio || newType == .cycling {
+                            selectedCardioActivity = newType == .cycling ? .cycling : .running
+                            selectedSegment = .run
+                        } else if selectedSegment == .run {
+                            selectedSegment = .strength
+                        }
+                    }
+                )) {
+                    ForEach(DayTrainingType.allCases) { tp in
+                        Text(tp.rawValue).tag(tp)
+                    }
+                }
+                .pickerStyle(.segmented)
+            }
+        }
+    }
+
+    private func syncDayRoutineToEditor(for day: WeekdayKey) {
+        let plan = dailyStore.dayPlan(for: day)
+        if !plan.exerciseIds.isEmpty {
+            activeSlotIds = plan.exerciseIds
         }
     }
 
@@ -243,12 +318,22 @@ public struct TrainHubView: View {
                         AxisPillBadge("Vie 08:00–09:20 EF", systemImage: "calendar")
                     }
 
+                    let redBlocked = !dailyStore.redMuscles3D.isEmpty
+                    if redBlocked {
+                        Text("Bloqueo 3D activo: \(dailyStore.redMuscles3D.map { "\($0.group.displayNameEs) (\(Int($0.hoursUntilNotRed.rounded()))h)" }.joined(separator: ", ")) en rojo (reposo sí o sí).")
+                            .font(AxisTypography.caption)
+                            .foregroundStyle(palette.trafficRed)
+                    }
+
                     AxisPrimaryButton(
-                        activeRunStore.isRunning
-                        ? "Volver a Cardio Activo (\(activeRunStore.activityKind.displayName))"
-                        : "Iniciar \(selectedCardioActivity.displayName) (GPS + Ruta)",
-                        systemImage: selectedCardioActivity.sfSymbol
+                        redBlocked
+                        ? "Bloqueado (músculo en rojo)"
+                        : (activeRunStore.isRunning
+                           ? "Volver a Cardio Activo (\(activeRunStore.activityKind.displayName))"
+                           : "Iniciar \(selectedCardioActivity.displayName) (GPS + Ruta)"),
+                        systemImage: redBlocked ? "hand.raised.fill" : selectedCardioActivity.sfSymbol
                     ) {
+                        if redBlocked { return }
                         if !activeRunStore.isRunning {
                             let sessionId = UUID().uuidString
                             activeRunStore.activityKind = selectedCardioActivity
@@ -260,6 +345,8 @@ public struct TrainHubView: View {
                         }
                         activeRunStore.isPresentingRunSheet = true
                     }
+                    .disabled(!dailyStore.redMuscles3D.isEmpty && !activeRunStore.isRunning)
+                    .opacity(!dailyStore.redMuscles3D.isEmpty && !activeRunStore.isRunning ? 0.45 : 1.0)
                 }
             }
 
@@ -339,9 +426,14 @@ public struct TrainHubView: View {
         return AxisCard {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    Text("Tu Rutina")
-                        .font(AxisTypography.cardTitle)
-                        .foregroundStyle(palette.textPrimary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("TU RUTINA · \(selectedDay.fullEs.uppercased())")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(palette.textSecondary)
+                        Text(dailyStore.dayPlan(for: selectedDay).dayType.rawValue)
+                            .font(AxisTypography.cardTitle)
+                            .foregroundStyle(palette.textPrimary)
+                    }
                     Spacer()
                     Button {
                         withAnimation(.snappy) {
@@ -393,12 +485,25 @@ public struct TrainHubView: View {
                     .buttonStyle(.bordered)
                 }
 
-                AxisPrimaryButton(
-                    activeWorkoutStore.isActive ? "Reanudar entrenamiento" : "Iniciar entrenamiento",
-                    systemImage: "play.fill"
-                ) {
-                    activeWorkoutStore.startSession(exerciseId: firstSafeExerciseId())
+                let redMuscles = dailyStore.redMuscles3D
+                let blockedByRed3D = !redMuscles.isEmpty || dailyStore.dayPlan(for: selectedDay).dayType == .rest
+                if !redMuscles.isEmpty {
+                    Text("Bloqueo 3D activo: \(redMuscles.map { "\($0.group.displayNameEs) (\(Int($0.hoursUntilNotRed.rounded()))h)" }.joined(separator: ", ")) en rojo (reposo sí o sí). El sistema bloquea entrenar hasta recuperarte.")
+                        .font(AxisTypography.caption)
+                        .foregroundStyle(palette.trafficRed)
                 }
+
+                AxisPrimaryButton(
+                    !redMuscles.isEmpty
+                    ? "Bloqueado por músculo en rojo"
+                    : (activeWorkoutStore.isActive ? "Reanudar entrenamiento" : "Iniciar entrenamiento"),
+                    systemImage: !redMuscles.isEmpty ? "hand.raised.fill" : "play.fill"
+                ) {
+                    if blockedByRed3D { return }
+                    activeWorkoutStore.startSession(exerciseId: firstSafeExerciseId(), weekday: selectedDay)
+                }
+                .disabled(blockedByRed3D)
+                .opacity(blockedByRed3D ? 0.45 : 1.0)
             }
         }
     }

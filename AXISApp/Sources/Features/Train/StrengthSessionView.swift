@@ -126,7 +126,7 @@ public struct StrengthSessionView: View {
                     Task {
                         await container.notificationService.scheduleDelayed24hSpineCheckIn()
                     }
-                    activeWorkoutStore.finishSession()
+                    activeWorkoutStore.finishSession(dailyStore: dailyStore)
                     dismiss()
                 }
             } message: {

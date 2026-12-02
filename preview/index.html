@@ -22,11 +22,14 @@
           <div class="top-bar home-topbar">
             <div>
               <span class="brand">GUZZFIT</span>
-              <div class="home-greeting" id="homeGreeting">Buenas tardes · Objetivo Volumen</div>
+              <div class="home-greeting" id="homeGreeting">Objetivo: No ser un fucking panza</div>
             </div>
-            <button class="icon-btn coach-fab" id="btnOpenCoach" aria-label="Guzzfit Coach">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/></svg>
-            </button>
+            <div class="home-top-actions">
+              <span class="streak-pill mono" id="homeStreakPill" title="Racha de días usando Guzzfit">🔥 0</span>
+              <button class="icon-btn coach-fab" id="btnOpenCoach" aria-label="Guzzfit Coach">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/></svg>
+              </button>
+            </div>
           </div>
 
           <!-- 1. Fitia Summary Card (Tapping opens Hidden Fitia Pro screen!) -->
@@ -150,11 +153,12 @@
           <!-- 6. Sesión de Hoy -->
           <div class="card hero-session-card">
             <div style="display:flex;justify-content:space-between;align-items:center">
-              <div class="eyebrow">Sesión de Hoy</div>
+              <div class="eyebrow" id="heroSessionEyebrow">Sesión de Hoy</div>
               <span class="cov-pill" id="homeEmphasisPill" style="display:none"></span>
             </div>
-            <div style="font-size:19px;font-weight:800;margin-top:3px">Fuerza Base · Casa</div>
-            <div class="muted" style="margin:4px 0 12px"><span id="heroExCount">5 ejercicios</span> · ~40 min</div>
+            <div style="font-size:19px;font-weight:800;margin-top:3px" id="heroSessionTitle">Fuerza</div>
+            <div class="muted" style="margin:4px 0 10px"><span id="heroExCount">6 ejercicios</span> · ~45 min</div>
+            <div class="red-lock-banner" id="homeRedBlockBanner" style="display:none"></div>
             <div style="display:flex;gap:8px">
               <button class="btn-primary" id="btnHeroStart">▶ Iniciar entrenamiento</button>
               <button class="btn-secondary" id="btnHeroEdit">Editar</button>
@@ -175,16 +179,26 @@
             <button class="seg-btn" data-train-seg="exam">Examen</button>
           </div>
 
+          <div id="trainScheduleCard" class="card" style="padding:10px 12px;margin-bottom:10px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+              <span class="eyebrow">Plan Semanal (Editable)</span>
+              <span class="mono muted" id="trainSelectedDayLabel" style="font-size:11px;font-weight:700">Lunes</span>
+            </div>
+            <div class="weekday-strip" id="trainWeekdayBar"></div>
+            <div class="day-type-bar" id="trainDayTypeBar"></div>
+          </div>
+
           <div id="train-strength">
             <div class="card">
               <div class="card-head">
                 <div>
-                  <div class="eyebrow">Tu Rutina</div>
-                  <div class="card-title" style="margin-top:2px">Fuerza Base · Casa</div>
+                  <div class="eyebrow" id="trainDayEyebrow">Tu Rutina · Lunes</div>
+                  <div class="card-title" id="trainDayTitle" style="margin-top:2px">Fuerza</div>
                 </div>
                 <button class="btn-chip" id="btnToggleEditRoutine">Editar</button>
               </div>
               <div id="routineEmphasisNote" class="muted" style="font-size:12px;margin-bottom:8px"></div>
+              <div id="trainRedBlockBanner" class="red-lock-banner" style="display:none"></div>
               <div id="routineList"></div>
               <button class="btn-secondary" id="btnAddExercise" style="width:100%;margin-top:6px;display:none">+ Agregar ejercicio</button>
               <button class="btn-primary" id="btnStartActiveWorkout" style="margin-top:10px">Iniciar entrenamiento</button>
@@ -239,6 +253,8 @@
 
               <canvas id="cardioLiveCanvas" class="cardio-canvas" width="326" height="126"></canvas>
 
+              <div id="cardioRedBlockBanner" class="red-lock-banner" style="display:none;margin-top:8px"></div>
+
               <div style="display:flex;gap:8px;margin-top:10px">
                 <button class="btn-primary" id="btnToggleRun">Iniciar</button>
                 <button class="btn-secondary" id="btnPauseRun" style="display:none;white-space:nowrap">Pausar</button>
@@ -288,6 +304,23 @@
             <div class="pill-tabs" id="historyMetricTabs"></div>
             <div id="historyEmptyState" class="muted" style="font-size:12.5px;padding:10px 0"></div>
             <svg id="historyChartSvg" width="100%" height="78" viewBox="0 0 310 78" style="display:none"></svg>
+          </div>
+
+          <!-- Per-Day Isolated Progress + Weekly Muscle Volume -->
+          <div class="card" id="labDayProgressCard">
+            <div class="card-head" style="margin-bottom:6px">
+              <span class="card-title">Progreso por Día (Lun–Dom)</span>
+              <span class="cov-pill mono" id="labDayTypeBadge" style="color:var(--accent)">Fuerza</span>
+            </div>
+            <div class="weekday-strip" id="labDayTabs"></div>
+            <div id="labDayCompareBody" style="margin-top:8px"></div>
+            <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--hairline)">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                <span class="eyebrow">Volumen Semanal por Músculo (7d)</span>
+                <span class="muted mono" id="labVolWeekTotal" style="font-size:11px">0 series</span>
+              </div>
+              <div class="muscle-vol-grid" id="labWeeklyMuscleVol"></div>
+            </div>
           </div>
 
           <!-- BLOQUE 1: Mi Perfil, Objetivo y Medidas (Cascades everywhere + Plausibility) -->

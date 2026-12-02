@@ -8,17 +8,113 @@
   };
 
   const EXERCISE_CATALOG = [
+    // Gimnasio Comercial — Pecho
+    { id: "press_banca_barra", name: "Press de Banca Plano (Barra)", muscleKey: "chest", primaryMuscles: ["chest"], synergistMuscles: ["triceps", "shoulders"], muscle: "Pecho · Tríceps · Hombro", sets: 4, reps: 8, kg: 20, safe: true },
+    { id: "press_inclinado_mancuernas", name: "Press Inclinado con Mancuernas", muscleKey: "chest", primaryMuscles: ["chest"], synergistMuscles: ["shoulders", "triceps"], muscle: "Pecho Superior · Hombro", sets: 3, reps: 10, kg: 15, safe: true },
+    { id: "press_pecho_maquina", name: "Press de Pecho en Máquina Convergente", muscleKey: "chest", primaryMuscles: ["chest"], synergistMuscles: ["triceps", "shoulders"], muscle: "Pecho · Máquina", sets: 3, reps: 10, kg: 35, safe: true },
+    { id: "aperturas_polea", name: "Aperturas en Polea / Peck Deck", muscleKey: "chest", primaryMuscles: ["chest"], synergistMuscles: ["shoulders"], muscle: "Pecho Aislado", sets: 3, reps: 12, kg: 15, safe: true },
+    { id: "fondos_paralelas", name: "Fondos en Paralelas", muscleKey: "chest", primaryMuscles: ["chest", "triceps"], synergistMuscles: ["shoulders"], muscle: "Pecho · Tríceps", sets: 3, reps: 10, kg: 0, safe: true },
+    // Gimnasio Comercial — Espalda
+    { id: "jalon_pecho_polea", name: "Jalón al Pecho (Polea Alta)", muscleKey: "lats", primaryMuscles: ["lats"], synergistMuscles: ["biceps", "traps", "forearms"], muscle: "Dorsales · Espalda", sets: 4, reps: 10, kg: 40, safe: true },
+    { id: "remo_polea_baja", name: "Remo en Polea Baja (Gironda)", muscleKey: "lats", primaryMuscles: ["lats", "traps"], synergistMuscles: ["biceps", "forearms"], muscle: "Espalda Media · Dorsal", sets: 3, reps: 10, kg: 40, safe: true },
+    { id: "remo_maquina_pecho_apoyado", name: "Remo en Máquina Pecho Apoyado / T-Bar", muscleKey: "lats", primaryMuscles: ["lats", "traps"], synergistMuscles: ["biceps", "shoulders", "forearms"], muscle: "Dorsal · Sin carga lumbar", sets: 3, reps: 10, kg: 30, safe: true },
+    { id: "dominadas_pronas", name: "Dominadas Pronas / Asistidas", muscleKey: "lats", primaryMuscles: ["lats"], synergistMuscles: ["biceps", "traps", "forearms"], muscle: "Dorsales · Espalda", sets: 3, reps: 8, kg: 0, safe: true },
+    { id: "pullover_polea", name: "Pull-Over en Polea Alta", muscleKey: "lats", primaryMuscles: ["lats"], synergistMuscles: ["triceps", "chest"], muscle: "Dorsal Aislado", sets: 3, reps: 12, kg: 20, safe: true },
+    { id: "face_pull_polea", name: "Face Pull en Polea", muscleKey: "traps", primaryMuscles: ["traps", "shoulders"], synergistMuscles: ["forearms"], muscle: "Trapecio · Deltoides Post.", sets: 3, reps: 15, kg: 15, safe: true },
+    { id: "remo_1_mano_apoyado", name: "Remo 1 Mano Apoyado", muscleKey: "lats", primaryMuscles: ["lats", "traps"], synergistMuscles: ["biceps", "forearms", "shoulders"], unilateral: true, muscle: "Espalda · Dorsal", sets: 3, reps: 10, kg: 15, safe: true },
+    // Gimnasio Comercial — Piernas y Glúteos
+    { id: "sentadilla_libre_barra", name: "Sentadilla Libre con Barra", muscleKey: "quads", primaryMuscles: ["quads", "glutes"], synergistMuscles: ["adductors", "lower_back"], muscle: "Cuádriceps · Glúteos", sets: 4, reps: 10, kg: 20, safe: true },
+    { id: "prensa_45", name: "Prensa de Piernas 45°", muscleKey: "quads", primaryMuscles: ["quads", "glutes"], synergistMuscles: ["hamstrings", "adductors"], muscle: "Cuádriceps · Glúteos", sets: 4, reps: 12, kg: 80, safe: true },
+    { id: "hack_squat_maquina", name: "Hack Squat en Máquina", muscleKey: "quads", primaryMuscles: ["quads"], synergistMuscles: ["glutes", "adductors"], muscle: "Cuádriceps", sets: 3, reps: 10, kg: 40, safe: true },
+    { id: "peso_muerto_rumano", name: "Peso Muerto Rumano (Mancuernas / Barra)", muscleKey: "hamstrings", primaryMuscles: ["hamstrings", "glutes"], synergistMuscles: ["lower_back", "forearms"], muscle: "Isquios · Glúteos", sets: 3, reps: 10, kg: 30, safe: true },
+    { id: "extension_cuadriceps", name: "Extensión de Cuádriceps en Máquina", muscleKey: "quads", primaryMuscles: ["quads"], synergistMuscles: [], muscle: "Cuádriceps Aislado", sets: 3, reps: 12, kg: 35, safe: true },
+    { id: "curl_femoral_maquina", name: "Curl Femoral Sentado / Acostado", muscleKey: "hamstrings", primaryMuscles: ["hamstrings"], synergistMuscles: ["calves"], muscle: "Isquiotibiales", sets: 3, reps: 12, kg: 30, safe: true },
+    { id: "hip_thrust_barra", name: "Hip Thrust (Barra / Máquina)", muscleKey: "glutes", primaryMuscles: ["glutes"], synergistMuscles: ["hamstrings", "quads"], muscle: "Glúteos", sets: 3, reps: 10, kg: 40, safe: true },
     { id: "bulgarian_split_squat", name: "Sentadilla Búlgara", muscleKey: "quads", primaryMuscles: ["quads", "glutes"], synergistMuscles: ["hamstrings", "adductors", "calves"], unilateral: true, muscle: "Cuádriceps · Glúteos", sets: 3, reps: 10, kg: 10, safe: true },
-    { id: "remo_1_mano_apoyado", name: "Remo 1 Mano Apoyado", muscleKey: "lats", primaryMuscles: ["lats", "traps"], synergistMuscles: ["biceps", "forearms", "shoulders"], unilateral: true, muscle: "Espalda · Dorsal", sets: 3, reps: 10, kg: 12.5, safe: true },
-    { id: "press_sentado_respaldo", name: "Press Sentado con Respaldo", muscleKey: "chest", primaryMuscles: ["shoulders", "chest"], synergistMuscles: ["triceps", "traps"], muscle: "Hombros · Pecho", sets: 3, reps: 10, kg: 10, safe: true },
+    { id: "aductores_maquina", name: "Aductores en Máquina", muscleKey: "adductors", primaryMuscles: ["adductors"], synergistMuscles: ["quads"], muscle: "Aductores", sets: 3, reps: 12, kg: 30, safe: true },
+    { id: "gemelos_maquina", name: "Elevación de Gemelos en Máquina", muscleKey: "calves", primaryMuscles: ["calves"], synergistMuscles: [], muscle: "Gemelos", sets: 4, reps: 15, kg: 30, safe: true },
+    // Gimnasio Comercial — Hombros, Brazos y Core
+    { id: "press_militar_mancuernas", name: "Press Militar Sentado (Mancuernas / Máquina)", muscleKey: "shoulders", primaryMuscles: ["shoulders"], synergistMuscles: ["triceps", "traps"], muscle: "Hombros · Tríceps", sets: 3, reps: 10, kg: 12.5, safe: true },
+    { id: "elevaciones_laterales_polea", name: "Elevaciones Laterales (Polea / Mancuernas)", muscleKey: "shoulders", primaryMuscles: ["shoulders"], synergistMuscles: ["traps"], unilateral: true, muscle: "Deltoides Lateral", sets: 4, reps: 12, kg: 7.5, safe: true },
+    { id: "pajaros_peck_deck", name: "Pájaros / Peck Deck Inverso", muscleKey: "shoulders", primaryMuscles: ["shoulders", "traps"], synergistMuscles: [], muscle: "Deltoides Posterior", sets: 3, reps: 15, kg: 15, safe: true },
+    { id: "curl_barra_z", name: "Curl de Bíceps con Barra Z / Predicador", muscleKey: "arms", primaryMuscles: ["biceps"], synergistMuscles: ["forearms"], muscle: "Bíceps", sets: 3, reps: 10, kg: 20, safe: true },
+    { id: "curl_inclinado_mancuernas", name: "Curl Inclinado con Mancuernas", muscleKey: "arms", primaryMuscles: ["biceps"], synergistMuscles: ["forearms"], unilateral: true, muscle: "Bíceps", sets: 3, reps: 12, kg: 10, safe: true },
+    { id: "curl_martillo", name: "Curl Martillo", muscleKey: "arms", primaryMuscles: ["biceps", "forearms"], synergistMuscles: [], unilateral: true, muscle: "Bíceps · Antebrazo", sets: 3, reps: 12, kg: 10, safe: true },
+    { id: "extension_triceps_polea", name: "Extensión de Tríceps en Polea (Soga / Barra)", muscleKey: "arms", primaryMuscles: ["triceps"], synergistMuscles: ["forearms"], muscle: "Tríceps", sets: 3, reps: 12, kg: 20, safe: true },
+    { id: "press_frances_z", name: "Press Francés con Barra Z", muscleKey: "arms", primaryMuscles: ["triceps"], synergistMuscles: ["forearms"], muscle: "Tríceps", sets: 3, reps: 10, kg: 17.5, safe: true },
+    { id: "crunch_polea_alta", name: "Crunch Abdominal en Polea Alta", muscleKey: "core", primaryMuscles: ["core"], synergistMuscles: ["obliques"], muscle: "Abdomen", sets: 3, reps: 15, kg: 25, safe: true },
     { id: "bird_dog_glute_bridge", name: "Bird-Dog + Puente Glúteo", muscleKey: "core", primaryMuscles: ["glutes", "core"], synergistMuscles: ["lower_back", "hamstrings"], muscle: "Core · Estabilidad L1–S1", sets: 3, reps: 12, kg: 0, safe: true },
-    { id: "curl_martillo", name: "Curl Martillo", muscleKey: "arms", primaryMuscles: ["biceps", "forearms"], synergistMuscles: [], unilateral: true, muscle: "Bíceps · Antebrazo", sets: 3, reps: 12, kg: 7.5, safe: true },
+    { id: "mcgill_curl_up", name: "McGill Curl-Up", muscleKey: "core", primaryMuscles: ["core"], synergistMuscles: ["lower_back"], muscle: "Abdomen Seguro", sets: 3, reps: 10, kg: 0, safe: true },
+    { id: "press_sentado_respaldo", name: "Press Sentado con Respaldo", muscleKey: "chest", primaryMuscles: ["shoulders", "chest"], synergistMuscles: ["triceps", "traps"], muscle: "Hombros · Pecho", sets: 3, reps: 10, kg: 12.5, safe: true },
     { id: "press_inclinado_suelo", name: "Press en Suelo (Mancuernas)", muscleKey: "chest", primaryMuscles: ["chest", "triceps"], synergistMuscles: ["shoulders"], muscle: "Pecho · Tríceps", sets: 3, reps: 10, kg: 12.5, safe: true },
     { id: "pantorrillas_peso", name: "Gemelos de Pie", muscleKey: "calves", primaryMuscles: ["calves"], synergistMuscles: [], muscle: "Gemelos", sets: 3, reps: 15, kg: 15, safe: true },
-    { id: "mcgill_curl_up", name: "McGill Curl-Up", muscleKey: "core", primaryMuscles: ["core"], synergistMuscles: ["lower_back"], muscle: "Abdomen Seguro", sets: 3, reps: 10, kg: 0, safe: true },
-    { id: "peso_muerto_conv", name: "Peso Muerto Convencional", muscleKey: "back", primaryMuscles: ["hamstrings", "glutes", "lower_back"], synergistMuscles: ["traps", "forearms", "quads"], muscle: "Cadena Posterior", sets: 3, reps: 5, kg: 40, safe: false, safeAlt: "bird_dog_glute_bridge", reason: "Bloqueado en Fase 1 por carga axial L1–S1" },
-    { id: "sentadilla_barra_tras", name: "Sentadilla Barra Trasera", muscleKey: "quads", primaryMuscles: ["quads", "glutes"], synergistMuscles: ["adductors", "lower_back"], muscle: "Piernas", sets: 3, reps: 8, kg: 37.5, safe: false, safeAlt: "bulgarian_split_squat", reason: "Bloqueado en Fase 1 · usar Búlgara" }
+    { id: "peso_muerto_conv", name: "Peso Muerto Convencional", muscleKey: "back", primaryMuscles: ["hamstrings", "glutes", "lower_back"], synergistMuscles: ["traps", "forearms", "quads"], muscle: "Cadena Posterior", sets: 3, reps: 5, kg: 40, safe: false, safeAlt: "bird_dog_glute_bridge", reason: "Bloqueado en Fase 1 por carga axial L1–S1" }
   ];
+
+  const WEEKDAYS = [
+    { key: "mon", short: "Lun", name: "Lunes", jsDay: 1 },
+    { key: "tue", short: "Mar", name: "Martes", jsDay: 2 },
+    { key: "wed", short: "Mié", name: "Miércoles", jsDay: 3 },
+    { key: "thu", short: "Jue", name: "Jueves", jsDay: 4 },
+    { key: "fri", short: "Vie", name: "Viernes", jsDay: 5 },
+    { key: "sat", short: "Sáb", name: "Sábado", jsDay: 6 },
+    { key: "sun", short: "Dom", name: "Domingo", jsDay: 0 }
+  ];
+
+  const DAY_TYPE_LABELS = {
+    strength: "Fuerza",
+    cardio: "Cardio",
+    bici: "Bici",
+    rest: "Descanso"
+  };
+
+  function getTodayWeekdayKey() {
+    const jsDay = new Date().getDay();
+    const found = WEEKDAYS.find((w) => w.jsDay === jsDay);
+    return found ? found.key : "mon";
+  }
+
+  function defaultWeeklyPlan() {
+    return {
+      mon: {
+        type: "strength",
+        exercises: [
+          { id: "press_banca_barra", sets: 4, reps: 8, kg: 20 },
+          { id: "press_inclinado_mancuernas", sets: 3, reps: 10, kg: 15 },
+          { id: "aperturas_polea", sets: 3, reps: 12, kg: 15 },
+          { id: "press_militar_mancuernas", sets: 3, reps: 10, kg: 12.5 },
+          { id: "elevaciones_laterales_polea", sets: 4, reps: 12, kg: 7.5 },
+          { id: "extension_triceps_polea", sets: 3, reps: 12, kg: 20 }
+        ]
+      },
+      tue: { type: "cardio", cardioActivity: "correr", exercises: [] },
+      wed: {
+        type: "strength",
+        exercises: [
+          { id: "sentadilla_libre_barra", sets: 4, reps: 10, kg: 20 },
+          { id: "prensa_45", sets: 4, reps: 12, kg: 80 },
+          { id: "peso_muerto_rumano", sets: 3, reps: 10, kg: 30 },
+          { id: "extension_cuadriceps", sets: 3, reps: 12, kg: 35 },
+          { id: "curl_femoral_maquina", sets: 3, reps: 12, kg: 30 },
+          { id: "gemelos_maquina", sets: 4, reps: 15, kg: 30 }
+        ]
+      },
+      thu: { type: "cardio", cardioActivity: "correr", exercises: [] },
+      fri: {
+        type: "strength",
+        exercises: [
+          { id: "jalon_pecho_polea", sets: 4, reps: 10, kg: 40 },
+          { id: "remo_polea_baja", sets: 3, reps: 10, kg: 40 },
+          { id: "remo_maquina_pecho_apoyado", sets: 3, reps: 10, kg: 30 },
+          { id: "face_pull_polea", sets: 3, reps: 15, kg: 15 },
+          { id: "curl_barra_z", sets: 3, reps: 10, kg: 20 },
+          { id: "curl_martillo", sets: 3, reps: 12, kg: 10 }
+        ]
+      },
+      sat: { type: "cardio", cardioActivity: "correr", exercises: [] },
+      sun: { type: "bici", cardioActivity: "bici", exercises: [] }
+    };
+  }
 
   const MUSCLE_GROUPS = {
     chest: { name: "Pecho", t90: 56 },
@@ -150,13 +246,11 @@
       containers: DEFAULT_CONTAINERS.map((c) => ({ ...c })),
       measurementEvents: [], // ZERO fake history!
       bodyMeasurements: { isCustom: false, weightKg: null, heightCm: null, waistCm: null, hipsCm: null, neckCm: null, wristCm: null, ankleCm: null, chestCm: 94, shouldersCm: 112, armCm: 33, thighCm: 53, calfCm: 35 },
-      routine: [
-        { id: "bulgarian_split_squat", sets: 3, reps: 10, kg: 10 },
-        { id: "remo_1_mano_apoyado", sets: 3, reps: 10, kg: 12.5 },
-        { id: "press_sentado_respaldo", sets: 3, reps: 10, kg: 10 },
-        { id: "bird_dog_glute_bridge", sets: 3, reps: 12, kg: 0 },
-        { id: "curl_martillo", sets: 3, reps: 12, kg: 7.5 }
-      ],
+      routine: defaultWeeklyPlan().mon.exercises.map((e) => ({ ...e })),
+      weeklyPlan: defaultWeeklyPlan(),
+      selectedTrainDay: getTodayWeekdayKey(),
+      selectedLabDay: getTodayWeekdayKey(),
+      activeDays: [],
       completedWorkouts: 0,
       workoutHistory: [],
       cardioHistory: [],
@@ -188,6 +282,16 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         const merged = { ...defaultState(), ...parsed };
+        if (!merged.weeklyPlan) merged.weeklyPlan = defaultWeeklyPlan();
+        else {
+          const defPlan = defaultWeeklyPlan();
+          for (const w of WEEKDAYS) {
+            if (!merged.weeklyPlan[w.key]) merged.weeklyPlan[w.key] = defPlan[w.key];
+          }
+        }
+        if (!Array.isArray(merged.activeDays)) merged.activeDays = [];
+        if (!merged.selectedTrainDay) merged.selectedTrainDay = getTodayWeekdayKey();
+        if (!merged.selectedLabDay) merged.selectedLabDay = getTodayWeekdayKey();
         if (merged.lastActiveDate && merged.lastActiveDate !== todayStr) {
           merged.dailyLogs = merged.dailyLogs || {};
           if ((merged.meals && merged.meals.length) || merged.waterMl > 0) {
@@ -218,6 +322,51 @@
       const card = (state.cardioHistory || []).length;
       statsEl.textContent = `Historial automático local · ${days} días · ${meas} med. · ${wos} fuerza · ${card} cardio`;
     }
+  }
+  function markActiveDay(dateStr) {
+    const d = dateStr || new Date().toISOString().slice(0, 10);
+    state.activeDays = Array.isArray(state.activeDays) ? state.activeDays : [];
+    if (!state.activeDays.includes(d)) {
+      state.activeDays.push(d);
+      state.activeDays.sort();
+    }
+  }
+  function computeUsageStreak() {
+    const set = new Set(Array.isArray(state.activeDays) ? state.activeDays : []);
+    if (!set.size) return 0;
+    const now = new Date();
+    const fmt = (dt) => dt.toISOString().slice(0, 10);
+    let cursor = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    if (!set.has(fmt(cursor))) {
+      cursor = new Date(cursor.getTime() - 86400000);
+      if (!set.has(fmt(cursor))) return 0;
+    }
+    let streak = 0;
+    while (set.has(fmt(cursor))) {
+      streak += 1;
+      cursor = new Date(cursor.getTime() - 86400000);
+    }
+    return streak;
+  }
+  function getDayPlan(dayKey) {
+    state.weeklyPlan = state.weeklyPlan || defaultWeeklyPlan();
+    const k = WEEKDAYS.some((w) => w.key === dayKey) ? dayKey : getTodayWeekdayKey();
+    if (!state.weeklyPlan[k]) state.weeklyPlan[k] = defaultWeeklyPlan()[k];
+    return state.weeklyPlan[k];
+  }
+  function getRedMusclesIn3D() {
+    const map = computeMuscleFatigueMap();
+    const reds = [];
+    for (const [k, st] of Object.entries(map)) {
+      if (st && st.combined && st.combined.visualState === "rest_required") {
+        reds.push({
+          key: k,
+          name: MUSCLE_GROUPS[k] ? MUSCLE_GROUPS[k].name : k,
+          hours: Math.max(1, Math.round(st.combined.hoursUntilNotRed || 6))
+        });
+      }
+    }
+    return reds;
   }
   function saveState() {
     stateRev += 1;
@@ -967,12 +1116,15 @@
     const tot = getMealTotals();
     const t = d.targets;
 
-    const hr = new Date().getHours();
-    const gWord = hr < 12 ? "Buenos días" : (hr < 20 ? "Buenas tardes" : "Buenas noches");
-    const nameStr = (state.userName || "").trim();
-    const objLabel = state.objective === "masa_etapas" ? "Volumen" : (state.objective === "recomposicion" ? "Recomp." : "Definir");
     const greetEl = document.getElementById("homeGreeting");
-    if (greetEl) greetEl.textContent = `${nameStr ? gWord + ", " + nameStr : gWord} · Objetivo: ${objLabel}`;
+    if (greetEl) greetEl.textContent = "Objetivo: No ser un fucking panza";
+    const streak = computeUsageStreak();
+    const streakEl = document.getElementById("homeStreakPill");
+    if (streakEl) {
+      streakEl.textContent = `🔥 ${streak}`;
+      streakEl.classList.toggle("zero", streak === 0);
+      streakEl.title = streak === 1 ? "Racha: 1 día usando Guzzfit" : `Racha: ${streak} días consecutivos`;
+    }
 
     const kcalPct = Math.min(100, Math.round((tot.kcal / Math.max(1, t.targetKcal)) * 100));
     const homeRingEl = document.getElementById("homeKcalRing");
@@ -1010,7 +1162,41 @@
     document.getElementById("homeConsistVal").textContent = `${consistPct}%`;
     document.getElementById("whoopSpineVal").innerHTML = `<span class="dot ${st.cls}"></span> ${st.label}`;
     document.getElementById("spineDot").className = "dot " + st.cls;
-    document.getElementById("heroExCount").textContent = `${state.routine.length} ejercicios`;
+
+    const todayWkKey = getTodayWeekdayKey();
+    const todayWkMeta = WEEKDAYS.find((w) => w.key === todayWkKey) || WEEKDAYS[0];
+    const todayPlan = getDayPlan(todayWkKey);
+    const todayExCount = (todayPlan.exercises || []).length;
+    const redMuscles = getRedMusclesIn3D();
+    const heroEye = document.getElementById("heroSessionEyebrow");
+    if (heroEye) heroEye.textContent = `Sesión de Hoy · ${todayWkMeta.name}`;
+    const heroTitle = document.getElementById("heroSessionTitle");
+    if (heroTitle) heroTitle.textContent = DAY_TYPE_LABELS[todayPlan.type] || "Fuerza";
+    const heroCountEl = document.getElementById("heroExCount");
+    if (heroCountEl) {
+      if (todayPlan.type === "strength") heroCountEl.textContent = `${todayExCount} ejercicios · ~${Math.max(25, todayExCount * 7)} min`;
+      else if (todayPlan.type === "cardio") heroCountEl.textContent = "Cardio · Correr o Caminar";
+      else if (todayPlan.type === "bici") heroCountEl.textContent = "Bici · Ruta GPS";
+      else heroCountEl.textContent = "Día de descanso / recuperación";
+    }
+    const homeRedEl = document.getElementById("homeRedBlockBanner");
+    const btnHeroStart = document.getElementById("btnHeroStart");
+    if (homeRedEl) {
+      if (redMuscles.length && todayPlan.type !== "rest") {
+        homeRedEl.style.display = "block";
+        homeRedEl.innerHTML = `<strong>Entrenamiento bloqueado:</strong> ${redMuscles.map((m) => `${m.name} (${m.hours}h)`).join(", ")} en rojo (reposo sí o sí) en tu Cuerpo 3D.`;
+      } else {
+        homeRedEl.style.display = "none";
+      }
+    }
+    if (btnHeroStart) {
+      const blocked = redMuscles.length > 0 && todayPlan.type !== "rest";
+      btnHeroStart.disabled = blocked;
+      btnHeroStart.style.opacity = blocked ? "0.45" : "1";
+      btnHeroStart.textContent = blocked
+        ? "Bloqueado (músculo en rojo)"
+        : (todayPlan.type === "cardio" || todayPlan.type === "bici" ? `▶ Ir a ${DAY_TYPE_LABELS[todayPlan.type]}` : (todayPlan.type === "rest" ? "Ver plan semanal" : "▶ Iniciar entrenamiento"));
+    }
 
     const compStrip = document.getElementById("body3dCompStrip");
     if (compStrip) {
@@ -1230,6 +1416,7 @@
       const f = FOODS.find((x) => x.id === b.dataset.proAdd);
       if (!f) return;
       state.meals.push({ ...f, grams: f.defG, slot: state.activeMealSlot });
+      markActiveDay();
       saveState(); renderHome(); renderNutritionPro();
       showToast(`${f.name} (${f.defG} g) agregado`);
     }));
@@ -1357,6 +1544,7 @@
         const addBtn = resArea.querySelector("#btnAddScannedEan");
         if (addBtn) addBtn.addEventListener("click", () => {
           state.meals.push({ ...foundFood, grams, slot });
+          markActiveDay();
           saveState(); renderHome(); renderNutritionPro(); closeSheet();
           showToast(`${foundFood.name} agregado a ${slot}`);
         });
@@ -1408,6 +1596,7 @@
             state.meals[editIdx].slot = slot;
           } else {
             state.meals.push({ ...food, grams: gFinal, slot });
+            markActiveDay();
           }
           saveState(); renderHome(); renderNutritionPro(); closeSheet();
           showToast(editIdx !== null ? "Porción actualizada" : `${food.name} (${gFinal}g) agregado`);
@@ -1533,6 +1722,7 @@
           if (conf) conf.addEventListener("click", () => {
             if (res.waterMl > 0) state.waterMl += res.waterMl;
             for (const it of res.items) state.meals.push({ ...it, slot: targetSlot });
+            markActiveDay();
             saveState(); renderHome(); if (document.getElementById("viewNutritionPro").classList.contains("open")) renderNutritionPro();
             closeSheet(); showToast(`Cargado en ${targetSlot}`);
           });
@@ -1546,7 +1736,7 @@
 
   // ================= QUICK WATER / SLEEP / SPINE =================
   document.getElementById("btnQuickWater").addEventListener("click", () => {
-    state.waterMl += 250; saveState(); renderHome();
+    state.waterMl += 250; markActiveDay(); saveState(); renderHome();
     showToast("+250 ml de agua", () => { state.waterMl = Math.max(0, state.waterMl - 250); saveState(); renderHome(); });
   });
 
@@ -1570,6 +1760,7 @@
           const nowMs = Date.now();
           state.sleepSessions.push({ bedMs: nowMs - hrs * 3600000, wakeMs: nowMs, isNap: false });
           state.activeSleepBedMs = null;
+          markActiveDay();
           saveState(); renderHome(); renderLab(); closeSheet();
           showToast(`Sueño guardado: ${hrs.toFixed(1)} h`);
         });
@@ -1596,6 +1787,7 @@
         if (bMan) bMan.addEventListener("click", () => {
           const hrs = rng ? Number(rng.value) : 8;
           state.sleepSessions.push({ bedMs: Date.now() - hrs * 3600000, wakeMs: Date.now(), isNap: false });
+          markActiveDay();
           saveState(); renderHome(); renderLab(); closeSheet();
           showToast(`Sueño guardado: ${hrs.toFixed(1)} h`);
         });
@@ -1658,6 +1850,7 @@
         state.spinePain = pain;
         state.spineHistory = state.spineHistory || [];
         state.spineHistory.push({ date: new Date().toISOString().slice(0, 10), pain, ts: Date.now() });
+        markActiveDay();
         saveState(); renderHome(); renderTrain(); renderLab(); closeSheet();
       }));
     });
@@ -1675,32 +1868,149 @@
     document.getElementById("train-run").style.display = isRun ? "block" : "none";
     const examEl = document.getElementById("train-exam");
     if (examEl) examEl.style.display = isExam ? "block" : "none";
+    const schedEl = document.getElementById("trainScheduleCard");
+    if (schedEl) schedEl.style.display = isExam ? "none" : "block";
     const platesBtn = document.getElementById("btnOpenPlates");
     if (platesBtn) platesBtn.style.display = isStr ? "inline-flex" : "none";
     if (isExam) renderPhysicalExam();
     else stopExamTimers();
   }
-  document.querySelectorAll("[data-train-seg]").forEach((btn) => btn.addEventListener("click", () => selectTrainSegment(btn.dataset.trainSeg)));
+  document.querySelectorAll("[data-train-seg]").forEach((btn) => btn.addEventListener("click", () => {
+    const seg = btn.dataset.trainSeg;
+    selectTrainSegment(seg);
+    if (seg === "strength" || seg === "run") renderTrain();
+  }));
 
   function renderTrain() {
+    const dayKey = state.selectedTrainDay || getTodayWeekdayKey();
+    const todayKey = getTodayWeekdayKey();
+    const dayMeta = WEEKDAYS.find((w) => w.key === dayKey) || WEEKDAYS[0];
+    const dayPlan = getDayPlan(dayKey);
+    if (dayPlan.type === "strength") {
+      state.routine = (dayPlan.exercises || []).map((e) => ({ ...e }));
+    }
+
+    const dayLabelEl = document.getElementById("trainSelectedDayLabel");
+    if (dayLabelEl) dayLabelEl.textContent = `${dayMeta.name}${dayKey === todayKey ? " · Hoy" : ""}`;
+    const wkBar = document.getElementById("trainWeekdayBar");
+    if (wkBar) {
+      wkBar.innerHTML = WEEKDAYS.map((w) => {
+        const p = getDayPlan(w.key);
+        const cls = [w.key === dayKey ? "active" : "", w.key === todayKey ? "today-dot" : ""].filter(Boolean).join(" ");
+        return `<button type="button" class="weekday-pill ${cls}" data-train-day="${w.key}"><span>${w.short}</span><span class="wk-sub">${DAY_TYPE_LABELS[p.type] || "Fuerza"}</span></button>`;
+      }).join("");
+      wkBar.querySelectorAll("[data-train-day]").forEach((b) => b.addEventListener("click", () => {
+        state.selectedTrainDay = b.dataset.trainDay;
+        isEditingRoutine = false;
+        const nextPlan = getDayPlan(state.selectedTrainDay);
+        if (nextPlan.type === "bici") {
+          cardioSession.activity = "bici";
+          document.querySelectorAll("[data-cardio-act]").forEach((c) => c.classList.toggle("active", c.dataset.cardioAct === "bici"));
+        } else if (nextPlan.type === "cardio") {
+          cardioSession.activity = nextPlan.cardioActivity === "caminar" ? "caminar" : "correr";
+          document.querySelectorAll("[data-cardio-act]").forEach((c) => c.classList.toggle("active", c.dataset.cardioAct === cardioSession.activity));
+        }
+        renderCardioCockpit();
+        const onExam = document.querySelector('[data-train-seg="exam"]')?.classList.contains("active");
+        if (!onExam) {
+          selectTrainSegment(nextPlan.type === "cardio" || nextPlan.type === "bici" ? "run" : "strength");
+        }
+        saveState();
+        renderTrain();
+      }));
+    }
+
+    const dtBar = document.getElementById("trainDayTypeBar");
+    if (dtBar) {
+      dtBar.innerHTML = ["strength", "cardio", "bici", "rest"].map((tp) => `
+        <button type="button" class="day-type-chip ${dayPlan.type === tp ? "active" : ""}" data-day-type="${tp}">${DAY_TYPE_LABELS[tp]}</button>
+      `).join("");
+      dtBar.querySelectorAll("[data-day-type]").forEach((b) => b.addEventListener("click", () => {
+        const newType = b.dataset.dayType;
+        dayPlan.type = newType;
+        if (newType === "strength" && (!dayPlan.exercises || !dayPlan.exercises.length)) {
+          dayPlan.exercises = defaultWeeklyPlan().mon.exercises.map((e) => ({ ...e }));
+        }
+        if (newType === "bici") {
+          cardioSession.activity = "bici";
+          document.querySelectorAll("[data-cardio-act]").forEach((c) => c.classList.toggle("active", c.dataset.cardioAct === "bici"));
+        } else if (newType === "cardio") {
+          cardioSession.activity = "correr";
+          document.querySelectorAll("[data-cardio-act]").forEach((c) => c.classList.toggle("active", c.dataset.cardioAct === "correr"));
+        }
+        renderCardioCockpit();
+        const onExam = document.querySelector('[data-train-seg="exam"]')?.classList.contains("active");
+        if (!onExam) {
+          selectTrainSegment(newType === "cardio" || newType === "bici" ? "run" : "strength");
+        }
+        saveState();
+        renderTrain();
+        renderHome();
+      }));
+    }
+
+    const eyeEl = document.getElementById("trainDayEyebrow");
+    if (eyeEl) eyeEl.textContent = `Tu Rutina · ${dayMeta.name}`;
+    const titleEl = document.getElementById("trainDayTitle");
+    if (titleEl) titleEl.textContent = DAY_TYPE_LABELS[dayPlan.type] || "Fuerza";
+
     const d = deriveState();
     const emphasis = d.emphasis;
     const emphKeys = Object.keys(emphasis);
-    document.getElementById("routineEmphasisNote").textContent = emphKeys.length
-      ? `Prioridad automática según tu objetivo (filtrado por L1–S1): +2 series en grupos rezagados.`
-      : (state.spinePain >= 2 ? "Volumen moderado automáticamente por estado lumbar." : "");
+    document.getElementById("routineEmphasisNote").textContent = dayPlan.type === "rest"
+      ? `${dayMeta.name} configurado como Descanso / recuperación activa.`
+      : (emphKeys.length
+        ? `Prioridad automática según tu objetivo (filtrado por L1–S1): +2 series en grupos rezagados.`
+        : (state.spinePain >= 2 ? "Volumen moderado automáticamente por estado lumbar." : ""));
 
     const listEl = document.getElementById("routineList");
     document.getElementById("btnToggleEditRoutine").textContent = isEditingRoutine ? "Listo" : "Editar";
-    document.getElementById("btnAddExercise").style.display = isEditingRoutine ? "inline-flex" : "none";
+    document.getElementById("btnAddExercise").style.display = isEditingRoutine && dayPlan.type === "strength" ? "inline-flex" : "none";
 
     if (document.querySelector('[data-train-seg="exam"]')?.classList.contains("active")) {
       renderPhysicalExam();
     }
 
+    const redMuscles = getRedMusclesIn3D();
+    const trainRedBanner = document.getElementById("trainRedBlockBanner");
+    const cardioRedBanner = document.getElementById("cardioRedBlockBanner");
+    const redMsg = redMuscles.length
+      ? `<strong>Bloqueo de seguridad 3D:</strong> Tenés ${redMuscles.map((m) => `${m.name} (${m.hours}h)`).join(", ")} en <strong>rojo (reposo sí o sí)</strong>. El sistema bloquea entrenar hasta que se recuperen.`
+      : "";
+    if (trainRedBanner) {
+      trainRedBanner.style.display = redMuscles.length ? "block" : "none";
+      trainRedBanner.innerHTML = redMsg;
+    }
+    if (cardioRedBanner) {
+      cardioRedBanner.style.display = redMuscles.length ? "block" : "none";
+      cardioRedBanner.innerHTML = redMsg;
+    }
+    const startStrengthBtn = document.getElementById("btnStartActiveWorkout");
+    if (startStrengthBtn) {
+      const blocked = redMuscles.length > 0 || dayPlan.type === "rest";
+      startStrengthBtn.disabled = blocked;
+      startStrengthBtn.style.opacity = blocked ? "0.45" : "1";
+      startStrengthBtn.textContent = redMuscles.length > 0
+        ? "Bloqueado por músculo en rojo"
+        : (dayPlan.type === "rest" ? "Día de descanso" : "Iniciar entrenamiento");
+    }
+    const toggleRunBtn = document.getElementById("btnToggleRun");
+    if (toggleRunBtn && !cardioSession.active) {
+      const blocked = redMuscles.length > 0;
+      toggleRunBtn.disabled = blocked;
+      toggleRunBtn.style.opacity = blocked ? "0.45" : "1";
+      toggleRunBtn.textContent = blocked ? "Bloqueado (músculo rojo)" : "Iniciar";
+    }
+
+    if (dayPlan.type !== "strength") {
+      listEl.innerHTML = `<div class="muted" style="font-size:12.5px;padding:8px 2px">${dayMeta.name} está asignado a <strong>${DAY_TYPE_LABELS[dayPlan.type]}</strong>. Tocá el botón de arriba o el selector semanal para cambiarlo.</div>`;
+      return;
+    }
+
+    const dayExercises = dayPlan.exercises || [];
     const fatigueMap = computeMuscleFatigueMap();
-    const usedSubs = new Set(state.routine.map((r) => r.id));
-    listEl.innerHTML = state.routine.map((slot, idx) => {
+    const usedSubs = new Set(dayExercises.map((r) => r.id));
+    listEl.innerHTML = dayExercises.map((slot, idx) => {
       const def = EXERCISE_CATALOG.find((e) => e.id === slot.id) || EXERCISE_CATALOG[0];
       const bonus = emphasis[def.muscleKey] || 0;
       const effSets = slot.sets + bonus;
@@ -1713,7 +2023,7 @@
             <div>
               <div class="ex-name">${def.name} ${bonus > 0 ? `<span class="pr-badge" style="background:var(--accent);color:#fff">+${bonus} obj.</span>` : ""} ${fCheck.blocked ? `<span class="pr-badge" style="background:var(--red);color:#fff">Reposo sí o sí</span>` : ""}</div>
               <div class="ex-sub mono">${effSets} series × ${slot.reps} reps · ${slot.kg > 0 ? slot.kg + " kg" : "Peso corporal"}</div>
-              ${fCheck.blocked ? `<div class="ex-sub" style="color:var(--red);margin-top:3px">${fCheck.muscleName} en rojo (~${Math.max(1, Math.round(fCheck.hoursUntilNotRed))} h). ${freshSub ? `Sustituido auto por ${freshSub.name} al iniciar.` : "Pausado hoy."}</div>` : ""}
+              ${fCheck.blocked ? `<div class="ex-sub" style="color:var(--red);margin-top:3px">${fCheck.muscleName} en rojo (~${Math.max(1, Math.round(fCheck.hoursUntilNotRed))} h).</div>` : ""}
             </div>
             <span class="dot ${fCheck.blocked ? "red" : spineStatus().cls}"></span>
           </div>
@@ -1725,82 +2035,104 @@
               <button class="mini-btn" data-sets="${idx}">+1 Serie</button>
               ${(def.kg > 0 || slot.kg > 0) ? `<button class="mini-btn" data-kg-dec="${idx}">−2.5 kg</button><button class="mini-btn" data-kg="${idx}">+2.5 kg</button>` : ""}
               ${idx > 0 ? `<button class="mini-btn" data-up="${idx}">↑</button>` : ""}
-              ${idx < state.routine.length - 1 ? `<button class="mini-btn" data-down="${idx}">↓</button>` : ""}
-              ${state.routine.length > 1 ? `<button class="mini-btn danger" data-del="${idx}">Eliminar</button>` : ""}
+              ${idx < dayExercises.length - 1 ? `<button class="mini-btn" data-down="${idx}">↓</button>` : ""}
+              ${dayExercises.length > 1 ? `<button class="mini-btn danger" data-del="${idx}">Eliminar</button>` : ""}
             </div>` : ""}
         </div>`;
     }).join("");
 
+    const syncLegacyAndSave = () => {
+      state.routine = dayExercises.map((e) => ({ ...e }));
+      saveState(); renderTrain(); renderHome();
+    };
     listEl.querySelectorAll("[data-use-fresh]").forEach((b) => b.addEventListener("click", () => {
       const [iStr, newId] = b.dataset.useFresh.split(":");
       const def = EXERCISE_CATALOG.find((e) => e.id === newId);
-      if (def) { state.routine[Number(iStr)] = { id: def.id, sets: def.sets, reps: def.reps, kg: def.kg }; saveState(); renderTrain(); renderHome(); }
+      if (def) { dayExercises[Number(iStr)] = { id: def.id, sets: def.sets, reps: def.reps, kg: def.kg }; syncLegacyAndSave(); }
     }));
 
-    listEl.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => { state.routine.splice(Number(b.dataset.del), 1); saveState(); renderTrain(); renderHome(); }));
-    listEl.querySelectorAll("[data-up]").forEach((b) => b.addEventListener("click", () => { const i = Number(b.dataset.up); [state.routine[i - 1], state.routine[i]] = [state.routine[i], state.routine[i - 1]]; saveState(); renderTrain(); }));
-    listEl.querySelectorAll("[data-down]").forEach((b) => b.addEventListener("click", () => { const i = Number(b.dataset.down); [state.routine[i + 1], state.routine[i]] = [state.routine[i], state.routine[i + 1]]; saveState(); renderTrain(); }));
-    listEl.querySelectorAll("[data-sets-dec]").forEach((b) => b.addEventListener("click", () => { const s = state.routine[Number(b.dataset.setsDec)]; s.sets = Math.max(1, s.sets - 1); saveState(); renderTrain(); }));
-    listEl.querySelectorAll("[data-sets]").forEach((b) => b.addEventListener("click", () => { const s = state.routine[Number(b.dataset.sets)]; s.sets = Math.min(6, s.sets + 1); saveState(); renderTrain(); }));
-    listEl.querySelectorAll("[data-kg-dec]").forEach((b) => b.addEventListener("click", () => { const s = state.routine[Number(b.dataset.kgDec)]; s.kg = Math.max(0, Number((s.kg - 2.5).toFixed(1))); saveState(); renderTrain(); }));
-    listEl.querySelectorAll("[data-kg]").forEach((b) => b.addEventListener("click", () => { const s = state.routine[Number(b.dataset.kg)]; s.kg = Number((s.kg + 2.5).toFixed(1)); saveState(); renderTrain(); }));
+    listEl.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => { dayExercises.splice(Number(b.dataset.del), 1); syncLegacyAndSave(); }));
+    listEl.querySelectorAll("[data-up]").forEach((b) => b.addEventListener("click", () => { const i = Number(b.dataset.up); [dayExercises[i - 1], dayExercises[i]] = [dayExercises[i], dayExercises[i - 1]]; syncLegacyAndSave(); }));
+    listEl.querySelectorAll("[data-down]").forEach((b) => b.addEventListener("click", () => { const i = Number(b.dataset.down); [dayExercises[i + 1], dayExercises[i]] = [dayExercises[i], dayExercises[i + 1]]; syncLegacyAndSave(); }));
+    listEl.querySelectorAll("[data-sets-dec]").forEach((b) => b.addEventListener("click", () => { const s = dayExercises[Number(b.dataset.setsDec)]; s.sets = Math.max(1, s.sets - 1); syncLegacyAndSave(); }));
+    listEl.querySelectorAll("[data-sets]").forEach((b) => b.addEventListener("click", () => { const s = dayExercises[Number(b.dataset.sets)]; s.sets = Math.min(6, s.sets + 1); syncLegacyAndSave(); }));
+    listEl.querySelectorAll("[data-kg-dec]").forEach((b) => b.addEventListener("click", () => { const s = dayExercises[Number(b.dataset.kgDec)]; s.kg = Math.max(0, Number((s.kg - 2.5).toFixed(1))); syncLegacyAndSave(); }));
+    listEl.querySelectorAll("[data-kg]").forEach((b) => b.addEventListener("click", () => { const s = dayExercises[Number(b.dataset.kg)]; s.kg = Number((s.kg + 2.5).toFixed(1)); syncLegacyAndSave(); }));
     listEl.querySelectorAll("[data-swap]").forEach((b) => b.addEventListener("click", () => openExercisePicker(Number(b.dataset.swap))));
   }
 
   function openExercisePicker(replaceIdx) {
-    const activeIds = new Set(state.routine.map((r) => r.id));
+    const dayKey = state.selectedTrainDay || getTodayWeekdayKey();
+    const dayPlan = getDayPlan(dayKey);
+    dayPlan.exercises = dayPlan.exercises || [];
+    const activeIds = new Set(dayPlan.exercises.map((r) => r.id));
+    const renderRows = (items) => items.map((ex) => `
+          <div class="ex-row" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+            <div style="flex:1;min-width:0">
+              <div class="ex-name">${ex.name} ${activeIds.has(ex.id) ? `<span class="cov-pill">En rutina</span>` : ""}</div>
+              <div class="ex-sub">${ex.safe ? ex.muscle : ex.reason}</div>
+            </div>
+            <button class="mini-btn" data-pick-ex="${ex.id}" style="white-space:nowrap;flex-shrink:0">${ex.safe ? "Elegir" : "Usar seguro"}</button>
+          </div>`).join("");
     openSheet(`
-      <div class="card-title" style="margin-bottom:10px">${replaceIdx !== null ? "Cambiar ejercicio" : "Agregar ejercicio"}</div>
-      ${EXERCISE_CATALOG.map((ex) => `
-        <div class="ex-row" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-          <div style="flex:1;min-width:0">
-            <div class="ex-name">${ex.name} ${activeIds.has(ex.id) ? `<span class="cov-pill">En rutina</span>` : ""}</div>
-            <div class="ex-sub">${ex.safe ? ex.muscle : ex.reason}</div>
-          </div>
-          <button class="mini-btn" data-pick-ex="${ex.id}" style="white-space:nowrap;flex-shrink:0">${ex.safe ? "Elegir" : "Usar seguro"}</button>
-        </div>`).join("")}
+      <div class="card-title" style="margin-bottom:8px">${replaceIdx !== null ? "Cambiar ejercicio" : "Agregar ejercicio de Gimnasio"}</div>
+      <input class="input-field" id="exSearchInput" type="search" placeholder="Buscar por nombre o músculo (pecho, dorsal, pierna...)" style="height:38px;margin-bottom:10px" />
+      <div id="exPickerList">${renderRows(EXERCISE_CATALOG)}</div>
     `, (root) => {
-      root.querySelectorAll("[data-pick-ex]").forEach((b) => b.addEventListener("click", () => {
-        const ex = EXERCISE_CATALOG.find((e) => e.id === b.dataset.pickEx);
-        const finalDef = EXERCISE_CATALOG.find((e) => e.id === (ex.safe ? ex.id : ex.safeAlt));
-        const entry = { id: finalDef.id, sets: finalDef.sets, reps: finalDef.reps, kg: finalDef.kg };
-        if (replaceIdx !== null) state.routine[replaceIdx] = entry; else state.routine.push(entry);
-        saveState(); renderTrain(); renderHome(); closeSheet();
-      }));
+      const listHost = root.querySelector("#exPickerList");
+      const searchEl = root.querySelector("#exSearchInput");
+      function bindPick(container) {
+        container.querySelectorAll("[data-pick-ex]").forEach((b) => b.addEventListener("click", () => {
+          const ex = EXERCISE_CATALOG.find((e) => e.id === b.dataset.pickEx);
+          const finalDef = EXERCISE_CATALOG.find((e) => e.id === (ex.safe ? ex.id : ex.safeAlt));
+          const entry = { id: finalDef.id, sets: finalDef.sets, reps: finalDef.reps, kg: finalDef.kg };
+          if (replaceIdx !== null) dayPlan.exercises[replaceIdx] = entry; else dayPlan.exercises.push(entry);
+          state.routine = dayPlan.exercises.map((e) => ({ ...e }));
+          saveState(); renderTrain(); renderHome(); closeSheet();
+        }));
+      }
+      function draw(q) {
+        if (!listHost) { bindPick(root); return; }
+        const term = (q || "").trim().toLowerCase();
+        const filtered = EXERCISE_CATALOG.filter((ex) => !term || ex.name.toLowerCase().includes(term) || (ex.muscle || "").toLowerCase().includes(term));
+        listHost.innerHTML = renderRows(filtered) || `<div class="muted" style="font-size:12px;padding:8px 0">Sin resultados para "${term}".</div>`;
+        bindPick(listHost);
+      }
+      draw("");
+      if (searchEl) searchEl.addEventListener("input", () => draw(searchEl.value));
     });
   }
 
   document.getElementById("btnToggleEditRoutine").addEventListener("click", () => { isEditingRoutine = !isEditingRoutine; renderTrain(); });
   document.getElementById("btnAddExercise").addEventListener("click", () => openExercisePicker(null));
 
-  function startWorkout() {
+  function startWorkout(dayKeyOverride) {
+    const redMuscles = getRedMusclesIn3D();
+    if (redMuscles.length > 0 && !state.activeWorkout) {
+      showToast(`Bloqueado: ${redMuscles.map((m) => m.name).join(", ")} en rojo (reposo sí o sí)`);
+      return;
+    }
+    const dayKey = dayKeyOverride || state.selectedTrainDay || getTodayWeekdayKey();
+    const dayPlan = getDayPlan(dayKey);
     if (!state.activeWorkout) {
       const d = deriveState();
-      const fatigueMap = computeMuscleFatigueMap();
-      const chosenIds = new Set();
-      const activeExercises = [];
-      for (const slot of state.routine) {
-        let def = EXERCISE_CATALOG.find((e) => e.id === slot.id) || EXERCISE_CATALOG[0];
-        let effSlot = slot;
-        const fCheck = isExerciseBlockedByFatigue(def, fatigueMap);
-        if (fCheck.blocked) {
-          const sub = suggestedFreshSubstitute(def, fatigueMap, chosenIds);
-          if (!sub || chosenIds.has(sub.id)) continue;
-          def = sub;
-          effSlot = { id: sub.id, sets: sub.sets, reps: sub.reps, kg: sub.kg };
-        }
-        chosenIds.add(def.id);
-        const effSets = effSlot.sets + (d.emphasis[def.muscleKey] || 0);
-        activeExercises.push({
-          id: effSlot.id,
-          sets: Array.from({ length: effSets }, () => ({ kg: effSlot.kg, reps: effSlot.reps, side: "bilateral", done: false }))
-        });
-      }
+      const sourceSlots = (dayPlan.exercises && dayPlan.exercises.length) ? dayPlan.exercises : state.routine;
+      const activeExercises = sourceSlots.map((slot) => {
+        const def = EXERCISE_CATALOG.find((e) => e.id === slot.id) || EXERCISE_CATALOG[0];
+        const effSets = slot.sets + (d.emphasis[def.muscleKey] || 0);
+        return {
+          id: def.id,
+          name: def.name,
+          sets: Array.from({ length: effSets }, () => ({ kg: slot.kg, reps: slot.reps, side: "bilateral", done: false }))
+        };
+      });
       state.activeWorkout = {
         startedAt: Date.now(),
+        weekday: dayKey,
         restEndsAt: null,
         exercises: activeExercises
       };
+      markActiveDay();
       saveState();
       updateActiveBar();
     }
@@ -1815,7 +2147,7 @@
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
         <div>
           <div class="eyebrow">Registro de Series · <span id="sheetSessionClock" class="mono">00:00</span></div>
-          <div class="card-title">Fuerza Base</div>
+          <div class="card-title">Fuerza</div>
         </div>
         <button class="mini-btn" id="btnFinishWorkout" style="background:var(--green);color:#000;border:none;font-weight:800">Finalizar</button>
       </div>
@@ -1860,7 +2192,7 @@
         const [ei, si] = btn.dataset.done.split(":").map(Number);
         const set = state.activeWorkout.exercises[ei].sets[si];
         set.done = !set.done;
-        if (set.done) state.activeWorkout.restEndsAt = Date.now() + 90000;
+        if (set.done) { state.activeWorkout.restEndsAt = Date.now() + 90000; markActiveDay(); }
         saveState();
         openActiveWorkoutSheet();
       }));
@@ -1909,11 +2241,13 @@
         state.workoutHistory.push({
           id: `wo-${Date.now()}`,
           date: new Date().toISOString().slice(0, 10),
+          weekday: state.activeWorkout.weekday || getTodayWeekdayKey(),
           finishedAtMs: Date.now(),
           sets: totalSetsDone,
           totalVolumeKg: Math.round(totalVolKg),
           exercises: exSummary
         });
+        markActiveDay();
         state.activeWorkout = null;
         saveState(); updateActiveBar(); renderHome(); renderTrain(); renderLab(); closeSheet();
         showToast("Entrenamiento guardado");
@@ -1948,9 +2282,23 @@
     document.getElementById("phoneFrame").classList.toggle("has-active-bar", active);
   }
   document.getElementById("activeSessionBar").addEventListener("click", openActiveWorkoutSheet);
-  document.getElementById("btnStartActiveWorkout").addEventListener("click", startWorkout);
-  document.getElementById("btnHeroStart").addEventListener("click", startWorkout);
-  document.getElementById("btnHeroEdit").addEventListener("click", () => { isEditingRoutine = true; selectTab("train"); selectTrainSegment("strength"); renderTrain(); });
+  document.getElementById("btnStartActiveWorkout").addEventListener("click", () => startWorkout());
+  document.getElementById("btnHeroStart").addEventListener("click", () => {
+    const tk = getTodayWeekdayKey();
+    const tp = getDayPlan(tk);
+    if (tp.type === "strength") startWorkout(tk);
+    else if (tp.type === "cardio" || tp.type === "bici") {
+      state.selectedTrainDay = tk;
+      selectTab("train");
+      selectTrainSegment("run");
+      renderTrain();
+    } else {
+      state.selectedTrainDay = tk;
+      selectTab("train");
+      renderTrain();
+    }
+  });
+  document.getElementById("btnHeroEdit").addEventListener("click", () => { state.selectedTrainDay = getTodayWeekdayKey(); isEditingRoutine = true; selectTab("train"); selectTrainSegment("strength"); renderTrain(); });
   document.getElementById("btnQuickSession").addEventListener("click", () => { if (state.activeWorkout) openActiveWorkoutSheet(); else selectTab("train"); });
   setInterval(tickActiveWorkoutClocks, 1000);
 
@@ -2161,6 +2509,7 @@
         source: "guided_exam"
       });
       exam.savedFlags[stationKey] = true;
+      markActiveDay();
       saveState();
       syncLabInputsFromExam();
       renderLab();
@@ -2834,6 +3183,11 @@
   }
 
   function startCardio(isDemo) {
+    const redMuscles = getRedMusclesIn3D();
+    if (redMuscles.length > 0) {
+      showToast(`Bloqueado: ${redMuscles.map((m) => m.name).join(", ")} en rojo (reposo sí o sí)`);
+      return;
+    }
     if (cardioSession.timerId) clearInterval(cardioSession.timerId);
     if (cardioSession.watchId !== null && typeof navigator !== "undefined" && navigator.geolocation) navigator.geolocation.clearWatch(cardioSession.watchId);
     cardioSession = {
@@ -2893,6 +3247,7 @@
     const record = {
       id: `c-${Date.now()}`,
       date: new Date().toISOString().slice(0, 10),
+      weekday: state.selectedTrainDay || getTodayWeekdayKey(),
       finishedAtMs: Date.now(),
       activity: cardioSession.activity,
       distanceKm: dKm,
@@ -2914,9 +3269,11 @@
     if (dKm >= 0.01 || record.movingSec >= 5) {
       state.cardioHistory = [record, ...(state.cardioHistory || [])];
       state.runMinutes7d = (state.runMinutes7d || 0) + Math.max(1, Math.round(record.movingSec / 60));
+      markActiveDay();
     }
     saveState();
     renderCardioCockpit();
+    renderTrain();
     renderLab();
     renderHome();
     if (dKm >= 0.01 || record.movingSec >= 5) openCardioExportSheet(record);
@@ -3373,12 +3730,180 @@
         const stTxt = dVal === null ? `Cada ${intD}d` : (due ? `Toca (${dVal}d)` : `Próx. ${Math.max(1, intD - dVal)}d`);
         return `<div class="cadence-chip ${due ? "due" : ""}"><div class="eyebrow">${lbl}</div><div class="mono" style="font-weight:700;margin-top:2px;color:${due ? "var(--yellow)" : "var(--text)"}">${stTxt}</div></div>`;
       };
-      cadEl.innerHTML = chip("Peso ayunas", 3, wDays) + chip("Perímetros", 14, mDays) + chip("Tests", 28, pDays) + chip("Estudios", medInt, state.lastMedicalCheckupAtMs ? Math.floor((nowMs - state.lastMedicalCheckupAtMs) / 86400000) : null);
+      cadEl.innerHTML = chip("Peso ayunas", 14, wDays) + chip("Perímetros", 14, mDays) + chip("Tests", 42, pDays) + chip("Estudios", medInt, state.lastMedicalCheckupAtMs ? Math.floor((nowMs - state.lastMedicalCheckupAtMs) / 86400000) : null);
     }
     const bioCad = document.getElementById("bioCadenceBadge");
     if (bioCad) {
       const labs = state.biomarkerLabs || {};
       bioCad.textContent = ((labs.ferritin && labs.ferritin < 30) || (labs.vitD && labs.vitD < 30)) ? "Cada 6 meses" : "Cada 6–12 meses";
+    }
+    renderLabDayProgress();
+  }
+
+  function renderLabDayProgress() {
+    const tabsEl = document.getElementById("labDayTabs");
+    const bodyEl = document.getElementById("labDayCompareBody");
+    const badgeEl = document.getElementById("labDayTypeBadge");
+    const volEl = document.getElementById("labWeeklyMuscleVol");
+    const weekTotEl = document.getElementById("labVolWeekTotal");
+    if (!tabsEl || !bodyEl) return;
+
+    const selDay = state.selectedLabDay || getTodayWeekdayKey();
+    const dayMeta = WEEKDAYS.find((w) => w.key === selDay) || WEEKDAYS[0];
+    const dayPlan = getDayPlan(selDay);
+    if (badgeEl) badgeEl.textContent = `${dayMeta.name} · ${DAY_TYPE_LABELS[dayPlan.type] || "Fuerza"}`;
+
+    tabsEl.innerHTML = WEEKDAYS.map((w) => {
+      const p = getDayPlan(w.key);
+      return `<button type="button" class="weekday-pill ${w.key === selDay ? "active" : ""}" data-lab-day="${w.key}"><span>${w.short}</span><span class="wk-sub">${DAY_TYPE_LABELS[p.type] || "Fuerza"}</span></button>`;
+    }).join("");
+    tabsEl.querySelectorAll("[data-lab-day]").forEach((b) => b.addEventListener("click", () => {
+      state.selectedLabDay = b.dataset.labDay;
+      saveState();
+      renderLabDayProgress();
+    }));
+
+    const dayJsNum = dayMeta.jsDay;
+    const matchWeekday = (rec) => {
+      if (rec && rec.weekday) return rec.weekday === selDay;
+      const dt = new Date((rec && (rec.finishedAtMs || rec.date)) || Date.now());
+      return dt.getDay() === dayJsNum;
+    };
+
+    const strengthRuns = (state.workoutHistory || [])
+      .filter((wo) => wo && typeof wo === "object" && Array.isArray(wo.exercises) && matchWeekday(wo))
+      .sort((a, b) => (b.finishedAtMs || 0) - (a.finishedAtMs || 0));
+    const cardioRuns = (state.cardioHistory || [])
+      .filter((c) => c && matchWeekday(c))
+      .sort((a, b) => (b.finishedAtMs || 0) - (a.finishedAtMs || 0));
+
+    let html = "";
+    if (dayPlan.type === "cardio" || dayPlan.type === "bici") {
+      if (!cardioRuns.length) {
+        html = `<div class="muted" style="font-size:12px">Todavía no registraste sesiones de <strong>${DAY_TYPE_LABELS[dayPlan.type]}</strong> los ${dayMeta.name.toLowerCase()}.</div>`;
+      } else {
+        const latest = cardioRuns[0];
+        const prev = cardioRuns[1] || null;
+        const distDelta = prev ? (latest.distanceKm - prev.distanceKm) : null;
+        const speedLatest = latest.avgSpeedKmh || 0;
+        const speedPrev = prev ? (prev.avgSpeedKmh || 0) : null;
+        html = `
+          <div class="day-compare-row">
+            <div>
+              <div style="font-size:12.5px;font-weight:700">${(CARDIO_MODES[latest.activity] || CARDIO_MODES.correr).label} · ${latest.date}</div>
+              <div class="ex-sub mono">${latest.distanceKm.toFixed(2)} km · ${fmtDuration(latest.movingSec)} · +${Math.round(latest.elevGainM || 0)}m</div>
+              ${prev ? `<div class="ex-sub" style="margin-top:2px">Anterior (${prev.date}): ${prev.distanceKm.toFixed(2)} km · ${fmtDuration(prev.movingSec)}</div>` : `<div class="ex-sub" style="margin-top:2px">1er registro de ${dayMeta.name}</div>`}
+            </div>
+            ${distDelta !== null ? `<span class="day-delta-pill ${distDelta < 0 ? "down" : ""}">${distDelta >= 0 ? "+" : ""}${distDelta.toFixed(2)} km${speedPrev !== null && speedLatest !== speedPrev ? ` · ${speedLatest > speedPrev ? "+" : ""}${(speedLatest - speedPrev).toFixed(1)} km/h` : ""}</span>` : `<span class="day-delta-pill">Base</span>`}
+          </div>`;
+        if (cardioRuns.length > 2) {
+          html += `<div class="muted" style="font-size:11px">Total histórico de los ${dayMeta.name.toLowerCase()}: ${cardioRuns.length} sesiones.</div>`;
+        }
+      }
+    } else if (dayPlan.type === "rest") {
+      html = `<div class="muted" style="font-size:12px">${dayMeta.name} está marcado como descanso.</div>`;
+    } else {
+      if (!strengthRuns.length) {
+        html = `<div class="muted" style="font-size:12px">Todavía no completaste sesiones de Fuerza los ${dayMeta.name.toLowerCase()}. Al terminar una, verás aquí cada ejercicio comparado semana contra semana.</div>`;
+      } else {
+        const latest = strengthRuns[0];
+        const prev = strengthRuns[1] || null;
+        const prevMap = new Map();
+        if (prev) {
+          for (const ex of prev.exercises) prevMap.set(ex.id, ex);
+        }
+        const curIds = new Set(latest.exercises.map((e) => e.id));
+        const summarizeEx = (ex) => {
+          const sets = (ex.sets || []).filter((s) => s.done !== false);
+          const count = sets.length;
+          const totalReps = sets.reduce((a, s) => a + (s.reps || 0), 0);
+          const maxKg = sets.reduce((m, s) => Math.max(m, s.kg || 0), 0);
+          const vol = sets.reduce((a, s) => a + (s.kg || 0) * (s.reps || 0), 0);
+          return { count, totalReps, maxKg, vol };
+        };
+
+        html = `<div class="muted mono" style="font-size:11px;margin-bottom:6px">Último: ${latest.date}${prev ? ` vs anterior (${prev.date})` : " · 1ª sesión"} · ${latest.totalVolumeKg || 0} kg vol.</div>`;
+        html += latest.exercises.map((ex) => {
+          const def = EXERCISE_CATALOG.find((e) => e.id === ex.id);
+          const name = (def && def.name) || ex.name || ex.id;
+          const curStats = summarizeEx(ex);
+          const prevEx = prevMap.get(ex.id);
+          let pillHtml = `<span class="day-delta-pill">Base</span>`;
+          let prevSub = "";
+          if (prev && !prevEx) {
+            const removedNames = prev.exercises.filter((pe) => !curIds.has(pe.id)).map((pe) => (EXERCISE_CATALOG.find((e) => e.id === pe.id)?.name || pe.id));
+            pillHtml = `<span class="day-delta-pill replaced">${removedNames.length ? "Reemplazado" : "Nuevo"}</span>`;
+            prevSub = removedNames.length ? `Reemplazó a ${removedNames[0]}` : "Agregado respecto a la semana previa";
+          } else if (prevEx) {
+            const pStats = summarizeEx(prevEx);
+            const dSets = curStats.count - pStats.count;
+            const dReps = curStats.totalReps - pStats.totalReps;
+            const dKg = curStats.maxKg - pStats.maxKg;
+            const dVol = curStats.vol - pStats.vol;
+            const parts = [];
+            if (dSets !== 0) parts.push(`${dSets > 0 ? "+" : ""}${dSets} ser`);
+            if (dReps !== 0) parts.push(`${dReps > 0 ? "+" : ""}${dReps} reps`);
+            if (Math.abs(dKg) >= 0.5) parts.push(`${dKg > 0 ? "+" : ""}${dKg.toFixed(1)} kg`);
+            const badgeCls = dVol < 0 ? "down" : "";
+            pillHtml = `<span class="day-delta-pill ${badgeCls}">${parts.length ? parts.join(" · ") : "Igual"}</span>`;
+            prevSub = `Previo: ${pStats.count}s · ${pStats.totalReps} reps · ${pStats.maxKg} kg`;
+          }
+          return `
+            <div class="day-compare-row">
+              <div style="min-width:0">
+                <div style="font-size:12.5px;font-weight:700">${name}</div>
+                <div class="ex-sub mono">${curStats.count}s · ${curStats.totalReps} reps totales · ${curStats.maxKg} kg máx</div>
+                ${prevSub ? `<div class="ex-sub" style="margin-top:2px">${prevSub}</div>` : ""}
+              </div>
+              ${pillHtml}
+            </div>`;
+        }).join("");
+        if (strengthRuns.length > 2) {
+          html += `<div class="muted" style="font-size:11px">Historial acumulado de los ${dayMeta.name.toLowerCase()}: ${strengthRuns.length} sesiones.</div>`;
+        }
+      }
+    }
+    bodyEl.innerHTML = html;
+
+    // 7-Day Weekly Volume per Muscle Group (Strength effective sets + Cardio/Bici minutes)
+    if (volEl) {
+      const weekAgo = Date.now() - 7 * 86400000;
+      const setsByMuscle = {};
+      const minsByMuscle = {};
+      for (const k of Object.keys(MUSCLE_GROUPS)) { setsByMuscle[k] = 0; minsByMuscle[k] = 0; }
+      let totalEffSets = 0;
+      for (const wo of (state.workoutHistory || [])) {
+        if (!wo || typeof wo !== "object" || (wo.finishedAtMs || 0) < weekAgo || !Array.isArray(wo.exercises)) continue;
+        for (const ex of wo.exercises) {
+          const def = EXERCISE_CATALOG.find((e) => e.id === ex.id);
+          if (!def) continue;
+          const cnt = (ex.sets || []).filter((s) => s.done !== false).length;
+          if (!cnt) continue;
+          for (const m of (def.primaryMuscles || [])) {
+            if (setsByMuscle[m] !== undefined) { setsByMuscle[m] += cnt; totalEffSets += cnt; }
+          }
+          for (const m of (def.synergistMuscles || [])) {
+            if (setsByMuscle[m] !== undefined) { setsByMuscle[m] += cnt * 0.5; totalEffSets += cnt * 0.5; }
+          }
+        }
+      }
+      for (const c of (state.cardioHistory || [])) {
+        if (!c || (c.finishedAtMs || 0) < weekAgo) continue;
+        const mins = Math.max(1, Math.round((c.movingSec || 0) / 60));
+        const targets = c.activity === "bici" ? ["quads", "glutes", "calves"] : ["quads", "hamstrings", "glutes", "calves"];
+        for (const m of targets) minsByMuscle[m] += mins;
+      }
+      if (weekTotEl) weekTotEl.textContent = `${totalEffSets % 1 === 0 ? totalEffSets : totalEffSets.toFixed(1)} series 7d`;
+      const activeGroups = Object.entries(MUSCLE_GROUPS).map(([k, meta]) => {
+        const sVal = setsByMuscle[k] || 0;
+        const mVal = minsByMuscle[k] || 0;
+        return { k, name: meta.name, sVal, mVal };
+      });
+      volEl.innerHTML = activeGroups.map((g) => {
+        const sTxt = g.sVal > 0 ? `${g.sVal % 1 === 0 ? g.sVal : g.sVal.toFixed(1)}s` : "0s";
+        const cTxt = g.mVal > 0 ? ` + ${g.mVal}m` : "";
+        return `<div class="muscle-vol-item"><span>${g.name}</span><strong class="mono" style="color:${g.sVal > 0 || g.mVal > 0 ? "var(--accent)" : "var(--text-2)"}">${sTxt}${cTxt}</strong></div>`;
+      }).join("");
     }
   }
 
@@ -3451,6 +3976,7 @@
       weightKg: w, heightCm: h, waistCm: waist, hipsCm: hips, neckCm: neck, wristCm: wrist, ankleCm: ankle,
       chestCm: chest || 94, shouldersCm: shoulders || 112, armCm: arm || 33, thighCm: thigh || 53, calfCm: calf || 35
     };
+    markActiveDay();
     saveState(); renderHome(); renderTrain(); renderLab();
     if (window.applyGuzzfitBodyProportions) window.applyGuzzfitBodyProportions();
     showToast("Medidas guardadas · Todo recalculado");
@@ -3475,6 +4001,7 @@
     if (e1 >= 5 && e1 <= 350) state.measurementEvents.push({ kind: "e1rm", value: e1, unit: "kg", recordedAtMs: nowMs });
     if (sp >= 2.0 && sp <= 8.0) state.measurementEvents.push({ kind: "sprint20", value: sp, unit: "s", recordedAtMs: nowMs });
     if (rhr >= 35 && rhr <= 120) state.measurementEvents.push({ kind: "resting_hr", value: rhr, unit: "bpm", recordedAtMs: nowMs });
+    markActiveDay();
     saveState(); renderLab(); renderHome(); showToast("Test real guardado");
   });
 
@@ -3500,6 +4027,7 @@
         testo: readOpt("labTesto"),
         updatedAtMs: Date.now()
       };
+      markActiveDay();
       saveState(); renderHome(); renderLab(); showToast("Valores de laboratorio guardados");
     });
   }
@@ -3536,7 +4064,9 @@
       settings: {
         outdoorMode: Boolean(state.outdoorMode),
         containers: state.containers || [],
-        routine: state.routine || []
+        routine: state.routine || [],
+        weeklyPlan: state.weeklyPlan || defaultWeeklyPlan(),
+        activeDays: state.activeDays || []
       },
       rawState: state
     };
@@ -3815,9 +4345,14 @@
   }
 
   window.findNearestMuscle = function (x, y) { return (x < -500 || y < -500) ? null : "Pectoral"; };
-  window.__GUZZFIT_EXPORT__ = { deriveState, evaluateWeightPlausibility, parseVolumetricText, computeMuscleFatigueMap, classifyVertex3D };
+  window.__GUZZFIT_EXPORT__ = { deriveState, evaluateWeightPlausibility, parseVolumetricText, computeMuscleFatigueMap, classifyVertex3D, defaultWeeklyPlan, computeUsageStreak };
 
   updateActiveBar();
+  const initDayPlan = getDayPlan(state.selectedTrainDay || getTodayWeekdayKey());
+  if (initDayPlan.type === "bici") cardioSession.activity = "bici";
+  document.querySelectorAll("[data-cardio-act]").forEach((c) => c.classList.toggle("active", c.dataset.cardioAct === cardioSession.activity));
+  renderCardioCockpit();
+  selectTrainSegment(initDayPlan.type === "cardio" || initDayPlan.type === "bici" ? "run" : "strength");
   renderHome();
   renderTrain();
   renderLab();

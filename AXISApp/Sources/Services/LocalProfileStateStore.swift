@@ -1,6 +1,157 @@
 import Foundation
 import AxisCore
 
+public enum WeekdayKey: String, CaseIterable, Codable, Sendable, Identifiable {
+    case mon = "mon"
+    case tue = "tue"
+    case wed = "wed"
+    case thu = "thu"
+    case fri = "fri"
+    case sat = "sat"
+    case sun = "sun"
+
+    public var id: String { rawValue }
+
+    public var shortEs: String {
+        switch self {
+        case .mon: return "Lun"
+        case .tue: return "Mar"
+        case .wed: return "Mié"
+        case .thu: return "Jue"
+        case .fri: return "Vie"
+        case .sat: return "Sáb"
+        case .sun: return "Dom"
+        }
+    }
+
+    public var fullEs: String {
+        switch self {
+        case .mon: return "Lunes"
+        case .tue: return "Martes"
+        case .wed: return "Miércoles"
+        case .thu: return "Jueves"
+        case .fri: return "Viernes"
+        case .sat: return "Sábado"
+        case .sun: return "Domingo"
+        }
+    }
+
+    public var calendarWeekdayNumber: Int {
+        switch self {
+        case .sun: return 1
+        case .mon: return 2
+        case .tue: return 3
+        case .wed: return 4
+        case .thu: return 5
+        case .fri: return 6
+        case .sat: return 7
+        }
+    }
+
+    public static func today(now: Date = Date()) -> WeekdayKey {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = LogicalClock.buenosAiresTimeZone
+        let num = cal.component(.weekday, from: now)
+        return allCases.first(where: { $0.calendarWeekdayNumber == num }) ?? .mon
+    }
+}
+
+public enum DayTrainingType: String, CaseIterable, Codable, Sendable, Identifiable {
+    case strength = "Fuerza"
+    case cardio = "Cardio"
+    case cycling = "Bici"
+    case rest = "Descanso"
+
+    public var id: String { rawValue }
+}
+
+public struct WeeklyDayPlan: Codable, Sendable, Equatable {
+    public var dayType: DayTrainingType
+    public var exerciseIds: [ExerciseID]
+
+    public init(dayType: DayTrainingType, exerciseIds: [ExerciseID] = []) {
+        self.dayType = dayType
+        self.exerciseIds = exerciseIds
+    }
+
+    public static func defaultSchedule() -> [String: WeeklyDayPlan] {
+        [
+            WeekdayKey.mon.rawValue: WeeklyDayPlan(
+                dayType: .strength,
+                exerciseIds: [
+                    "press_banca_barra", "press_inclinado_mancuernas", "aperturas_polea",
+                    "press_militar_mancuernas", "elevaciones_laterales_polea", "extension_triceps_polea"
+                ]
+            ),
+            WeekdayKey.tue.rawValue: WeeklyDayPlan(dayType: .cardio),
+            WeekdayKey.wed.rawValue: WeeklyDayPlan(
+                dayType: .strength,
+                exerciseIds: [
+                    "sentadilla_libre_barra", "prensa_45", "peso_muerto_rumano",
+                    "extension_cuadriceps", "curl_femoral_maquina", "gemelos_maquina"
+                ]
+            ),
+            WeekdayKey.thu.rawValue: WeeklyDayPlan(dayType: .cardio),
+            WeekdayKey.fri.rawValue: WeeklyDayPlan(
+                dayType: .strength,
+                exerciseIds: [
+                    "jalon_pecho_polea", "remo_polea_baja", "remo_maquina_pecho_apoyado",
+                    "face_pull_polea", "curl_barra_z", "curl_martillo"
+                ]
+            ),
+            WeekdayKey.sat.rawValue: WeeklyDayPlan(dayType: .cardio),
+            WeekdayKey.sun.rawValue: WeeklyDayPlan(dayType: .cycling),
+        ]
+    }
+}
+
+public struct DailyExercisePerformance: Codable, Sendable, Equatable {
+    public var exerciseId: ExerciseID
+    public var exerciseName: String
+    public var completedSets: Int
+    public var totalReps: Int
+    public var maxWeightKg: Double
+    public var totalVolumeKg: Double
+
+    public init(
+        exerciseId: ExerciseID,
+        exerciseName: String,
+        completedSets: Int,
+        totalReps: Int,
+        maxWeightKg: Double,
+        totalVolumeKg: Double
+    ) {
+        self.exerciseId = exerciseId
+        self.exerciseName = exerciseName
+        self.completedSets = completedSets
+        self.totalReps = totalReps
+        self.maxWeightKg = maxWeightKg
+        self.totalVolumeKg = totalVolumeKg
+    }
+}
+
+public struct DailyStrengthSessionRecord: Codable, Sendable, Equatable, Identifiable {
+    public var id: String
+    public var logicalDate: String
+    public var weekdayKey: String
+    public var finishedAtMs: Int64
+    public var exercises: [DailyExercisePerformance]
+
+    public init(
+        id: String = UUID().uuidString,
+        logicalDate: String,
+        weekdayKey: String,
+        finishedAtMs: Int64,
+        exercises: [DailyExercisePerformance]
+    ) {
+        self.id = id
+        self.logicalDate = logicalDate
+        self.weekdayKey = weekdayKey
+        self.finishedAtMs = finishedAtMs
+        self.exercises = exercises
+    }
+}
+
 public struct BiomarkerLabValues: Codable, Sendable, Equatable {
     public var ferritinNgMl: Double?
     public var vitDNgMl: Double?
@@ -54,6 +205,9 @@ public struct DailyPersistentState: Codable, Sendable, Equatable {
     public var recentRunMinutesByLogicalDate: [String: Double]?
     public var cardioHistory: [CardioSessionRecord]?
     public var biomarkerLabs: BiomarkerLabValues?
+    public var weeklyPlan: [String: WeeklyDayPlan]?
+    public var activeUsageDates: [String]?
+    public var dailyStrengthSessions: [DailyStrengthSessionRecord]?
 
     public init(
         snapshot: DailySnapshot,
@@ -75,7 +229,10 @@ public struct DailyPersistentState: Codable, Sendable, Equatable {
         selectedWeekRamp: Int? = nil,
         recentRunMinutesByLogicalDate: [String: Double]? = nil,
         cardioHistory: [CardioSessionRecord]? = nil,
-        biomarkerLabs: BiomarkerLabValues? = nil
+        biomarkerLabs: BiomarkerLabValues? = nil,
+        weeklyPlan: [String: WeeklyDayPlan]? = nil,
+        activeUsageDates: [String]? = nil,
+        dailyStrengthSessions: [DailyStrengthSessionRecord]? = nil
     ) {
         self.snapshot = snapshot
         self.lastSpineCheckInLogicalDate = lastSpineCheckInLogicalDate
@@ -97,6 +254,36 @@ public struct DailyPersistentState: Codable, Sendable, Equatable {
         self.recentRunMinutesByLogicalDate = recentRunMinutesByLogicalDate
         self.cardioHistory = cardioHistory
         self.biomarkerLabs = biomarkerLabs
+        self.weeklyPlan = weeklyPlan
+        self.activeUsageDates = activeUsageDates
+        self.dailyStrengthSessions = dailyStrengthSessions
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.snapshot = (try? c.decodeIfPresent(DailySnapshot.self, forKey: .snapshot)) ?? DailySnapshot.anonymousBaselinePhase1(now: Date())
+        self.lastSpineCheckInLogicalDate = try? c.decodeIfPresent(String.self, forKey: .lastSpineCheckInLogicalDate)
+        self.waterByLogicalDate = (try? c.decodeIfPresent([String: Double].self, forKey: .waterByLogicalDate)) ?? [:]
+        self.fastedWeightsByLogicalDate = (try? c.decodeIfPresent([String: Double].self, forKey: .fastedWeightsByLogicalDate)) ?? [:]
+        self.dailyIntakeKcalByLogicalDate = (try? c.decodeIfPresent([String: Double].self, forKey: .dailyIntakeKcalByLogicalDate)) ?? [:]
+        self.recentSleepNightsHours = (try? c.decodeIfPresent([Double?].self, forKey: .recentSleepNightsHours)) ?? []
+        self.lastCaffeineHour = try? c.decodeIfPresent(Int.self, forKey: .lastCaffeineHour)
+        self.minimalModeEnabled = (try? c.decodeIfPresent(Bool.self, forKey: .minimalModeEnabled)) ?? false
+        self.previousAdaptiveTDEE = try? c.decodeIfPresent(Double.self, forKey: .previousAdaptiveTDEE)
+        self.returnHoldOutStartDate = try? c.decodeIfPresent(Date.self, forKey: .returnHoldOutStartDate)
+        self.baselineFingerTaps = (try? c.decodeIfPresent(Int.self, forKey: .baselineFingerTaps)) ?? 62
+        self.latestFingerTapRatio = try? c.decodeIfPresent(Double.self, forKey: .latestFingerTapRatio)
+        self.birthDateISO = try? c.decodeIfPresent(String.self, forKey: .birthDateISO)
+        self.athleteGoal = try? c.decodeIfPresent(AthleteGoalInput.self, forKey: .athleteGoal)
+        self.userDisplayName = try? c.decodeIfPresent(String.self, forKey: .userDisplayName)
+        self.customRoutineIds = try? c.decodeIfPresent([ExerciseID].self, forKey: .customRoutineIds)
+        self.selectedWeekRamp = try? c.decodeIfPresent(Int.self, forKey: .selectedWeekRamp)
+        self.recentRunMinutesByLogicalDate = try? c.decodeIfPresent([String: Double].self, forKey: .recentRunMinutesByLogicalDate)
+        self.cardioHistory = try? c.decodeIfPresent([CardioSessionRecord].self, forKey: .cardioHistory)
+        self.biomarkerLabs = try? c.decodeIfPresent(BiomarkerLabValues.self, forKey: .biomarkerLabs)
+        self.weeklyPlan = try? c.decodeIfPresent([String: WeeklyDayPlan].self, forKey: .weeklyPlan)
+        self.activeUsageDates = try? c.decodeIfPresent([String].self, forKey: .activeUsageDates)
+        self.dailyStrengthSessions = try? c.decodeIfPresent([DailyStrengthSessionRecord].self, forKey: .dailyStrengthSessions)
     }
 }
 

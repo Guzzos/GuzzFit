@@ -133,6 +133,7 @@ jobs:
   ios-sim-screenshots:
     name: iOS Simulator Compilation & UI Screenshots
     runs-on: macos-15
+    if: github.event_name == 'workflow_dispatch'
     steps:
       - uses: actions/checkout@v4
 

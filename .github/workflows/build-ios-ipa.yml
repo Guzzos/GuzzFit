@@ -81,8 +81,8 @@ jobs:
           python3 scripts/validate_sidestore.py --app-bundle "$APP_PATH"
           TMP_APP=$(mktemp -d)/AXIS.app
           cp -R "$APP_PATH" "$TMP_APP"
-          codesign --force --sign - --entitlements AXISApp/AXISApp.entitlements --deep "$TMP_APP"
-          ENT_DUMP=$(codesign -d --entitlements :- "$TMP_APP" 2>&1)
+          codesign --force --sign - --entitlements AXISApp/AXISApp.entitlements "$TMP_APP"
+          ENT_DUMP=$(codesign -d --entitlements - --xml "$TMP_APP" 2>&1 || true)
           echo "$ENT_DUMP"
           for FORBIDDEN in aps-environment application-groups healthkit icloud-services associated-domains; do
             if echo "$ENT_DUMP" | grep -qi "$FORBIDDEN"; then

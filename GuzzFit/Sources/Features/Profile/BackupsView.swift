@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 import AxisCore
 
 private struct ExportedBackupDocument: FileDocument {
-    static var readableContentTypes: [UTType] { [CryptoBackupService.axisBackupUTType, .data] }
+    static var readableContentTypes: [UTType] { [CryptoBackupService.axisBackupUTType, .json, .commaSeparatedText, .data] }
     var data: Data
 
     init(data: Data) {
@@ -33,6 +33,8 @@ public struct BackupsView: View {
     @State private var showExporter: Bool = false
     @State private var exportJSONDocument: ExportedBackupDocument?
     @State private var showJSONExporter: Bool = false
+    @State private var exportCSVDocument: ExportedBackupDocument?
+    @State private var showCSVExporter: Bool = false
     @State private var showImporter: Bool = false
     @State private var showFolderPicker: Bool = false
     @State private var hasFolderBookmark: Bool = false
@@ -89,6 +91,21 @@ public struct BackupsView: View {
                 isError = false
             case .failure(let err):
                 statusMessage = "Error exportando historial JSON: \(err.localizedDescription)"
+                isError = true
+            }
+        }
+        .fileExporter(
+            isPresented: $showCSVExporter,
+            document: exportCSVDocument,
+            contentType: .commaSeparatedText,
+            defaultFilename: "guzzfit-entrenamientos"
+        ) { result in
+            switch result {
+            case .success(let url):
+                statusMessage = "Entrenamientos exportados en \(url.lastPathComponent)."
+                isError = false
+            case .failure(let err):
+                statusMessage = "Error exportando CSV: \(err.localizedDescription)"
                 isError = true
             }
         }
@@ -183,20 +200,37 @@ public struct BackupsView: View {
                         .foregroundStyle(isError ? palette.trafficRed : palette.trafficGreen)
                 }
 
-                Button {
-                    if let data = dailyStore.buildFullHistoryJSONData() {
-                        exportJSONDocument = ExportedBackupDocument(data: data)
-                        showJSONExporter = true
-                    } else {
-                        statusMessage = "No se pudo generar el historial JSON."
-                        isError = true
+                HStack(spacing: 8) {
+                    Button {
+                        if let data = dailyStore.buildFullHistoryJSONData() {
+                            exportJSONDocument = ExportedBackupDocument(data: data)
+                            showJSONExporter = true
+                        } else {
+                            statusMessage = "No se pudo generar el historial JSON."
+                            isError = true
+                        }
+                    } label: {
+                        Label("Exportar JSON", systemImage: "doc.text.fill")
+                            .font(.caption.weight(.bold))
+                            .frame(maxWidth: .infinity, minHeight: 44)
                     }
-                } label: {
-                    Label("Exportar todo mi historial (JSON)", systemImage: "doc.text.fill")
-                        .font(.caption.weight(.bold))
-                        .frame(maxWidth: .infinity, minHeight: 44)
+                    .buttonStyle(.bordered)
+
+                    Button {
+                        if let data = dailyStore.buildWorkoutsCSVData() {
+                            exportCSVDocument = ExportedBackupDocument(data: data)
+                            showCSVExporter = true
+                        } else {
+                            statusMessage = "No se pudo generar el CSV."
+                            isError = true
+                        }
+                    } label: {
+                        Label("Exportar CSV", systemImage: "tablecells.fill")
+                            .font(.caption.weight(.bold))
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.bordered)
                 }
-                .buttonStyle(.bordered)
             }
         }
     }

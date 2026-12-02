@@ -21,6 +21,7 @@ public struct ProfileView: View {
     @State private var selectedAxisIndex: Int = 0
     @State private var selectedHistoryMetric: Int = 0
     @State private var selectedLabDay: WeekdayKey = WeekdayKey.today()
+    @State private var showAllVolumeGroups: Bool = false
     @State private var plausibilityNotice: String?
 
     @State private var inputWeightKg: Double = 70.0
@@ -55,6 +56,7 @@ public struct ProfileView: View {
                     fiveCapabilityRadarCard
                     progressHistoryCard
                     perDayProgressCard
+                    weeklyVolumeZonesCard
                     block1ProfileAndMeasuresCard
                     block2PerformanceAndSleepCard
                     navigationSectionsCard
@@ -321,6 +323,78 @@ public struct ProfileView: View {
                     .frame(height: 82)
                 }
             }
+        }
+    }
+
+    private var weeklyVolumeZonesCard: some View {
+        let allStatuses = dailyStore.weeklyMuscleVolumeStatuses
+        let activeStatuses = allStatuses.filter { $0.effectiveSets > 0.0 }
+        let displayed = showAllVolumeGroups
+            ? allStatuses
+            : (activeStatuses.isEmpty ? Array(allStatuses.prefix(4)) : activeStatuses)
+
+        return AxisCard {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Volumen Semanal (MEV · MAV · MRV)")
+                            .font(AxisTypography.cardTitle)
+                            .foregroundStyle(palette.textPrimary)
+                        Text("Series efectivas (RIR ≤ 4 · 1.0 prim / 0.5 sin) descontando running.")
+                            .font(.caption2)
+                            .foregroundStyle(palette.textSecondary)
+                    }
+                    Spacer()
+                    Button(showAllVolumeGroups ? "Activos" : "Ver 14") {
+                        withAnimation(.snappy) { showAllVolumeGroups.toggle() }
+                    }
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(palette.accent)
+                    .buttonStyle(.plain)
+                }
+
+                if activeStatuses.isEmpty && !showAllVolumeGroups {
+                    Text("Registrá tus series de fuerza para ver qué músculos están en zona óptima (MEV–MAV) o cerca del tope (MRV).")
+                        .font(AxisTypography.caption)
+                        .foregroundStyle(palette.textSecondary)
+                } else {
+                    ForEach(displayed) { st in
+                        volumeZoneRow(st)
+                    }
+                }
+            }
+        }
+    }
+
+    private func volumeZoneRow(_ st: MuscleWeeklyVolumeStatus) -> some View {
+        let pct = min(1.0, max(0.0, st.effectiveSets / max(1.0, st.mrv)))
+        let barColor: Color = switch st.zone {
+        case .belowMEV: palette.textSecondary
+        case .optimal: palette.trafficGreen
+        case .high: palette.accent
+        case .overMRV: palette.trafficRed
+        }
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(st.group.displayNameEs)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(palette.textPrimary)
+                Spacer()
+                Text(String(format: "%.1f / %.0f s · %@", st.effectiveSets, st.mrv, st.zone.rawValue))
+                    .font(.caption2.weight(.bold).monospacedDigit())
+                    .foregroundStyle(barColor)
+            }
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(palette.surfaceElevated)
+                        .frame(height: 6)
+                    Capsule()
+                        .fill(barColor)
+                        .frame(width: max(4, geo.size.width * CGFloat(pct)), height: 6)
+                }
+            }
+            .frame(height: 6)
         }
     }
 

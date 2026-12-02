@@ -48,6 +48,12 @@ public final class DailyStore {
     public var selectedTrainDay: WeekdayKey = WeekdayKey.today()
     public var activeUsageDates: Set<String> = []
     public var dailyStrengthSessions: [DailyStrengthSessionRecord] = []
+    public private(set) var allWorkoutHistorySets: [WorkoutSetLog] = []
+    public var deloadModeActive: Bool = UserDefaults.standard.bool(forKey: "guzzfit.deload_mode_active") {
+        didSet {
+            UserDefaults.standard.set(deloadModeActive, forKey: "guzzfit.deload_mode_active")
+        }
+    }
     public private(set) var muscleFatigueMap: [AnatomicalMuscleGroup: MuscleGroupStatus] = [:]
     public private(set) var derivedState: DerivedState = DerivedStateEngine.derive(
         profile: AthleteBaselineProfile(),
@@ -344,6 +350,7 @@ public final class DailyStore {
             goal: athleteGoal
         )
         let allWorkouts = (try? databaseManager.userDatabase?.fetchAllWorkoutSets()) ?? todayWorkouts
+        self.allWorkoutHistorySets = allWorkouts
         let sevenDaysAgoMsInt64 = Int64(now.addingTimeInterval(-7 * 86_400).timeIntervalSince1970 * 1000)
         let recentWorkouts7d = allWorkouts.filter { $0.loggedAtUnixMs >= sevenDaysAgoMsInt64 }
         let strengthSessions7d = max(snapshot.weeklyCompletedSessions, Set(recentWorkouts7d.map(\.sessionId)).count)
@@ -463,6 +470,80 @@ public final class DailyStore {
         enc.outputFormatting = [.prettyPrinted, .sortedKeys]
         enc.dateEncodingStrategy = .iso8601
         return try? enc.encode(payload)
+    }
+
+    public var weeklyRunningKm7d: Double {
+        let cutoffMs = Int64(Date().addingTimeInterval(-7.0 * 86_400.0).timeIntervalSince1970 * 1000.0)
+        return cardioHistory
+            .filter { $0.activity == .running && $0.finishedAtMs >= cutoffMs }
+            .reduce(0.0) { $0 + $1.distanceKm }
+    }
+
+    public var weeklyMuscleVolumeStatuses: [MuscleWeeklyVolumeStatus] {
+        ProgressionEngine.weeklyMuscleVolumeStatuses(
+            workoutSets: allWorkoutHistorySets,
+            weeklyRunningKm: weeklyRunningKm7d
+        )
+    }
+
+    public var deloadAssessment: DeloadAssessment {
+        ProgressionEngine.evaluateDeloadNeed(
+            workoutSets: allWorkoutHistorySets,
+            weeklyRunningKm: weeklyRunningKm7d,
+            readinessScore: derivedState.readinessScore
+        )
+    }
+
+    public func progressionSuggestion(
+        for exercise: ExerciseDefinition,
+        equipmentProfile: EquipmentProfile
+    ) -> ProgressionSuggestion {
+        ProgressionEngine.suggestNextTarget(
+            exercise: exercise,
+            historySets: allWorkoutHistorySets,
+            repRange: 8...12,
+            readinessScore: derivedState.readinessScore,
+            spineTrafficLight: prescription.spineTrafficLight,
+            muscleStates: muscleFatigueMap,
+            equipmentProfile: equipmentProfile,
+            deloadActive: deloadModeActive
+        )
+    }
+
+    public func buildWorkoutsCSVData() -> Data? {
+        let db = databaseManager.userDatabase
+        let sets = ((try? db?.fetchAllWorkoutSets()) ?? allWorkoutHistorySets)
+            .sorted { $0.loggedAtUnixMs < $1.loggedAtUnixMs }
+        var lines: [String] = [
+            "fecha,sesion_id,ejercicio_id,ejercicio,lado,peso_kg,reps,rir,rpe,es_serie_efectiva,e1rm_rir_kg,volumen_kg,notas"
+        ]
+        func csvEscape(_ raw: String) -> String {
+            let escaped = raw.replacingOccurrences(of: "\"", with: "\"\"")
+            return "\"\(escaped)\""
+        }
+        for s in sets {
+            let e1rm = StrengthEngine.estimate1RMRIRAdjusted(weightKg: s.weightKg, reps: s.reps, rir: s.rir)
+            let e1rmStr = e1rm.map { String(format: "%.1f", $0) } ?? ""
+            let rpeStr = s.rpe.map { String(format: "%.1f", $0) } ?? ""
+            let vol = s.weightKg * Double(s.reps)
+            let row = [
+                s.logicalDate,
+                s.sessionId,
+                s.exerciseId,
+                csvEscape(s.exerciseName),
+                s.side.rawValue,
+                String(format: "%.2f", s.weightKg),
+                "\(s.reps)",
+                "\(s.rir)",
+                rpeStr,
+                s.isWorkingSet ? "1" : "0",
+                e1rmStr,
+                String(format: "%.1f", vol),
+                csvEscape(s.notes ?? "")
+            ].joined(separator: ",")
+            lines.append(row)
+        }
+        return lines.joined(separator: "\n").data(using: .utf8)
     }
 
     @discardableResult

@@ -59,6 +59,107 @@ public enum PlateLoader: Sendable {
         }
     }
 
+    public struct PlateBreakdownResult: Codable, Sendable, Equatable {
+        public var targetKg: Double
+        public var achievedKg: Double
+        public var barOrHandleKg: Double
+        public var platesPerSide: [Double]
+        public var summaryText: String
+
+        public init(
+            targetKg: Double,
+            achievedKg: Double,
+            barOrHandleKg: Double,
+            platesPerSide: [Double],
+            summaryText: String
+        ) {
+            self.targetKg = targetKg
+            self.achievedKg = achievedKg
+            self.barOrHandleKg = barOrHandleKg
+            self.platesPerSide = platesPerSide
+            self.summaryText = summaryText
+        }
+    }
+
+    /// Computes exact per-side plate breakdown respecting the active `EquipmentProfile` inventory.
+    public static func plateBreakdown(
+        targetKg: Double,
+        mode: LoadMode,
+        profile: EquipmentProfile
+    ) -> PlateBreakdownResult {
+        let achieved = nearestReachable(targetKg: targetKg, mode: mode, profile: profile)
+        switch mode {
+        case .bodyweight:
+            return PlateBreakdownResult(
+                targetKg: targetKg,
+                achievedKg: 0.0,
+                barOrHandleKg: 0.0,
+                platesPerSide: [],
+                summaryText: "Peso corporal"
+            )
+        case .loosePlate:
+            let plate = achieved > 0 ? [achieved] : []
+            return PlateBreakdownResult(
+                targetKg: targetKg,
+                achievedKg: achieved,
+                barOrHandleKg: 0.0,
+                platesPerSide: plate,
+                summaryText: achieved > 0 ? String(format: "1 disco de %.2g kg", achieved) : "Sin disco"
+            )
+        case .barbell, .oneDumbbell, .twoDumbbells:
+            let base = (mode == .barbell) ? profile.barbellKg : profile.dumbbellHandleKg
+            let divisor = (mode == .twoDumbbells) ? 4 : 2
+            let maxPerSleeveCap = (mode == .barbell) ? 12 : profile.maxPlatesPerDumbbellSleeve
+            var remainingPerSide = max(0.0, (achieved - base) / 2.0)
+
+            let sortedDenoms = profile.platesKg
+                .filter { $0.key > 0 && $0.value >= divisor }
+                .map { (weight: $0.key, maxCount: min(maxPerSleeveCap, $0.value / divisor)) }
+                .sorted { $0.weight > $1.weight }
+
+            var perSide: [Double] = []
+            for item in sortedDenoms {
+                var used = 0
+                while used < item.maxCount && perSide.count < maxPerSleeveCap && remainingPerSide + 0.01 >= item.weight {
+                    perSide.append(item.weight)
+                    remainingPerSide -= item.weight
+                    used += 1
+                }
+            }
+
+            let groupedText: String
+            if perSide.isEmpty {
+                groupedText = mode == .barbell
+                    ? String(format: "Solo barra (%.1f kg)", base)
+                    : String(format: "Solo mancuerna (%.1f kg)", base)
+            } else {
+                var counts: [(Double, Int)] = []
+                for p in perSide {
+                    if let idx = counts.firstIndex(where: { abs($0.0 - p) < 0.01 }) {
+                        counts[idx].1 += 1
+                    } else {
+                        counts.append((p, 1))
+                    }
+                }
+                let parts = counts.map { item in
+                    let wStr = item.0.truncatingRemainder(dividingBy: 1.0) == 0
+                        ? String(format: "%.0f", item.0)
+                        : String(format: "%.2g", item.0)
+                    return "\(item.1)×\(wStr) kg"
+                }
+                groupedText = "Por lado: \(parts.joined(separator: " + "))"
+            }
+
+            return PlateBreakdownResult(
+                targetKg: targetKg,
+                achievedKg: achieved,
+                barOrHandleKg: base,
+                platesPerSide: perSide,
+                summaryText: groupedText
+            )
+        }
+    }
+
     public static func nearestReachable(
         targetKg: Double,
         mode: LoadMode,

@@ -38,13 +38,47 @@ public enum AnatomicalMuscleGroup: String, Codable, Sendable, CaseIterable, Iden
         }
     }
 
+    /// Time to 90% local recovery (hours) differentiated by muscle fiber composition,
+    /// cross-sectional area, and typical eccentric/axial tissue demand.
     public var t90Hours: Double {
         switch self {
-        case .forearms, .calves, .core: return 38.0
+        case .forearms, .calves, .core: return 36.0
         case .biceps, .triceps, .shoulders: return 46.0
         case .chest, .lats, .traps, .adductors: return 56.0
-        case .glutes, .lowerBack: return 62.0
-        case .quads, .hamstrings: return 68.0
+        case .glutes, .lowerBack: return 64.0
+        case .quads: return 68.0
+        case .hamstrings: return 72.0
+        }
+    }
+
+    /// Delayed eccentric / DOMS wave peak (hours) differentiated by muscle architecture.
+    public var eccentricPeakHours: Double {
+        switch self {
+        case .forearms, .calves, .core: return 20.0
+        case .biceps, .triceps, .shoulders: return 24.0
+        case .chest, .lats, .traps, .adductors: return 28.0
+        case .glutes, .lowerBack, .quads: return 32.0
+        case .hamstrings: return 36.0
+        }
+    }
+
+    /// Evidence-based weekly effective hypertrophy set landmarks (MEV / MAV / MRV).
+    public var weeklyVolumeLandmarks: (mev: Double, mav: Double, mrv: Double) {
+        switch self {
+        case .chest: return (8, 14, 20)
+        case .lats: return (8, 14, 20)
+        case .traps: return (6, 12, 18)
+        case .shoulders: return (8, 14, 20)
+        case .biceps: return (6, 12, 18)
+        case .triceps: return (6, 10, 16)
+        case .forearms: return (4, 8, 14)
+        case .core: return (6, 12, 18)
+        case .lowerBack: return (4, 8, 12)
+        case .glutes: return (6, 12, 18)
+        case .quads: return (8, 14, 20)
+        case .hamstrings: return (6, 10, 16)
+        case .adductors: return (4, 8, 14)
+        case .calves: return (8, 12, 18)
         }
     }
 }
@@ -137,21 +171,20 @@ public enum MuscleFatigueEngine: Sendable {
 
     public static func mapCatalogMuscleKey(_ raw: String) -> AnatomicalMuscleGroup? {
         switch raw.lowercased() {
-        case "chest", "pectorals": return .chest
-        case "shoulders", "delts": return .shoulders
-        case "biceps": return .biceps
+        case "chest", "pectorals", "upper_chest": return .chest
+        case "shoulders", "delts", "front_delts", "mid_delts", "rear_delts", "shoulder_stabilizers": return .shoulders
+        case "biceps", "brachialis", "arms": return .biceps
         case "triceps": return .triceps
         case "forearms": return .forearms
-        case "traps", "upper_back", "thoracic_extensors": return .traps
+        case "traps", "upper_traps", "upper_back", "mid_back", "thoracic_extensors": return .traps
         case "lats", "back": return .lats
-        case "lower_back", "spinal_erectors", "spine_mobility": return .lowerBack
-        case "core", "core_transverse", "abs", "obliques": return .core
-        case "glutes": return .glutes
+        case "lower_back", "spinal_erectors", "spinal_stabilizers", "spine_mobility": return .lowerBack
+        case "core", "core_transverse", "abs", "rectus_abdominis", "obliques", "hip_flexors", "iliopsoas": return .core
+        case "glutes", "glute_med": return .glutes
         case "quads": return .quads
         case "hamstrings": return .hamstrings
         case "adductors": return .adductors
-        case "calves": return .calves
-        case "arms": return .biceps
+        case "calves", "foot_intrinsics": return .calves
         default: return nil
         }
     }
@@ -236,7 +269,11 @@ public enum MuscleFatigueEngine: Sendable {
             let effHrs = max(0.0, hrsAgo)
             guard let def = catalogById[set.exerciseId] else { continue }
 
-            let intensityBoost = 1.0 + min(0.5, Double(max(0, 4 - set.rir)) * 0.12)
+            // Proximity to failure (Refalo et al. 2023): RIR 0 adds extra neuromuscular/local fatigue
+            let failureExtra = set.rir == 0 ? 1.15 : 1.0
+            let noteLower = (set.notes ?? "").lowercased()
+            let techniqueBoost: Double = (noteLower.contains("dropset") || noteLower.contains("rest-pause") || noteLower.contains("rest_pause")) ? 1.30 : 1.0
+            let intensityBoost = (1.0 + min(0.5, Double(max(0, 4 - set.rir)) * 0.12)) * failureExtra * techniqueBoost
             let repScale = min(1.35, max(0.75, Double(set.reps) / 10.0))
             let baseLoad = 16.0 * intensityBoost * repScale
 
@@ -271,6 +308,7 @@ public enum MuscleFatigueEngine: Sendable {
         }
 
         // 2. Cardio sessions (last 7 days)
+        // Running has high eccentric impact (~0.40); cycling is predominantly concentric (~0.10).
         for session in input.cardioSessions {
             let hrsAgo = (nowMs - Double(session.finishedAtMs)) / 3_600_000.0
             guard hrsAgo >= -0.05, hrsAgo <= 168.0 else { continue }
@@ -278,6 +316,12 @@ public enum MuscleFatigueEngine: Sendable {
             let mins = max(1.0, session.movingSeconds / 60.0)
             let elevBoost = 1.0 + min(0.45, session.elevationGainM / 250.0)
             let baseCardioLoad = min(75.0, (mins / 25.0) * 34.0 * elevBoost)
+
+            let eccentricRatio: Double = switch session.activity {
+            case .running: 0.40
+            case .cycling: 0.10
+            case .walking: 0.12
+            }
 
             let weights: [(AnatomicalMuscleGroup, Double)] = switch session.activity {
             case .running:
@@ -292,7 +336,7 @@ public enum MuscleFatigueEngine: Sendable {
                 appendStimulus(
                     group: g,
                     side: .bilateral,
-                    event: StimulusEvent(hoursAgo: effHrs, load: load, eccentric: load * 0.35, label: session.activity.displayName)
+                    event: StimulusEvent(hoursAgo: effHrs, load: load, eccentric: load * eccentricRatio, label: session.activity.displayName)
                 )
             }
         }
@@ -306,7 +350,7 @@ public enum MuscleFatigueEngine: Sendable {
                         hoursElapsed: ev.hoursAgo + offsetFutureHours,
                         t90Hours: group.t90Hours,
                         eccentricAmplitude: ev.eccentric,
-                        eccentricPeakHours: 28.0,
+                        eccentricPeakHours: group.eccentricPeakHours,
                         isWeeks1To3: false,
                         readinessMultiplier: readinessMult
                     )

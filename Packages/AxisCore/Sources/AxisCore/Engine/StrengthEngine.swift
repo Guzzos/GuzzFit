@@ -68,4 +68,30 @@ public enum StrengthEngine: Sendable {
         guard hi > 0 else { return 100.0 }
         return max(0.0, min(100.0, (lo / hi) * 100.0))
     }
+
+    /// Estimates %1RM from completed reps + RIR using the Helms / Tuchscherer RPE-to-%1RM relationship
+    /// (`effectiveRepsToFailure = reps + rir`, bounded to 1...15).
+    public static func estimatedPercent1RM(reps: Int, rir: Int) -> Double? {
+        guard reps >= 1, (0...5).contains(rir) else { return nil }
+        let totalReps = reps + rir
+        guard (1...15).contains(totalReps) else { return nil }
+        if totalReps == 1 { return 1.0 }
+        // Blend Epley and Brzycki implied %1RM (minimizes high-rep Epley drift and low-rep Brzycki skew)
+        let epleyPct = 1.0 / (1.0 + Double(totalReps) / 30.0)
+        let brzyckiPct = Double(37 - totalReps) / 36.0
+        return max(0.55, min(1.0, 0.5 * (epleyPct + brzyckiPct)))
+    }
+
+    /// RIR-adjusted estimated 1RM (Helms/Tuchscherer blended Epley/Brzycki).
+    /// Accounts for reps in reserve so submaximal RIR 2–3 work is not systematically underestimated.
+    public static func estimate1RMRIRAdjusted(
+        weightKg: Double,
+        reps: Int,
+        rir: Int
+    ) -> Double? {
+        guard weightKg > 0, let pct = estimatedPercent1RM(reps: reps, rir: rir), pct > 0 else {
+            return nil
+        }
+        return weightKg / pct
+    }
 }

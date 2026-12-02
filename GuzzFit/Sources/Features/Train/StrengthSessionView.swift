@@ -4,6 +4,9 @@ import AxisCore
 public enum StrengthSetMode: String, CaseIterable, Identifiable, Sendable {
     case normal = "Normal (Reps + RIR)"
     case warmup = "Calentamiento"
+    case dropset = "Dropset"
+    case restPause = "Rest-Pause"
+    case failure = "Al fallo (RIR 0)"
     case circuit = "Circuito (3 vueltas)"
     case isometric = "Isométrico (s)"
     case plyometric = "Pliometría (cm)"
@@ -31,12 +34,28 @@ public struct StrengthSessionView: View {
     @State private var restSeconds: Int = 90
     @State private var lumbarPainScore: Int = 0
     @State private var showPlateLoader: Bool = false
+    @State private var showSwapSheet: Bool = false
     @State private var showFinishAlert: Bool = false
+    @State private var showProgressionDetail: Bool = false
+    @State private var latestPRHits: [PersonalRecordHit] = []
 
     public init() {}
 
     private var currentDefinition: ExerciseDefinition? {
         ExerciseCatalog.lookup(selectedExerciseId)
+    }
+
+    private var currentSuggestion: ProgressionSuggestion? {
+        guard let def = currentDefinition else { return nil }
+        return dailyStore.progressionSuggestion(for: def, equipmentProfile: settingsStore.selectedEquipmentProfile)
+    }
+
+    private var liveRIRAdjustedE1RM: Double? {
+        StrengthEngine.estimate1RMRIRAdjusted(
+            weightKg: effectiveLoadKg,
+            reps: repsOrSeconds,
+            rir: rir
+        )
     }
 
     private var currentAudit: ExerciseAuditResult {
@@ -117,8 +136,11 @@ public struct StrengthSessionView: View {
                 PlateLoaderSheet(
                     selectedMode: currentDefinition?.preferredLoadMode ?? .barbell,
                     currentLoadKg: $weightKg,
-                    estimated1RMKg: liveE1RM.epleyKg ?? max(weightKg * 1.2, 20.0)
+                    estimated1RMKg: liveRIRAdjustedE1RM ?? liveE1RM.epleyKg ?? max(weightKg * 1.2, 20.0)
                 )
+            }
+            .sheet(isPresented: $showSwapSheet) {
+                swapExerciseSheet
             }
             .alert("Finalizar sesión", isPresented: $showFinishAlert) {
                 Button("Seguir entrenando", role: .cancel) {}
@@ -136,7 +158,7 @@ public struct StrengthSessionView: View {
                 if let current = activeWorkoutStore.currentExerciseId {
                     selectedExerciseId = current
                 }
-                snapWeightToEquipment()
+                applySmartDefaultsForSelectedExercise()
             }
         }
     }
@@ -175,6 +197,22 @@ public struct StrengthSessionView: View {
                         .frame(minHeight: 44)
                     }
                 }
+
+                HStack(spacing: 6) {
+                    ForEach([60, 90, 120, 150], id: \.self) { sec in
+                        Button {
+                            restSeconds = sec
+                        } label: {
+                            Text("\(sec)s")
+                                .font(.caption2.weight(.bold).monospacedDigit())
+                                .foregroundStyle(restSeconds == sec ? Color.white : palette.textSecondary)
+                                .frame(maxWidth: .infinity, minHeight: 28)
+                                .background(restSeconds == sec ? palette.accent : palette.surfaceElevated)
+                                .clipShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
             }
         }
     }
@@ -191,17 +229,65 @@ public struct StrengthSessionView: View {
                     .pickerStyle(.menu)
                     .onChange(of: selectedExerciseId) { _, newId in
                         activeWorkoutStore.currentExerciseId = newId
-                        snapWeightToEquipment()
+                        latestPRHits = []
+                        applySmartDefaultsForSelectedExercise()
                     }
                     Spacer()
+                    Button {
+                        showSwapSheet = true
+                    } label: {
+                        Image(systemName: "arrow.triangle.swap")
+                            .font(.caption.weight(.bold))
+                            .frame(minWidth: 36, minHeight: 36)
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityLabel("Sustituir ejercicio")
+
                     Button {
                         showPlateLoader = true
                     } label: {
                         Label("Discos", systemImage: "scalemass.fill")
                             .font(.caption.weight(.bold))
-                            .frame(minHeight: 40)
+                            .frame(minHeight: 36)
                     }
                     .buttonStyle(.bordered)
+                }
+
+                if let suggestion = currentSuggestion {
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 8) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(suggestion.headline)
+                                    .font(.caption.weight(.bold))
+                                    .foregroundStyle(palette.accent)
+                                if let pw = suggestion.previousWeightKg, let pr = suggestion.previousReps, let prir = suggestion.previousRIR {
+                                    Text(String(format: "Anterior: %.1f kg × %d (RIR %d)", pw, pr, prir))
+                                        .font(.caption2.monospacedDigit())
+                                        .foregroundStyle(palette.textSecondary)
+                                }
+                            }
+                            Spacer()
+                            Button("Aplicar") {
+                                weightKg = suggestion.suggestedWeightKg
+                                repsOrSeconds = suggestion.suggestedReps
+                                rir = suggestion.targetRIR
+                            }
+                            .font(.caption2.weight(.bold))
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                        }
+                        if showProgressionDetail {
+                            Text(suggestion.detail)
+                                .font(.caption2)
+                                .foregroundStyle(palette.textSecondary)
+                        }
+                    }
+                    .padding(8)
+                    .background(palette.surfaceElevated)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .onTapGesture {
+                        withAnimation(.snappy) { showProgressionDetail.toggle() }
+                    }
                 }
 
                 Picker("Modo de serie", selection: $setMode) {
@@ -210,6 +296,11 @@ public struct StrengthSessionView: View {
                     }
                 }
                 .pickerStyle(.menu)
+                .onChange(of: setMode) { _, newMode in
+                    if newMode == .failure {
+                        rir = 0
+                    }
+                }
 
                 if setMode == .plyometric && !dailyStore.prescription.plyometricsAllowed {
                     Text("Pliometría bloqueada en Fase \(dailyStore.snapshot.phase.rawValue) sin alta clínica (plyometricsCleared = false).")
@@ -326,7 +417,23 @@ public struct StrengthSessionView: View {
                 }
 
                 if setMode == .warmup {
-                    AxisPillBadge("Serie de calentamiento (isWorkingSet = false)", systemImage: "flame", tint: palette.textSecondary)
+                    AxisPillBadge("Serie de calentamiento (no suma fatiga ni PR)", systemImage: "flame", tint: palette.textSecondary)
+                }
+
+                if !latestPRHits.isEmpty {
+                    HStack(spacing: 6) {
+                        Image(systemName: "trophy.fill")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(Color.yellow)
+                        Text(latestPRHits.map(\.label).joined(separator: " · "))
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(palette.textPrimary)
+                            .lineLimit(2)
+                    }
+                    .padding(8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.yellow.opacity(0.14))
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
                 }
 
                 AxisPrimaryButton(
@@ -345,9 +452,9 @@ public struct StrengthSessionView: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     AxisMetricReadout(
-                        label: "e1RM Acotado",
-                        value: liveE1RM.epleyKg.map { String(format: "%.1f", $0) } ?? "—",
-                        unit: liveE1RM.epleyKg != nil ? "kg" : nil,
+                        label: "e1RM (RIR-ajust.)",
+                        value: (liveRIRAdjustedE1RM ?? liveE1RM.epleyKg).map { String(format: "%.1f", $0) } ?? "—",
+                        unit: (liveRIRAdjustedE1RM ?? liveE1RM.epleyKg) != nil ? "kg" : nil,
                         formula: FormulaCatalog.e1RM
                     )
                     Spacer()
@@ -394,6 +501,67 @@ public struct StrengthSessionView: View {
         }
     }
 
+    private func applySmartDefaultsForSelectedExercise() {
+        restSeconds = ProgressionEngine.recommendedRestSeconds(for: currentDefinition)
+        if let suggestion = currentSuggestion, suggestion.previousWeightKg != nil {
+            weightKg = suggestion.suggestedWeightKg
+            repsOrSeconds = suggestion.suggestedReps
+            rir = suggestion.targetRIR
+        } else {
+            snapWeightToEquipment()
+        }
+    }
+
+    private var swapExerciseSheet: some View {
+        let alts: [ExerciseDefinition] = currentDefinition.map {
+            ProgressionEngine.suggestEquipmentAlternatives(
+                for: $0,
+                muscleStates: dailyStore.muscleFatigueMap,
+                spinePhase: dailyStore.snapshot.phase,
+                clearance: dailyStore.snapshot.clearance,
+                trafficLight: dailyStore.prescription.spineTrafficLight,
+                equipmentProfile: settingsStore.selectedEquipmentProfile,
+                limit: 6
+            )
+        } ?? []
+
+        return NavigationStack {
+            List {
+                if alts.isEmpty {
+                    Text("No encontramos alternativas equivalentes libres de fatiga para este ejercicio.")
+                        .font(AxisTypography.caption)
+                        .foregroundStyle(palette.textSecondary)
+                } else {
+                    Section("Mismo grupo muscular · Seguros L1–S1") {
+                        ForEach(alts) { alt in
+                            Button {
+                                selectedExerciseId = alt.id
+                                activeWorkoutStore.currentExerciseId = alt.id
+                                showSwapSheet = false
+                            } label: {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(alt.displayName)
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(palette.textPrimary)
+                                    Text(alt.primaryMuscles.compactMap { MuscleFatigueEngine.mapCatalogMuscleKey($0)?.displayNameEs }.joined(separator: " · "))
+                                        .font(.caption2)
+                                        .foregroundStyle(palette.textSecondary)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Máquina ocupada · Cambiar")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Cerrar") { showSwapSheet = false }
+                }
+            }
+        }
+    }
+
     private func snapWeightToEquipment() {
         let mode = currentDefinition?.preferredLoadMode ?? .barbell
         let reachable = PlateLoader.reachableLoads(mode: mode, profile: settingsStore.selectedEquipmentProfile)
@@ -410,7 +578,24 @@ public struct StrengthSessionView: View {
         let def = currentDefinition
         let name = def?.displayName ?? selectedExerciseId
         let isWorking = (setMode != .warmup)
+        let effectiveRir = (setMode == .failure) ? 0 : rir
         let noteText: String? = (setMode == .normal || setMode == .warmup) ? nil : setMode.rawValue
+
+        // Evaluate PRs against prior history before committing
+        let candidateForPR = WorkoutSetLog(
+            sessionId: activeWorkoutStore.sessionId ?? "preview",
+            logicalDate: dailyStore.logicalDate,
+            exerciseId: selectedExerciseId,
+            exerciseName: name,
+            weightKg: weightKg,
+            reps: repsOrSeconds,
+            rir: effectiveRir,
+            isWorkingSet: isWorking
+        )
+        latestPRHits = ProgressionEngine.detectPRs(
+            candidateSet: candidateForPR,
+            priorSets: dailyStore.allWorkoutHistorySets
+        )
 
         if (def?.isUnilateral ?? false) && activeWorkoutStore.isSymmetricLR {
             activeWorkoutStore.logSymmetricUnilateralPair(
@@ -418,9 +603,9 @@ public struct StrengthSessionView: View {
                 exerciseName: name,
                 weightKg: weightKg,
                 reps: repsOrSeconds,
-                rir: rir,
+                rir: effectiveRir,
                 isWorkingSet: isWorking,
-                rpe: impliedRPE,
+                rpe: 10.0 - Double(effectiveRir),
                 lumbarPainScore: lumbarPainScore,
                 notes: noteText,
                 restSeconds: restSeconds,
@@ -432,10 +617,10 @@ public struct StrengthSessionView: View {
                 exerciseName: name,
                 weightKg: weightKg,
                 reps: repsOrSeconds,
-                rir: rir,
+                rir: effectiveRir,
                 side: .bilateral,
                 isWorkingSet: isWorking,
-                rpe: impliedRPE,
+                rpe: 10.0 - Double(effectiveRir),
                 lumbarPainScore: lumbarPainScore,
                 notes: noteText,
                 restSeconds: restSeconds,
@@ -555,7 +740,7 @@ public struct PlateLoaderSheet: View {
                             VisualPlateLoaderBar(
                                 loadKg: currentLoadKg,
                                 mode: loadMode,
-                                barKg: profile.barbellKg
+                                profile: profile
                             )
 
                             if reachable.isEmpty {
@@ -632,60 +817,59 @@ public struct PlateLoaderSheet: View {
     }
 }
 
-/// Adaptive vector bar & plate diagram supporting Barbell, Dumbbells, and Loose Plate modes (`PM-UI-07`).
+/// Adaptive vector bar & plate diagram supporting Barbell, Dumbbells, and Loose Plate modes (`PM-UI-07`)
+/// backed by exact `PlateLoader.plateBreakdown` inventory math.
 private struct VisualPlateLoaderBar: View {
     @Environment(\.axisPalette) private var palette
     let loadKg: Double
     let mode: LoadMode
-    let barKg: Double
+    let profile: EquipmentProfile
 
-    private var platesPerSide: [Double] {
-        let base = mode == .barbell ? barKg : (mode == .loosePlate ? 0.0 : 2.0)
-        var rem = max(0.0, (loadKg - base) / (mode == .loosePlate ? 1.0 : 2.0))
-        var out: [Double] = []
-        for denom in [20.0, 10.0, 5.0, 2.5, 1.25] {
-            while rem + 0.01 >= denom {
-                out.append(denom)
-                rem -= denom
-            }
-        }
-        return out
+    private var breakdown: PlateLoader.PlateBreakdownResult {
+        PlateLoader.plateBreakdown(targetKg: loadKg, mode: mode, profile: profile)
     }
 
     var body: some View {
-        HStack(spacing: 4) {
-            if mode == .loosePlate {
-                Spacer()
-                Circle()
-                    .fill(loadKg >= 10.0 ? palette.trafficGreen : palette.accent)
-                    .frame(width: 48, height: 48)
-                    .overlay(Text("\(Int(loadKg))").font(.caption.bold()).foregroundStyle(.black))
-                Spacer()
-            } else {
-                Spacer()
-                HStack(spacing: 2) {
-                    ForEach(Array(platesPerSide.reversed().enumerated()), id: \.offset) { _, p in
-                        plateRect(kg: p)
+        let plates = breakdown.platesPerSide
+        return VStack(spacing: 6) {
+            HStack(spacing: 4) {
+                if mode == .loosePlate {
+                    Spacer()
+                    Circle()
+                        .fill(loadKg >= 10.0 ? palette.trafficGreen : palette.accent)
+                        .frame(width: 48, height: 48)
+                        .overlay(Text("\(Int(loadKg))").font(.caption.bold()).foregroundStyle(.black))
+                    Spacer()
+                } else {
+                    Spacer()
+                    HStack(spacing: 2) {
+                        ForEach(Array(plates.reversed().enumerated()), id: \.offset) { _, p in
+                            plateRect(kg: p)
+                        }
                     }
-                }
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(palette.textSecondary.opacity(0.6))
-                    .frame(width: mode == .barbell ? 96 : 44, height: 8)
-                HStack(spacing: 2) {
-                    ForEach(Array(platesPerSide.enumerated()), id: \.offset) { _, p in
-                        plateRect(kg: p)
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(palette.textSecondary.opacity(0.6))
+                        .frame(width: mode == .barbell ? 96 : 44, height: 8)
+                    HStack(spacing: 2) {
+                        ForEach(Array(plates.enumerated()), id: \.offset) { _, p in
+                            plateRect(kg: p)
+                        }
                     }
+                    Spacer()
                 }
-                Spacer()
             }
+            .frame(height: 54)
+            .background(palette.surfaceElevated)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+
+            Text(breakdown.summaryText)
+                .font(.caption.weight(.semibold).monospacedDigit())
+                .foregroundStyle(palette.accent)
         }
-        .frame(height: 54)
-        .background(palette.surfaceElevated)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 
     private func plateRect(kg: Double) -> some View {
-        let h: CGFloat = kg >= 20 ? 44 : (kg >= 10 ? 38 : (kg >= 5 ? 30 : 22))
+        let h: CGFloat = kg >= 20 ? 44 : (kg >= 15 ? 41 : (kg >= 10 ? 38 : (kg >= 5 ? 30 : 22)))
         let color: Color = kg >= 20 ? palette.accent : (kg >= 10 ? palette.trafficGreen : Color.white)
         return RoundedRectangle(cornerRadius: 3)
             .fill(color)

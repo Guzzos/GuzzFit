@@ -59,6 +59,7 @@ public struct TrainHubView: View {
     @State private var showLumbarCheckIn: Bool = false
     @State private var showAthleticsLab: Bool = false
     @State private var selectedWeekRamp: Int = 1
+    @State private var showRampDetails: Bool = false
     @State private var isEditingRoutine: Bool = false
     @State private var showAddExerciseSheet: Bool = false
     @State private var exerciseSearchText: String = ""
@@ -223,11 +224,12 @@ public struct TrainHubView: View {
 
     private var spineCheckInAndRampCard: some View {
         let rampMultipliers = [1: "60%", 2: "75%", 3: "90%", 4: "100%"]
+        let deload = dailyStore.deloadAssessment
         return AxisCard {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Rampa de Retorno (4 Semanas)")
+                        Text("Seguridad L1–S1 · Sem \(selectedWeekRamp) (\(rampMultipliers[selectedWeekRamp] ?? "100%"))")
                             .font(AxisTypography.cardTitle)
                             .foregroundStyle(palette.textPrimary)
                         Text(
@@ -242,24 +244,28 @@ public struct TrainHubView: View {
                     AxisTrafficBadge(trafficLight: dailyStore.prescription.spineTrafficLight)
                 }
 
-                HStack(spacing: 6) {
-                    ForEach(1...4, id: \.self) { week in
-                        Button {
-                            selectedWeekRamp = week
-                        } label: {
-                            VStack(spacing: 2) {
-                                Text("Sem \(week)")
-                                    .font(.caption2.weight(.bold))
-                                Text(rampMultipliers[week] ?? "100%")
-                                    .font(.caption2.monospacedDigit())
-                            }
-                            .foregroundStyle(selectedWeekRamp == week ? Color.white : palette.textPrimary)
-                            .frame(maxWidth: .infinity, minHeight: 40)
-                            .background(selectedWeekRamp == week ? palette.accent : palette.surfaceElevated)
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                if deload.shouldDeload || dailyStore.deloadModeActive {
+                    HStack(spacing: 8) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(dailyStore.deloadModeActive ? "Modo Descarga Activo (−35% vol)" : deload.headline)
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(dailyStore.deloadModeActive ? palette.accent : palette.trafficYellow)
+                            Text(deload.detail)
+                                .font(.caption2)
+                                .foregroundStyle(palette.textSecondary)
+                                .lineLimit(2)
                         }
-                        .buttonStyle(.plain)
+                        Spacer()
+                        Button(dailyStore.deloadModeActive ? "Salir" : "Activar") {
+                            dailyStore.deloadModeActive.toggle()
+                        }
+                        .font(.caption2.weight(.bold))
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
                     }
+                    .padding(8)
+                    .background(palette.surfaceElevated)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
                 }
 
                 HStack(spacing: 8) {
@@ -268,18 +274,55 @@ public struct TrainHubView: View {
                     } label: {
                         Label("Check-in 2 taps", systemImage: "waveform.path.ecg")
                             .font(.caption.weight(.semibold))
-                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .frame(maxWidth: .infinity, minHeight: 40)
                     }
                     .buttonStyle(.bordered)
 
                     Button {
                         showWarmupSheet = true
                     } label: {
-                        Label("Calentamiento 4 min", systemImage: "flame.fill")
+                        Label("Calentamiento 4m", systemImage: "flame.fill")
                             .font(.caption.weight(.semibold))
-                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .frame(maxWidth: .infinity, minHeight: 40)
                     }
                     .buttonStyle(.borderedProminent)
+                }
+
+                Button {
+                    withAnimation(.snappy) { showRampDetails.toggle() }
+                } label: {
+                    HStack {
+                        Text(showRampDetails ? "Ocultar rampa de retorno" : "Ajustar rampa de retorno (4 semanas)")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(palette.textSecondary)
+                        Spacer()
+                        Image(systemName: showRampDetails ? "chevron.up" : "chevron.down")
+                            .font(.caption2)
+                            .foregroundStyle(palette.textSecondary)
+                    }
+                }
+                .buttonStyle(.plain)
+
+                if showRampDetails {
+                    HStack(spacing: 6) {
+                        ForEach(1...4, id: \.self) { week in
+                            Button {
+                                selectedWeekRamp = week
+                            } label: {
+                                VStack(spacing: 2) {
+                                    Text("Sem \(week)")
+                                        .font(.caption2.weight(.bold))
+                                    Text(rampMultipliers[week] ?? "100%")
+                                        .font(.caption2.monospacedDigit())
+                                }
+                                .foregroundStyle(selectedWeekRamp == week ? Color.white : palette.textPrimary)
+                                .frame(maxWidth: .infinity, minHeight: 38)
+                                .background(selectedWeekRamp == week ? palette.accent : palette.surfaceElevated)
+                                .clipShape(RoundedRectangle(cornerRadius: 8))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
                 }
             }
         }
@@ -451,14 +494,16 @@ public struct TrainHubView: View {
                     .buttonStyle(.plain)
                 }
 
-                Picker("Plantilla", selection: $selectedTemplate) {
-                    ForEach(TrainTemplateKind.allCases) { kind in
-                        Text(kind.rawValue).tag(kind)
+                if isEditingRoutine {
+                    Picker("Plantilla", selection: $selectedTemplate) {
+                        ForEach(TrainTemplateKind.allCases) { kind in
+                            Text(kind.rawValue).tag(kind)
+                        }
                     }
-                }
-                .pickerStyle(.menu)
-                .onChange(of: selectedTemplate) { _, newKind in
-                    activeSlotIds = newKind.exerciseIds
+                    .pickerStyle(.menu)
+                    .onChange(of: selectedTemplate) { _, newKind in
+                        activeSlotIds = newKind.exerciseIds
+                    }
                 }
 
                 ForEach(Array(activeSlotIds.enumerated()), id: \.offset) { idx, exId in
@@ -572,15 +617,24 @@ public struct TrainHubView: View {
                 clearance: dailyStore.snapshot.clearance
             )
         }
-        VStack(alignment: .leading, spacing: 6) {
+        let suggestion: ProgressionSuggestion? = definition.map {
+            dailyStore.progressionSuggestion(for: $0, equipmentProfile: settingsStore.selectedEquipmentProfile)
+        }
+        return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(name)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(palette.textPrimary)
-                    Text("3 series · 8–12 reps")
-                        .font(.caption2)
-                        .foregroundStyle(palette.textSecondary)
+                    if let sug = suggestion, sug.previousWeightKg != nil {
+                        Text(sug.headline)
+                            .font(.caption2.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(palette.accent)
+                    } else {
+                        Text(dailyStore.deloadModeActive ? "2 series · descarga (RIR 3)" : "3 series · 8–12 reps")
+                            .font(.caption2)
+                            .foregroundStyle(palette.textSecondary)
+                    }
                 }
                 if let def = definition,
                    let bonus = (def.primaryMuscles + def.synergistMuscles)
